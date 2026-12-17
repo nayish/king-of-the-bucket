@@ -1,0 +1,5 @@
+.DS_Store
+king-of-the-bucket.zip
+tools/kokoro/node_modules/
+tools/kokoro/model/
+tools/kokoro/package-lock.json

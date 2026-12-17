@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King of the Bucket</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="scene" aria-label="Game scene"></canvas>
+  <canvas id="text" aria-hidden="true"></canvas>
+  <nav id="tools" hidden>
+    <button id="hint" type="button">Hint</button>
+    <button id="spots" type="button">Show spots</button>
+    <button id="retro" type="button">1993</button>
+    <button id="voices" type="button">Voices on</button>
+    <button id="sound" type="button">Sound on</button>
+  </nav>
+  <section id="panel" hidden>
+    <div id="controls">
+      <div id="sentence" aria-live="polite"></div>
+      <div id="verbs"></div>
+      <div id="inventory"></div>
+      <div id="kids"></div>
+    </div>
+    <div id="choices" hidden></div>
+  </section>
+  <section id="title">
+    <button id="start" type="button">Start the rescue</button>
+    <p>Starring Alma, Omer and Yanai. With Negev as himself, unfortunately.</p>
+  </section>
+  <section id="ending" hidden>
+    <h1>The End?</h1>
+    <p id="stats"></p>
+    <button id="again" type="button">Play again</button>
+  </section>
+</main>
+<script src="js/draw.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/voices.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/story.js"></script>
+</body>
+</html>

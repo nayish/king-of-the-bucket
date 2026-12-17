@@ -1,0 +1,765 @@
+const KIDS = ['alma', 'omer', 'yanai'];
+const NAMES = { alma: 'Alma', omer: 'Omer', yanai: 'Yanai', negev: 'Negev', dad: 'Dad' };
+const VOICE = { alma: '#ff9fd6', omer: '#8ccfff', yanai: '#ffe45c', negev: '#5ff5e4', dad: '#ffb98a' };
+const VERBS = [
+  ['give', 'Give', 'q'], ['pickup', 'Pick up', 'w'], ['use', 'Use', 'e'],
+  ['open', 'Open', 'a'], ['look', 'Look at', 's'], ['push', 'Push', 'd'],
+  ['close', 'Close', 'z'], ['talk', 'Talk to', 'x'], ['pull', 'Pull', 'c'],
+];
+const VERB_LABEL = Object.fromEntries(VERBS.map(([id, label]) => [id, label]));
+
+const newActor = (id, room, x, y, inv = []) => ({ id, room, x, y, face: 1, inv, walk: null, target: null, pose: null, hold: null, tilt: 0 });
+const freshState = () => ({
+  active: 'alma', snack: 'shelf', ball: 'couch', cabinet: false, shampoo: 'cabinet', holder: null,
+  fed: false, foam: false, bare: false, dadAlarm: false, dadAway: false, ducks: 0, seen: {}, started: 0, ended: false,
+});
+const freshActors = () => ({
+  alma: newActor('alma', 'living', 300, 378, ['phone']),
+  omer: newActor('omer', 'living', 390, 366, ['sandwich']),
+  yanai: newActor('yanai', 'living', 470, 384, ['tooth']),
+  negev: newActor('negev', 'bath', 712, 238),
+  dad: newActor('dad', 'living', 540, 190),
+});
+
+let S = freshState();
+let actors = freshActors();
+
+const G = {
+  mode: 'title', t: 0, cam: 0, camTarget: null, busy: false, fast: false, action: 0, fade: 0, shake: 0,
+  verb: null, item: null, hover: null, spots: false, retro: false, speech: null, flying: null, jobs: [], scale: 1,
+};
+
+const $ = id => document.getElementById(id);
+const sceneCanvas = $('scene');
+const textCanvas = $('text');
+const sc = sceneCanvas.getContext('2d', { willReadFrequently: true });
+const tc = textCanvas.getContext('2d');
+const layers = {};
+
+const isTalking = id => Boolean(G.speech && G.speech.id === id);
+const mouthOf = id => {
+  if (!isTalking(id)) return 0;
+  const { clip } = G.speech;
+  return clip && Voice.isPlaying(clip) ? clip.level() : Math.abs(Math.sin(G.t * 13) * Math.sin(G.t * 7.3 + 1)) * 0.9 + 0.12;
+};
+const active = () => actors[S.active];
+const depth = y => 0.86 + (y - 350) * 0.0026;
+
+function stateOf(a, t) {
+  const seed = a.id.length * 1.37 + a.id.charCodeAt(0);
+  return {
+    t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: a.tilt, face: a.face,
+    talk: isTalking(a.id), mouth: mouthOf(a.id), blink: (t + seed) % 3.6 < 0.13,
+    lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam,
+  };
+}
+
+function resize() {
+  const s = Math.min(innerWidth / 960, innerHeight / 600);
+  $('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+  G.cssScale = s;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const hi = clamp(s * dpr, 0.5, 2.5);
+  G.scale = G.retro && G.mode !== 'title' ? 0.4 : hi;
+  G.textScale = hi;
+  const h = G.mode === 'title' ? 600 : VIEW_H;
+  sceneCanvas.width = Math.round(960 * G.scale);
+  sceneCanvas.height = Math.round(h * G.scale);
+  sceneCanvas.style.height = `${h}px`;
+  sceneCanvas.classList.toggle('retro', G.retro);
+  textCanvas.width = Math.round(960 * hi);
+  textCanvas.height = Math.round(VIEW_H * hi);
+  for (const k of Object.keys(layers)) delete layers[k];
+}
+
+function layer(name, width, draw) {
+  if (!layers[name]) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(width * G.scale);
+    cv.height = Math.ceil(VIEW_H * G.scale);
+    const c = cv.getContext('2d');
+    c.scale(G.scale, G.scale);
+    draw(c);
+    layers[name] = { cv, width };
+  }
+  return layers[name];
+}
+
+function drawLayer(name) {
+  const l = layer(name, 960, bathTub);
+  sc.drawImage(l.cv, 0, 0, l.cv.width / G.scale, l.cv.height / G.scale);
+}
+
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
+function ditherScene() {
+  const { width, height } = sceneCanvas;
+  const img = sc.getImageData(0, 0, width, height);
+  const d = img.data;
+  const q = 26;
+  for (let y = 0, i = 0; y < height; y++) {
+    for (let x = 0; x < width; x++, i += 4) {
+      const b = BAYER[(y & 3) * 4 + (x & 3)] * q;
+      d[i] = Math.round((d[i] + b) / q) * q;
+      d[i + 1] = Math.round((d[i + 1] + b) / q) * q;
+      d[i + 2] = Math.round((d[i + 2] + b) / q) * q;
+    }
+  }
+  sc.putImageData(img, 0, 0);
+}
+
+function drawActor(c, a) {
+  if (a.id === 'dad') {
+    if (!S.dadAway || a.y < 340) return;
+    const k = depth(a.y);
+    oval(c, a.x, a.y + 2, 36, 7, 'rgba(30,5,30,.4)', null);
+    at(c, a.x, a.y, () => drawDadStanding(c, stateOf(a, G.t)), k * a.face, k);
+    return;
+  }
+  if (a.id === 'negev') {
+    at(c, a.x, a.y, () => drawNegev(c, stateOf(a, G.t)), 1, 1, a.tilt);
+    return;
+  }
+  const k = depth(a.y);
+  oval(c, a.x, a.y + 2, 30 * k, 6 * k, 'rgba(30,5,30,.38)', null);
+  at(c, a.x, a.y, () => drawKid(c, a.id, stateOf(a, G.t)), k * a.face, k);
+}
+
+function render() {
+  if (G.mode === 'title') {
+    sc.setTransform(G.scale, 0, 0, G.scale, 0, 0);
+    drawTitle(sc, G.t);
+    tc.clearRect(0, 0, textCanvas.width, textCanvas.height);
+    return;
+  }
+  const roomId = G.viewRoom || active().room;
+  const room = ROOMS[roomId];
+  const shake = G.shake ? Math.sin(G.t * 70) * G.shake : 0;
+  sc.setTransform(G.scale, 0, 0, G.scale, 0, 0);
+  sc.save();
+  sc.translate(Math.round((-G.cam + shake) * G.scale) / G.scale, shake * 0.5);
+  const back = layer(roomId, room.width, c => {
+    room.back(c);
+    vignette(c, room.width);
+  });
+  sc.drawImage(back.cv, 0, 0, back.cv.width / G.scale, back.cv.height / G.scale);
+  const things = room.props.map(p => ({ y: p.y, draw: () => p.draw(sc, G.t) }));
+  for (const a of Object.values(actors)) {
+    if (a.room === roomId) things.push({ y: a.id === 'negev' ? 300 : a.y, draw: () => drawActor(sc, a) });
+  }
+  things.sort((p, q) => p.y - q.y).forEach(p => p.draw());
+  if (G.flying) at(sc, G.flying.x, G.flying.y, () => (G.flying.id === 'bucket' ? drawBucket(sc, true) : drawItem(sc, G.flying.id)), G.flying.s || 0.8, G.flying.s || 0.8, G.flying.r || 0);
+  room.light(sc, G.t);
+  sc.restore();
+  if (G.fade) {
+    sc.fillStyle = `rgba(12,4,24,${G.fade})`;
+    sc.fillRect(0, 0, 960, VIEW_H);
+  }
+  if (G.retro) ditherScene();
+  renderText();
+}
+
+function wrap(c, text, max) {
+  const lines = [];
+  let row = '';
+  for (const w of text.split(' ')) {
+    if (row && c.measureText(`${row} ${w}`).width > max) {
+      lines.push(row);
+      row = w;
+    } else row = row ? `${row} ${w}` : w;
+  }
+  return [...lines, row];
+}
+
+const FONT = '"Chalkboard SE","Comic Neue","Comic Sans MS",cursive';
+
+function headY(a) {
+  if (a.id === 'negev') return S.bare ? 92 : 68;
+  if (a.id === 'dad') return S.dadAway ? a.y - 320 * depth(a.y) : S.dadAlarm ? 92 : 178;
+  return a.y - (BUILD[a.id].height + 12) * depth(a.y);
+}
+
+function renderText() {
+  const c = tc;
+  c.setTransform(G.textScale, 0, 0, G.textScale, 0, 0);
+  c.clearRect(0, 0, 960, VIEW_H);
+  if (G.spots && !G.busy) {
+    for (const h of visibleSpots()) {
+      const [x, y, w, hh] = h.rect();
+      const cx = x + w / 2 - G.cam;
+      if (cx < 0 || cx > 960) continue;
+      const cy = y + hh / 2;
+      const pulse = 7 + Math.sin(G.t * 5) * 1.5;
+      oval(c, cx, cy, pulse, pulse, 'rgba(255,228,92,.9)', INK, 2.5);
+      c.font = `bold 13px ${FONT}`;
+      c.textAlign = 'center';
+      c.lineWidth = 4;
+      c.strokeStyle = INK;
+      c.strokeText(h.label(), clamp(cx, 60, 900), cy - 13);
+      c.fillStyle = '#fff';
+      c.fillText(h.label(), clamp(cx, 60, 900), cy - 13);
+    }
+  }
+  const sp = G.speech;
+  if (!sp) return;
+  const a = actors[sp.id];
+  const here = a.room === (G.viewRoom || active().room);
+  const size = sp.text === sp.text.toUpperCase() && sp.text.length < 40 ? 27 : 21;
+  c.font = `bold ${size}px ${FONT}`;
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  const rows = wrap(c, sp.text, 330);
+  const half = Math.max(...rows.map(r => c.measureText(r).width)) / 2 + 12;
+  const x = clamp(here ? a.x - G.cam : sp.id === 'negev' ? 940 : 60, half, 960 - half);
+  const lh = size * 1.18;
+  const y = Math.max(size + 6, (here ? headY(a) : 190) - (rows.length - 1) * lh);
+  rows.forEach((r, i) => {
+    c.lineWidth = 7;
+    c.strokeStyle = '#14071f';
+    c.strokeText(r, x, y + i * lh);
+    c.fillStyle = VOICE[sp.id];
+    c.fillText(r, x, y + i * lh);
+  });
+}
+
+function job(update) {
+  return new Promise(resolve => G.jobs.push({ update, resolve }));
+}
+
+function wait(ms) {
+  let left = ms;
+  return job(dt => G.fast || (left -= dt) <= 0);
+}
+
+function tween(ms, fn) {
+  let q = 0;
+  return job(dt => {
+    q = G.fast ? 1 : Math.min(1, q + dt / ms);
+    fn(q);
+    return q === 1;
+  });
+}
+
+async function say(id, text) {
+  for (const part of text.split('|')) {
+    if (G.fast) return;
+    const clip = Voice.speak(id, part);
+    const sp = { id, text: part, clip, left: clip ? Math.max(clip.length + 350, 900) : 1100 + part.length * 62, patience: 2500, blip: 0 };
+    G.speech = sp;
+    await job(dt => {
+      if (clip && clip.loading && sp.patience > 0 && sp.left > 0) sp.patience -= dt;
+      else sp.left -= dt;
+      sp.blip -= dt;
+      if (sp.blip <= 0 && sp.left > 700 && !(clip && Voice.isPlaying(clip))) {
+        Sound.play('blip', id);
+        sp.blip = 85 + Math.random() * 50;
+      }
+      return G.fast || sp.left <= 0;
+    });
+    Voice.stop();
+    G.speech = null;
+  }
+}
+
+function walkTo(a, x, y) {
+  if (a.target) a.target.resolve(false);
+  return new Promise(resolve => {
+    a.target = { x, y, resolve };
+  });
+}
+
+function moveActor(a, dt) {
+  const g = a.target;
+  if (!g) return;
+  const dx = g.x - a.x;
+  const dy = g.y - a.y;
+  const d = Math.hypot(dx, dy * 1.6);
+  const go = (a.run ? 430 : 265) * dt / 1000;
+  if (G.fast || d <= go) {
+    a.x = g.x;
+    a.y = g.y;
+    a.walk = null;
+    a.target = null;
+    g.resolve(true);
+    return;
+  }
+  if (Math.abs(dx) > 2) a.face = Math.sign(dx);
+  a.x += dx / d * go;
+  a.y += dy / d * go;
+  a.walk = (a.walk || 0) + go * 0.062;
+}
+
+async function fadeTo(v) {
+  const from = G.fade;
+  await tween(240, q => {
+    G.fade = lerp(from, v, q);
+  });
+}
+
+function snapCam() {
+  G.cam = camGoal();
+}
+
+function camGoal() {
+  const room = ROOMS[G.viewRoom || active().room];
+  const x = G.camTarget == null ? active().x : G.camTarget;
+  return clamp(x - 480, 0, room.width - 960);
+}
+
+async function enterRoom(a, room, x, y, face) {
+  Sound.play('door');
+  await fadeTo(1);
+  a.room = room;
+  a.x = x;
+  a.y = y;
+  a.face = face;
+  snapCam();
+  await fadeTo(0);
+}
+
+const has = (k, item) => actors[k].inv.includes(item);
+function gain(k, item) {
+  actors[k].inv.push(item);
+  Sound.play('pick');
+  renderInventory();
+}
+function lose(k, item) {
+  actors[k].inv = actors[k].inv.filter(i => i !== item);
+  renderInventory();
+}
+
+async function run(h, k, ...rest) {
+  if (h == null) return false;
+  if (typeof h === 'function') return run(await h(k, ...rest), k);
+  if (typeof h === 'string') {
+    await say(k, h);
+    return true;
+  }
+  if (Array.isArray(h)) {
+    const n = S.seen[h[0]] || 0;
+    S.seen[h[0]] = n + 1;
+    return run(h[n % h.length], k);
+  }
+  if (typeof h === 'object') return run(h[k] || h.all, k);
+  return true;
+}
+
+function kidSpot(id) {
+  return {
+    id, kid: true, def: 'talk', on: KID_SPOTS[id],
+    label: () => NAMES[id],
+    rect: () => {
+      const a = actors[id];
+      const k = depth(a.y);
+      return [a.x - 24 * k, a.y - BUILD[id].height * k, 48 * k, BUILD[id].height * k];
+    },
+    walk: () => {
+      const side = active().x < actors[id].x ? -1 : 1;
+      return [actors[id].x + side * 74, actors[id].y, -side];
+    },
+  };
+}
+
+function visibleSpots() {
+  const room = active().room;
+  const list = SPOTS.filter(h => h.room === room && (!h.when || h.when()));
+  const kids = KIDS.filter(k => k !== S.active && actors[k].room === room).map(kidSpot);
+  return [...list, ...kids];
+}
+
+function spotAt(x, y) {
+  const inside = h => {
+    const [a, b, w, hh] = h.rect();
+    return x >= a && x <= a + w && y >= b && y <= b + hh;
+  };
+  const hits = visibleSpots().filter(inside);
+  const skipKids = ['pickup', 'open', 'close', 'push', 'pull'].includes(G.verb) && hits.some(h => !h.kid);
+  return (skipKids ? hits.filter(h => !h.kid) : hits).pop() || null;
+}
+
+function setVerb(v) {
+  G.verb = v;
+  G.item = null;
+  updateUi();
+}
+
+function sentence() {
+  if (G.busy) return '';
+  const target = G.hover ? G.hover.label() : '';
+  if (G.item) {
+    const name = ITEM_INFO[G.item].name;
+    return G.verb === 'give' ? `Give ${name} to ${target}` : `Use ${name} with ${target}`;
+  }
+  const idle = G.hover && G.hover.item ? 'Use' : 'Walk to';
+  return `${G.verb ? VERB_LABEL[G.verb] : idle} ${target}`;
+}
+
+function updateUi() {
+  $('sentence').textContent = sentence();
+  for (const b of document.querySelectorAll('.verb')) {
+    b.classList.toggle('on', b.dataset.verb === G.verb);
+    b.classList.toggle('suggest', !G.verb && Boolean(G.hover) && b.dataset.verb === G.hover.def);
+  }
+  $('panel').classList.toggle('busy', G.busy);
+  for (const b of document.querySelectorAll('.kid')) b.classList.toggle('on', b.dataset.kid === S.active);
+  for (const b of document.querySelectorAll('.slot')) b.classList.toggle('on', Boolean(G.item) && b.dataset.item === G.item);
+}
+
+function paintCanvas(cv, draw) {
+  const r = 2;
+  const w = cv.clientWidth || Number(cv.dataset.w);
+  const h = cv.clientHeight || Number(cv.dataset.h);
+  cv.width = w * r;
+  cv.height = h * r;
+  const c = cv.getContext('2d');
+  c.scale(r, r);
+  draw(c, w, h);
+}
+
+function renderInventory() {
+  const inv = active().inv;
+  $('inventory').replaceChildren(...Array.from({ length: 6 }, (_, i) => {
+    const item = inv[i];
+    const b = document.createElement('button');
+    b.className = 'slot';
+    b.type = 'button';
+    b.disabled = !item;
+    if (item) {
+      b.dataset.item = item;
+      b.setAttribute('aria-label', ITEM_INFO[item].name);
+      const cv = document.createElement('canvas');
+      cv.dataset.w = 62;
+      cv.dataset.h = 58;
+      b.append(cv);
+      paintCanvas(cv, (c, w, h) => at(c, w / 2, h / 2, () => drawItem(c, item), 0.95));
+      b.onclick = () => clickItem(item);
+      b.oncontextmenu = e => {
+        e.preventDefault();
+        act('look', itemSpot(item));
+      };
+      b.onmouseenter = () => hover(itemSpot(item));
+      b.onmouseleave = () => hover(null);
+    }
+    return b;
+  }));
+}
+
+function itemSpot(item) {
+  return { id: item, item: true, def: 'look', label: () => ITEM_INFO[item].name, on: ITEM_INFO[item].on || {} };
+}
+
+function hover(h) {
+  G.hover = h;
+  updateUi();
+}
+
+function clickItem(item) {
+  if (G.busy) return skipLine();
+  Sound.play('ui');
+  if (G.item) {
+    if (G.item === item) return setVerb(null);
+    return act('use', itemSpot(item), G.item);
+  }
+  if (!G.verb || G.verb === 'use' || G.verb === 'give') {
+    G.verb = G.verb || 'use';
+    G.item = item;
+    return updateUi();
+  }
+  return act(G.verb, itemSpot(item));
+}
+
+function dropHold(k) {
+  if (S.holder === k) {
+    S.holder = null;
+    actors[k].pose = null;
+    Sound.play('click');
+  }
+}
+
+async function act(verb, spot, item) {
+  const k = S.active;
+  const a = active();
+  const id = ++G.action;
+  G.verb = verb === 'walk' ? null : verb;
+  G.item = item || null;
+  const near = !spot.item && verb !== 'look' && !(verb === 'talk' && !spot.kid && spot.far);
+  if (near) {
+    const keep = S.holder === k && spot.id === 'cabinet' && ['push', 'pull', 'open'].includes(verb);
+    if (!keep) {
+      dropHold(k);
+      const [x, y, face] = spot.walk(k, verb);
+      const ok = await walkTo(a, x, y);
+      if (!ok || id !== G.action) return;
+      a.face = face || a.face;
+    }
+  } else if (!spot.item) {
+    const [x, , w] = spot.rect();
+    if (!a.pose) a.face = x + w / 2 < a.x ? -1 : 1;
+  }
+  if (verb === 'walk' && !spot.on.walk) return setVerb(null);
+  G.busy = true;
+  updateUi();
+  try {
+    let h;
+    if (item && G.verb === 'give') h = (spot.on.give || {})[item] || (spot.on.give || {}).any;
+    else if (item) h = (spot.on.useWith || {})[item] || (spot.on.useWith || {}).any;
+    else h = spot.on[verb];
+    const done = h != null && (await run(h, k, item)) !== false;
+    if (h == null && !done) await run(item ? DEFAULTS[G.verb === 'give' ? 'give' : 'useWith'] : DEFAULTS[verb], k);
+  } finally {
+    G.busy = false;
+    G.hover = null;
+    setVerb(null);
+    renderInventory();
+  }
+}
+
+function skipLine() {
+  if (G.speech) G.speech.left = 0;
+}
+
+function stagePoint(e) {
+  const r = sceneCanvas.getBoundingClientRect();
+  return [(e.clientX - r.left) / G.cssScale, (e.clientY - r.top) / G.cssScale];
+}
+
+let lastClick = { id: null, time: 0 };
+function clickScene(e, right) {
+  if (G.mode !== 'play') return undefined;
+  if (G.busy) return skipLine();
+  const [x, y] = stagePoint(e);
+  const spot = spotAt(x + G.cam, y);
+  hover(spot);
+  if (right) return spot ? act(spot.def, spot) : setVerb(null);
+  if (spot) {
+    if ((G.verb === 'use' || G.verb === 'give') && G.item) return act(G.verb, spot, G.item);
+    if (G.verb === 'give') return setVerb(null);
+    const again = !G.verb && lastClick.id === spot.id && performance.now() - lastClick.time < 550;
+    lastClick = { id: spot.id, time: performance.now() };
+    if (again) return act(spot.def, spot);
+    return act(G.verb || 'walk', spot);
+  }
+  if (G.verb) return setVerb(null);
+  G.action++;
+  dropHold(S.active);
+  const room = ROOMS[active().room];
+  active().run = e.detail > 1;
+  return walkTo(active(), clamp(x + G.cam, room.minX, room.maxX), clamp(y, 354, 408)).then(() => {
+    active().run = false;
+  });
+}
+
+const inOtherRoom = k => `${NAMES[k]} is in the other room. My arms are good, but not that good.`;
+
+async function switchKid(k) {
+  if (G.mode !== 'play') return undefined;
+  if (G.busy) return skipLine();
+  if (G.verb === 'give' && G.item && k !== S.active) {
+    if (actors[k].room === active().room) return act('give', kidSpot(k), G.item);
+    G.busy = true;
+    await say(S.active, inOtherRoom(k));
+    G.busy = false;
+    return setVerb(null);
+  }
+  if (k === S.active) return undefined;
+  G.action++;
+  const from = active();
+  if (from.target) {
+    from.target.resolve(false);
+    from.target = null;
+    from.walk = null;
+  }
+  const moved = from.room !== actors[k].room;
+  S.active = k;
+  Sound.play('swap');
+  if (moved) {
+    snapCam();
+    G.fade = 1;
+    fadeTo(0);
+  }
+  G.hover = null;
+  setVerb(null);
+  renderInventory();
+  return undefined;
+}
+
+function choose(options) {
+  return new Promise(resolve => {
+    const box = $('choices');
+    box.replaceChildren(...options.map((o, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = o;
+      b.style.setProperty('--voice', VOICE[S.active]);
+      b.onclick = () => {
+        Sound.play('ui');
+        box.hidden = true;
+        $('controls').hidden = false;
+        resolve(i);
+      };
+      return b;
+    }));
+    $('controls').hidden = true;
+    box.hidden = false;
+  });
+}
+
+async function converse(k, build) {
+  for (;;) {
+    const options = build();
+    const o = options[await choose(options.map(q => q.say))];
+    await say(k, o.say);
+    if (o.then) await o.then();
+    if (o.end) return true;
+  }
+}
+
+function frame(dt) {
+  G.t += dt / 1000;
+  for (const a of Object.values(actors)) moveActor(a, dt);
+  G.jobs = G.jobs.filter(j => {
+    const done = j.update(dt);
+    if (done) j.resolve();
+    return !done;
+  });
+  if (G.mode !== 'title') {
+    const goal = camGoal();
+    G.cam = G.fast ? goal : G.cam + (goal - G.cam) * Math.min(1, dt * 0.0042);
+  }
+}
+
+let lastTime = 0;
+function loop(now) {
+  const dt = Math.min(50, now - lastTime);
+  lastTime = now;
+  frame(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+function setUpUi() {
+  $('verbs').replaceChildren(...VERBS.map(([id, label, key]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'verb';
+    b.dataset.verb = id;
+    b.textContent = label;
+    b.title = `Key: ${key.toUpperCase()}`;
+    b.onclick = () => {
+      if (G.busy) return skipLine();
+      Sound.play('ui');
+      return setVerb(G.verb === id ? null : id);
+    };
+    return b;
+  }));
+  $('kids').replaceChildren(...KIDS.map((k, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'kid';
+    b.dataset.kid = k;
+    b.title = `Key: ${i + 1}`;
+    b.style.setProperty('--voice', VOICE[k]);
+    const cv = document.createElement('canvas');
+    cv.dataset.w = 78;
+    cv.dataset.h = 88;
+    const name = document.createElement('span');
+    name.textContent = NAMES[k];
+    b.append(cv, name);
+    paintCanvas(cv, (c, w, h) => at(c, w / 2 + 1, h / 2 + 8, () => HEADS[k](c, { t: 1, lookX: 0.2 }), 0.86));
+    b.onclick = () => switchKid(k);
+    return b;
+  }));
+  sceneCanvas.addEventListener('click', e => clickScene(e, false));
+  sceneCanvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    clickScene(e, true);
+  });
+  sceneCanvas.addEventListener('mousemove', e => {
+    if (G.mode !== 'play' || G.busy) return;
+    const [x, y] = stagePoint(e);
+    const h = spotAt(x + G.cam, y);
+    if ((h && h.id) !== (G.hover && G.hover.id)) hover(h);
+  });
+  $('hint').onclick = giveHint;
+  $('spots').onclick = () => {
+    G.spots = !G.spots;
+    $('spots').classList.toggle('on', G.spots);
+  };
+  $('retro').onclick = () => {
+    G.retro = !G.retro;
+    $('retro').classList.toggle('on', G.retro);
+    $('retro').textContent = G.retro ? 'Today' : '1993';
+    resize();
+  };
+  $('sound').onclick = () => {
+    const off = Sound.toggle();
+    if (off) Voice.stop();
+    $('sound').textContent = off ? 'Sound off' : 'Sound on';
+  };
+  const labelVoices = () => {
+    $('voices').textContent = Voice.on ? 'Voices on' : 'Voices off';
+  };
+  $('voices').onclick = () => {
+    Voice.toggle();
+    labelVoices();
+  };
+  labelVoices();
+  addEventListener('keydown', e => {
+    if (G.mode !== 'play' || e.metaKey || e.ctrlKey) return;
+    const key = e.key.toLowerCase();
+    if (key === 'escape') {
+      if (G.cutscene) G.fast = true;
+      else skipLine();
+      return;
+    }
+    if (G.busy) {
+      if (key === '.' || (key === ' ' && $('choices').hidden)) skipLine();
+      return;
+    }
+    const v = VERBS.find(q => q[2] === key);
+    if (v) setVerb(v[0]);
+    if (['1', '2', '3'].includes(key)) switchKid(KIDS[key - 1]);
+    if (key === 'h') giveHint();
+  });
+  addEventListener('resize', resize);
+}
+
+async function cutscene(fn) {
+  G.busy = true;
+  G.cutscene = true;
+  updateUi();
+  try {
+    await fn();
+  } finally {
+    G.fast = false;
+    G.cutscene = false;
+    G.camTarget = null;
+    G.busy = false;
+    setVerb(null);
+    renderInventory();
+  }
+}
+
+function startGame(withIntro) {
+  S = freshState();
+  actors = freshActors();
+  Object.assign(G, { mode: 'play', cam: 0, fade: 0, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
+  S.started = Date.now();
+  $('title').hidden = true;
+  $('ending').hidden = true;
+  $('panel').hidden = false;
+  $('tools').hidden = false;
+  resize();
+  renderInventory();
+  updateUi();
+  Sound.start();
+  Voice.unlock();
+  return withIntro ? cutscene(intro) : undefined;
+}
+
+function boot() {
+  setUpUi();
+  resize();
+  $('start').onclick = () => startGame(true);
+  $('again').onclick = () => startGame(false);
+  requestAnimationFrame(loop);
+}
