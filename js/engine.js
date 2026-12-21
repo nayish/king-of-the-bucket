@@ -57,7 +57,7 @@ function stateOf(a, t) {
 }
 
 function resize() {
-  const s = Math.min(innerWidth / 960, innerHeight / 600);
+  const s = Math.min(innerWidth / 960, innerHeight / (G.mode === 'title' ? 600 : 634));
   $('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
   G.cssScale = s;
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -782,6 +782,7 @@ function startGame(withIntro, chapter = 1) {
   S = chapter === 2 ? freshState2() : freshState();
   actors = chapter === 2 ? freshActors2() : freshActors();
   Object.assign(G, { mode: 'play', cam: 0, fade: 0, zoom: null, outro: null, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
+  $('stage').classList.add('play');
   $('title').hidden = true;
   $('ending').hidden = true;
   $('ending').className = '';
@@ -796,8 +797,53 @@ function startGame(withIntro, chapter = 1) {
   return cutscene(chapter === 2 ? intro2 : intro);
 }
 
+const SAVE_KEY = 'king-of-the-bucket-save';
+
+function flashTool(id, text) {
+  const b = $(id);
+  clearTimeout(b.flash);
+  b.textContent = text;
+  b.flash = setTimeout(() => {
+    b.textContent = b.dataset.label;
+  }, 1300);
+}
+
+function showSaveButtons() {
+  const saved = !!localStorage.getItem(SAVE_KEY);
+  $('load').disabled = !saved;
+  $('continue').hidden = !saved;
+}
+
+function saveGame() {
+  if (G.mode !== 'play' || G.busy) return flashTool('save', 'Not now');
+  localStorage.setItem(SAVE_KEY, JSON.stringify({ S, actors }));
+  showSaveButtons();
+  Sound.play('pick');
+  return flashTool('save', 'Saved!');
+}
+
+function loadGame() {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (!raw) return undefined;
+  if (G.busy || (G.mode !== 'play' && G.mode !== 'title')) return flashTool('load', 'Not now');
+  const saved = JSON.parse(raw);
+  startGame(false, saved.S.chapter);
+  S = saved.S;
+  actors = saved.actors;
+  for (const a of Object.values(actors)) Object.assign(a, { walk: null, target: null, spinning: false });
+  renderInventory();
+  updateUi();
+  snapCam();
+  return flashTool('load', 'Loaded!');
+}
+
 function boot() {
   setUpUi();
+  for (const id of ['save', 'load']) $(id).dataset.label = $(id).textContent;
+  $('save').onclick = saveGame;
+  $('load').onclick = loadGame;
+  $('continue').onclick = loadGame;
+  showSaveButtons();
   resize();
   $('start').onclick = () => startGame(true);
   $('chapter2').onclick = () => startGame(true, 2);
