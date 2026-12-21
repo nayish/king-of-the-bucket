@@ -40,7 +40,13 @@ async function playInGame(chapters) {
   const log = [];
   addEventListener('error', e => errors.push(`${e.message} (line ${e.lineno})`));
   addEventListener('unhandledrejection', e => errors.push(String((e.reason && e.reason.stack) || e.reason)));
+  const settings = ['music', 'voices'].map(k => [k, localStorage.getItem(k)]);
   if (!Sound.toggle()) Sound.toggle();
+  if (Voice.on) Voice.toggle();
+  for (const [k, v] of settings) {
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  }
   const fast = setInterval(() => {
     if (G.busy) G.fast = true;
     frame(50);

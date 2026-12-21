@@ -15,6 +15,22 @@ body.tall #turnPhone { display: none; }
 #stage.tall #pocket { left: 16px; right: 16px; width: auto; top: 322px; height: 234px; }
 #stage.tall #inventory { grid-template-rows: repeat(2, 112px); grid-auto-columns: calc((100% - 30px) / 4); gap: 10px; }
 #stage.tall #pocket { gap: 10px; }
+#stage.side #tools, #stage.side #skip { right: calc(var(--side) + 12px); }
+#stage.side #verbs { width: 640px; gap: 6px 8px; }
+#stage.side .verb { font-size: 22px; }
+#stage.side #pocket {
+  left: 960px; top: -424px; width: var(--side); height: 600px; flex-direction: column; gap: 8px; padding: 14px 12px 14px 17px;
+  background: linear-gradient(#ffb13d, #ffb13d) 0 0 / 4px 424px no-repeat, linear-gradient(#7d2f6a, #7d2f6a) 4px 0 / 5px 429px no-repeat,
+    linear-gradient(#7d2f6a, #7d2f6a) 0 424px / 9px 5px no-repeat, linear-gradient(#1f0c36, #170828 424px, #170828);
+}
+#stage.side .pocket-arrow { width: auto; height: 26px; }
+#stage.side .pocket-arrow svg { width: 10px; height: 26px; transform: rotate(90deg); }
+#stage.side #inventory {
+  min-height: 0; grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); grid-template-rows: none;
+  grid-auto-rows: calc((100% - 30px) / 4); gap: 10px; overflow-x: hidden; overflow-y: auto; scroll-snap-type: y mandatory;
+}
+#stage.side .slot { height: auto; }
+#stage.side .slot canvas { transform: scale(1.7); }
 #stage.tall .pocket-arrow { width: 34px; border-radius: 14px; }
 #stage.tall .pocket-arrow svg { width: 14px; height: 36px; stroke-width: 2; }
 #stage.tall .slot { height: 112px; }

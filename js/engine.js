@@ -57,19 +57,30 @@ function stateOf(a, t) {
 }
 
 const TALL_HEIGHT = 1206;
+const LOOK_KEY = 'look';
+const SIDE_POCKET_MIN = 200;
+const SIDE_POCKET_MAX = 340;
 
 function resize() {
   const width = document.documentElement.clientWidth || innerWidth;
   const height = window.visualViewport ? visualViewport.height : innerHeight;
   G.layoutMode = G.mode;
   const tall = G.mode === 'play' && height / width >= TALL_HEIGHT / 960;
-  const wasTall = $('stage').classList.contains('tall');
+  const sideWidth = Math.min(SIDE_POCKET_MAX, Math.round((600 * width) / height - 960));
+  const side = G.mode === 'play' && !tall && sideWidth >= SIDE_POCKET_MIN;
+  const layout = (tall && 'tall') || (side && 'side') || 'standard';
+  const changed = layout !== G.layout;
+  G.layout = layout;
   $('stage').classList.toggle('tall', tall);
-  document.body.classList.toggle('tall', tall);
-  if (tall !== wasTall && G.mode === 'play') renderInventory();
+  $('stage').classList.toggle('side', side);
+  document.body.classList.toggle('tall', tall || side);
+  const stageWidth = side ? 960 + sideWidth : 960;
+  $('stage').style.width = `${stageWidth}px`;
+  $('stage').style.setProperty('--side', `${side ? sideWidth : 0}px`);
+  if (changed && G.mode === 'play') renderInventory();
   const stageHeight = tall ? TALL_HEIGHT : 600;
-  const s = Math.min(width / 960, height / stageHeight);
-  $('stage').style.transform = `translate(${(width - 960 * s) / 2}px,${(height - stageHeight * s) / 2}px) scale(${s})`;
+  const s = Math.min(width / stageWidth, height / stageHeight);
+  $('stage').style.transform = `translate(${(width - stageWidth * s) / 2}px,${(height - stageHeight * s) / 2}px) scale(${s})`;
   G.cssScale = s;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const hi = clamp(s * dpr, 0.5, 2.5);
@@ -367,7 +378,10 @@ function gain(k, item) {
   actors[k].inv.push(item);
   Sound.play('pick');
   renderInventory();
-  if (k === S.active) $('inventory').scrollLeft = $('inventory').scrollWidth;
+  if (k === S.active) {
+    $('inventory').scrollLeft = $('inventory').scrollWidth;
+    $('inventory').scrollTop = $('inventory').scrollHeight;
+  }
 }
 function lose(k, item) {
   actors[k].inv = actors[k].inv.filter(i => i !== item);
@@ -466,19 +480,22 @@ function paintCanvas(cv, draw) {
 
 function updatePocketArrows() {
   const inv = $('inventory');
-  const end = inv.scrollWidth - inv.clientWidth;
-  $('pocketPrev').hidden = inv.scrollLeft <= 2;
-  $('pocketNext').hidden = inv.scrollLeft >= end - 2;
+  const across = G.layout !== 'side';
+  const position = across ? inv.scrollLeft : inv.scrollTop;
+  const end = across ? inv.scrollWidth - inv.clientWidth : inv.scrollHeight - inv.clientHeight;
+  $('pocketPrev').hidden = position <= 2;
+  $('pocketNext').hidden = position >= end - 2;
 }
 
 function scrollPocket(direction) {
   const inv = $('inventory');
-  inv.scrollBy({ left: direction * inv.clientWidth });
+  if (G.layout === 'side') inv.scrollBy({ top: direction * inv.clientHeight });
+  else inv.scrollBy({ left: direction * inv.clientWidth });
 }
 
 function renderInventory() {
   const inv = active().inv;
-  const visible = $('stage').classList.contains('tall') ? 8 : 6;
+  const visible = G.layout === 'standard' ? 6 : 8;
   $('inventory').replaceChildren(...Array.from({ length: Math.max(visible, Math.ceil(inv.length / 2) * 2) }, (_, i) => {
     const item = inv[i];
     const b = document.createElement('button');
@@ -768,20 +785,40 @@ function setUpUi() {
     if ((h && h.id) !== (G.hover && G.hover.id)) hover(h);
   });
   $('hint').onclick = giveHint;
+  const showLook = () => {
+    $('spots').classList.toggle('on', G.spots);
+    $('retro').classList.toggle('on', G.retro);
+    $('retro').textContent = G.retro ? 'Today' : '1993';
+    $('music').textContent = Sound.musicOff ? 'Music off' : 'Music on';
+  };
+  const saveLook = () => {
+    try {
+      localStorage.setItem(LOOK_KEY, JSON.stringify({ spots: G.spots, retro: G.retro }));
+    } catch {
+      return undefined;
+    }
+    return undefined;
+  };
+  try {
+    Object.assign(G, JSON.parse(localStorage.getItem(LOOK_KEY)) || {});
+  } catch {
+    localStorage.removeItem(LOOK_KEY);
+  }
+  showLook();
   $('spots').onclick = () => {
     G.spots = !G.spots;
-    $('spots').classList.toggle('on', G.spots);
+    saveLook();
+    showLook();
   };
   $('retro').onclick = () => {
     G.retro = !G.retro;
-    $('retro').classList.toggle('on', G.retro);
-    $('retro').textContent = G.retro ? 'Today' : '1993';
+    saveLook();
+    showLook();
     resize();
   };
-  $('sound').onclick = () => {
-    const off = Sound.toggle();
-    if (off) Voice.stop();
-    $('sound').textContent = off ? 'Sound off' : 'Sound on';
+  $('music').onclick = () => {
+    Sound.toggle();
+    showLook();
   };
   const labelVoices = () => {
     $('voices').textContent = Voice.on ? 'Voices on' : 'Voices off';
@@ -837,17 +874,18 @@ const CHAPTER_NAMES = { 1: 'King of the Bucket', 2: 'The Morning' };
 
 async function showChapterCard(chapter) {
   G.fade = 1;
-  G.chapterCard = { chapter, alpha: 0 };
+  const card = { chapter, alpha: 0 };
+  G.chapterCard = card;
   try {
     await tween(700, q => {
-      G.chapterCard.alpha = q;
+      card.alpha = q;
     });
     await wait(1600);
     await tween(600, q => {
-      G.chapterCard.alpha = 1 - q;
+      card.alpha = 1 - q;
     });
   } finally {
-    G.chapterCard = null;
+    if (G.chapterCard === card) G.chapterCard = null;
   }
 }
 

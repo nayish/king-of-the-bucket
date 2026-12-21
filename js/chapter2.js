@@ -1777,22 +1777,24 @@ Object.assign(ROOMS, {
           S.fanAngle += S.fanSpeed * 0.016;
           at(c, 664, 46, () => {
             limb(c, [0, -46, 0, -6], 4, '#cfd6e8');
-            for (let i = 0; i < 4; i++) {
-              const a = S.fanAngle + (i * TAU) / 4;
-              const x = Math.cos(a) * 36;
-              const y = Math.sin(a) * 9;
+            const blades = [0, 1, 2, 3].map(i => S.fanAngle + TAU / 8 + (i * TAU) / 4).sort((a, b) => Math.sin(a) - Math.sin(b));
+            for (const a of blades) {
+              c.save();
+              c.scale(1, 0.26);
               c.beginPath();
-              c.moveTo(0, 0);
-              c.ellipse(x, y, 34, 8, Math.atan2(y, x), 0, TAU);
+              c.ellipse(Math.cos(a) * 38, Math.sin(a) * 38, 34, 9, a, 0, TAU);
+              c.restore();
               paint(c, '#b5733f', INK, 2);
             }
             oval(c, 0, 0, 13, 8, '#e8b178', INK, 2.2);
-            const cord = S.string === 'snapped' ? 30 : 100;
-            line(c, [6, 4, 6, cord], INK, 1.6);
-            if (S.string === 'snapped') for (const d of [-3, 0, 3]) line(c, [6, cord, 6 + d, cord + 5], INK, 1.2);
-            else oval(c, 6, cord + 4, 3.5, 5, '#ffd23e', INK, 1.4);
+            const cord = S.string === 'snapped' ? 44 : 100;
+            line(c, [0, 6, 0, cord], INK, 4);
+            line(c, [0, 6, 0, cord], '#fff4dc', 2);
+            if (S.string === 'snapped') for (const d of [-4, 0, 4]) line(c, [0, cord, d, cord + 7], INK, 2);
+            else oval(c, 0, cord + 6, 5, 7.5, '#ffd23e', INK, 2);
             if (S.fan === 'shoes') {
-              const tip = [Math.cos(S.fanAngle) * 66, Math.sin(S.fanAngle) * 14];
+              const shoeAngle = S.fanAngle + TAU / 8;
+              const tip = [Math.cos(shoeAngle) * 68, Math.sin(shoeAngle) * 18];
               line(c, [tip[0], tip[1], tip[0], tip[1] + 30], '#fff', 2);
               at(c, tip[0], tip[1] + 46, () => drawItem(c, 'shoes'), 0.75, 0.75, Math.sin(t * 2) * 0.1);
             }

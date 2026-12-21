@@ -5,7 +5,14 @@ const Sound = (() => {
   let timer;
   let step = 0;
   let next = 0;
-  let muted = false;
+  let musicOff = false;
+  try {
+    musicOff = localStorage.getItem('music') === 'off';
+  } catch {
+    musicOff = false;
+  }
+  let ducked = false;
+  const musicLevel = quiet => (musicOff ? 0 : quiet ? 0.2 : 0.55);
   const hz = m => 440 * 2 ** ((m - 69) / 12);
 
   const MELODY = [
@@ -137,28 +144,34 @@ const Sound = (() => {
       if (!Ctor) return undefined;
       ac = new Ctor();
       master = ac.createGain();
-      master.gain.value = muted ? 0 : 0.8;
+      master.gain.value = 0.8;
       master.connect(ac.destination);
       music = ac.createGain();
-      music.gain.value = 0.55;
+      music.gain.value = musicLevel(false);
       music.connect(master);
       next = ac.currentTime + 0.1;
       timer = setInterval(() => ac.state === 'running' && schedule(), 60);
       return timer;
     },
-    get muted() {
-      return muted;
+    get musicOff() {
+      return musicOff;
     },
     duck(on) {
-      if (ac) music.gain.setTargetAtTime(on ? 0.2 : 0.55, ac.currentTime, 0.12);
+      ducked = on;
+      if (ac) music.gain.setTargetAtTime(musicLevel(on), ac.currentTime, 0.12);
     },
     play(name, arg) {
-      if (ac && ac.state === 'running' && !muted) fx[name](arg);
+      if (ac && ac.state === 'running') fx[name](arg);
     },
     toggle() {
-      muted = !muted;
-      if (master) master.gain.value = muted ? 0 : 0.8;
-      return muted;
+      musicOff = !musicOff;
+      if (music) music.gain.value = musicLevel(ducked);
+      try {
+        localStorage.setItem('music', musicOff ? 'off' : 'on');
+      } catch {
+        return musicOff;
+      }
+      return musicOff;
     },
   };
 })();
@@ -200,7 +213,7 @@ const Voice = (() => {
       stop();
       const key = `${id}-${keyOf(text)}`;
       const levels = VOICE_CLIPS[key];
-      if (!on || Sound.muted || !levels) return null;
+      if (!on || !levels) return null;
       const clip = { failed: false, loading: true, length: levels.length / FRAMES_PER_SECOND * 1000, level: () => Number(levels[Math.floor(player.currentTime * FRAMES_PER_SECOND)] || 0) / 9 };
       playing = clip;
       player.src = `voice/${key}.m4a?v=${VOICE_VERSION}`;
