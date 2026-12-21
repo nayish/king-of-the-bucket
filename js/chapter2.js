@@ -8,7 +8,7 @@ const freshState2 = () => ({
   cat: 'bag', catFood: 'pantry', pantry: false, laundry: 'stairs', laundryFly: 0, sock: false,
   stool: 'bath', flashlight: 'toybox', pantryLit: false, keys: 'cat', fridgeLocked: true,
   umbrella: 'stand', string: 'snapped', glasses: 'none', dadPen: false, dadGlasses: false,
-  songAsked: false, knowsSong: false, minute: 8, tasksDone: 0, kitchenClock: null,
+  usedChute: false, songAsked: false, knowsSong: false, minute: 8, tasksDone: 0, kitchenClock: null,
   jamOpen: false, batteries: 'clock', flashlightOn: false, bottleClean: false, milkWarm: false, bread: 'pantry', jam: 'fridge', doorUnlocked: false,
 });
 
@@ -1294,6 +1294,7 @@ async function slideChute(k) {
   }
   if (has(k, 'stool')) return say(k, 'The stool and me will not fit together. Stool first, then me!');
   await say(k, 'Secret passage! WHEEEEEEE!');
+  S.usedChute = true;
   Sound.play('slide');
   await enterRoom(active(), 'kitchen', 222, 384, 1);
   return say(k, 'I landed in the socks. Ten out of ten.');
@@ -2906,7 +2907,7 @@ function mapLinks(k) {
     ...both('landing', 'dadbath', true),
     ...both('landing', 'hall', S.bookcase && free),
     ...both('hall', 'kitchen', true),
-    ...(k === 'yanai' && free ? [['kids', 'kitchen']] : []),
+    ...(k === 'yanai' && free && S.usedChute ? [['kids', 'kitchen']] : []),
   ];
 }
 
