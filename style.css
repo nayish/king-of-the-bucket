@@ -78,7 +78,12 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 }
 #start { position: absolute; left: 50%; bottom: 48px; margin-left: -140px; width: 280px; }
 #start:hover, #again:hover { background: #fff08a; transform: rotate(1deg) scale(1.04); }
-#ending { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: rgba(20, 6, 38, .86); }
-#ending h1 { font-size: 92px; color: #ffd23e; text-shadow: 0 5px 0 #f0335e, 0 10px 0 #4a0f63; transform: rotate(-3deg); }
-#ending p { font-size: 22px; line-height: 1.6; color: #ffeec2; white-space: pre-line; }
+#ending { pointer-events: none; }
+#ending .card { position: absolute; left: 10px; top: 34px; width: 420px; opacity: 0; transition: opacity 1.3s; }
+#ending.night #chapterEnd, #ending.morning #chapterNext, #ending.morning #again { opacity: 1; }
+#chapterEnd { top: 60px; font-size: 46px; color: #fff3c4; text-shadow: 0 3px 0 #2b2f7a, 0 0 24px #9aa4ff; }
+#chapterNext h2 { font-size: 30px; color: #2a1430; }
+#chapterNext h1 { font-size: 58px; line-height: 1.1; color: #ffd23e; text-shadow: 0 4px 0 #f0335e, 0 8px 0 #4a0f63; transform: rotate(-2deg); }
+#again { position: absolute; left: 50%; bottom: 60px; margin-left: -34px; font-size: 34px; padding: 2px 18px 8px; opacity: 0; transition: opacity 1.3s; }
+#ending.morning #again { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

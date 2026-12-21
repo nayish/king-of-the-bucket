@@ -11,7 +11,7 @@ const VERB_LABEL = Object.fromEntries(VERBS.map(([id, label]) => [id, label]));
 const newActor = (id, room, x, y, inv = []) => ({ id, room, x, y, face: 1, inv, walk: null, target: null, pose: null, hold: null, tilt: 0 });
 const freshState = () => ({
   active: 'alma', snack: 'shelf', spinner: 'floor', ball: 'couch', cabinet: false, shampoo: 'cabinet', holder: null,
-  fed: false, foam: false, bare: false, dadAlarm: false, dadAway: false, ducks: 0, seen: {}, started: 0, ended: false,
+  fed: false, foam: false, bare: false, dadAlarm: false, dadAway: false, ducks: 0, seen: {}, ended: false,
 });
 const freshActors = () => ({
   alma: newActor('alma', 'living', 300, 378, ['phone']),
@@ -138,11 +138,23 @@ function render() {
     tc.clearRect(0, 0, textCanvas.width, textCanvas.height);
     return;
   }
+  if (G.outro && G.outro.iris == null) {
+    sc.setTransform(G.scale, 0, 0, G.scale, 0, 0);
+    drawOutro(sc, G.t, G.outro);
+    if (G.retro) ditherScene();
+    tc.clearRect(0, 0, textCanvas.width, textCanvas.height);
+    return;
+  }
   const roomId = G.viewRoom || active().room;
   const room = ROOMS[roomId];
   const shake = G.shake ? Math.sin(G.t * 70) * G.shake : 0;
   sc.setTransform(G.scale, 0, 0, G.scale, 0, 0);
   sc.save();
+  if (G.zoom) {
+    sc.translate(G.zoom.x, G.zoom.y);
+    sc.scale(G.zoom.s, G.zoom.s);
+    sc.translate(-G.zoom.x, -G.zoom.y);
+  }
   sc.translate(Math.round((-G.cam + shake) * G.scale) / G.scale, shake * 0.5);
   const back = layer(roomId, room.width, c => {
     room.back(c);
@@ -161,6 +173,7 @@ function render() {
     sc.fillStyle = `rgba(12,4,24,${G.fade})`;
     sc.fillRect(0, 0, 960, VIEW_H);
   }
+  if (G.outro) drawOutro(sc, G.t, G.outro);
   if (G.retro) ditherScene();
   renderText();
 }
@@ -750,10 +763,10 @@ async function cutscene(fn) {
 function startGame(withIntro) {
   S = freshState();
   actors = freshActors();
-  Object.assign(G, { mode: 'play', cam: 0, fade: 0, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
-  S.started = Date.now();
+  Object.assign(G, { mode: 'play', cam: 0, fade: 0, zoom: null, outro: null, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
   $('title').hidden = true;
   $('ending').hidden = true;
+  $('ending').className = '';
   $('panel').hidden = false;
   $('tools').hidden = false;
   resize();

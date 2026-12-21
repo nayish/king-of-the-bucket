@@ -80,6 +80,7 @@ const Sound = (() => {
     whirr: () => {
       for (let i = 0; i < 16; i++) tone(560 - i * 16, ac.currentTime + i * 0.1 + i * i * 0.004, 0.05, 'triangle', 0.045);
     },
+    rooster: () => [[523, 0, 0.1], [523, 0.14, 0.1], [784, 0.28, 0.3], [659, 0.62, 0.12], [880, 0.78, 0.6]].forEach(([f, d, len]) => tone(f, ac.currentTime + d, len, 'sawtooth', 0.05, master, len > 0.5 ? 0.7 : 1)),
     ui: () => tone(880, ac.currentTime, 0.04, 'square', 0.035),
     nope: () => tone(180, ac.currentTime, 0.2, 'sawtooth', 0.06, master, 0.6),
     swap: () => [67, 74].forEach((n, i) => tone(hz(n), ac.currentTime + i * 0.05, 0.09, 'triangle', 0.12)),

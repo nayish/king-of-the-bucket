@@ -737,22 +737,11 @@ async function momComesHome() {
   Sound.play('door');
   for (const kid of KIDS) Object.assign(actors[kid], { pose: null, face: -1 });
   await walkTo(mom, 120, 392);
-  await say('mom', 'I am home! Why is everybody in the bathroom?');
-  await say('mom', '...And why is your father wearing a bucket?');
+  await say('mom', 'I am home! ...Why is Dad wearing a bucket?');
+  await say('mom', 'Never mind. Everybody to bed. Now.');
   actors.dad.face = -1;
-  await say('dad', 'Your Majesty! ...I mean, hi, honey.');
-  await say('negev', 'MAMA! BATH NOW!');
-  await say('mom', 'He WANTS a bath? Who are you, and what did you do with my son?');
-  await say('alma', 'It is a long story. There is a turnip in it.');
-  await say('mom', 'Negev, bath. Everybody else: teeth, pyjamas, bed. Go, go, go!');
-  await say('yanai', 'But we saved the king!');
-  await say('mom', 'I saved twelve people today. Bed.');
-  await say('mom', 'And you, Your Majesty. I have an early shift tomorrow, so the morning is all yours.');
-  actors.dad.face = 1;
-  await say('dad', 'All mine? Easy. How hard can one morning be?');
-  await say('mom', "Shoes. Lunch boxes. Negev's bottle. Cheerios. And the bus is at seven thirty.");
-  await say('dad', '...How hard can one morning be?');
-  await say('omer', 'We are doomed.');
+  await say('mom', 'I have an early shift tomorrow. The morning is all yours.');
+  await say('dad', 'Easy. How hard can one morning be?');
 }
 
 async function finale(k) {
@@ -814,13 +803,45 @@ async function finale(k) {
   await say(k, 'NOT AGAIN!');
   await wait(500);
   await momComesHome();
-  await fadeTo(1);
-  const mins = Math.max(1, Math.round((Date.now() - S.started) / 60000));
-  $('stats').textContent = `Kings rescued: 1. Kings created: 1.\nRubber ducks to the face: ${S.ducks}\nTime: ${mins} ${mins === 1 ? 'minute' : 'minutes'}.\nNext: Chapter 2, The Morning. Dad says it will be easy.`;
-  $('ending').hidden = false;
-  $('tools').hidden = true;
-  G.mode = 'end';
+  await wait(300);
+  await nightPassesOutside();
   S.ended = true;
+}
+
+async function nightPassesOutside() {
+  G.mode = 'end';
+  const o = { p: 0, cx: 424, cy: 104, fx: BATH_WINDOW.x, fy: BATH_WINDOW.y, z: 8, iris: 35, veil: 1 };
+  G.zoom = { x: 424, y: 104, s: 1 };
+  G.outro = o;
+  await tween(1500, q => {
+    G.zoom.s = 1 + 17 * q ** 2.4;
+    o.iris = 35 * G.zoom.s;
+    o.veil = 1 - ramp(q, 0.2, 0.7);
+    o.z = 8 - q;
+  });
+  G.zoom = null;
+  o.iris = null;
+  $('tools').hidden = true;
+  $('panel').hidden = true;
+  $('ending').hidden = false;
+  let before = 0;
+  const passed = mark => before < mark && o.p >= mark;
+  await tween(13000, q => {
+    o.p = q;
+    const k = easeOut(ramp(q, 0, 0.2));
+    o.z = lerp(7, 1.07, k) - 0.068 * ramp(q, 0.2, 1);
+    o.cx = lerp(424, 480, k);
+    o.cy = lerp(104, 210, k);
+    o.fx = lerp(BATH_WINDOW.x, 480, k);
+    o.fy = lerp(BATH_WINDOW.y, 210, k);
+    if (lightsOutAt.some(passed)) Sound.play('click');
+    if (passed(0.36)) $('ending').className = 'night';
+    if (passed(0.62)) $('ending').className = '';
+    if (passed(0.8)) Sound.play('rooster');
+    if (passed(0.84)) $('ending').className = 'morning';
+    before = q;
+  });
+  $('ending').className = 'morning';
 }
 
 boot();

@@ -19,7 +19,7 @@ const context = vm.createContext({
   innerWidth: 960, innerHeight: 600, devicePixelRatio: 1,
   requestAnimationFrame: () => 0, addEventListener: () => 0, setTimeout, setInterval: () => 0,
 });
-for (const file of ['draw', 'characters', 'rooms', 'audio', 'engine', 'story']) {
+for (const file of ['draw', 'characters', 'rooms', 'outside', 'audio', 'engine', 'story']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'js', `${file}.js`), 'utf8'), context, { filename: `${file}.js` });
 }
 
