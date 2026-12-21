@@ -111,7 +111,7 @@ function ditherScene() {
 
 function drawActor(c, a) {
   if (a.id === 'dad' && S.chapter === 2) {
-    if (S.fairy) drawFairyDad(c, a);
+    if (S.fairy || S.dadDown) drawFairyDad(c, a);
     return;
   }
   if (a.id === 'negev' && S.chapter === 2) {
@@ -203,7 +203,7 @@ const FONT = '"Chalkboard SE","Comic Neue","Comic Sans MS",cursive';
 
 function headY(a) {
   if (S.chapter === 2 && a.id === 'negev') return a.y - 250;
-  if (S.chapter === 2 && a.id === 'dad') return S.fairy ? a.y - 330 * depth(a.y) : 70;
+  if (S.chapter === 2 && a.id === 'dad') return S.fairy || S.dadDown ? a.y - 330 * depth(a.y) : 70;
   if (a.id === 'negev') return S.bare ? 92 : 68;
   if (a.id === 'mom') return a.y - 316 * depth(a.y);
   if (a.id === 'dad') return S.dadAway ? a.y - 320 * depth(a.y) : S.dadAlarm ? 92 : 178;

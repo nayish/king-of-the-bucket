@@ -4,6 +4,8 @@ const freshState2 = () => ({
   gumball: 'shoes', crank: 0, spinner: 'toybox', toybox: false, fan: 'shoes', fanAngle: 0, fanSpeed: 0,
   omerShoes: false, bottle: 'basket', fridge: false, milk: 'fridge', lunches: 'fridge', cheerios: 'top',
   negevFed: false, negevBottle: false, negevShoes: false, rooms: 0, shouts: 0,
+  bookcase: false, bookcaseOpen: 0, usedPassage: false, pen: 'vacuum', vacuumSpin: 0, slip: 'counter',
+  cat: 'bag', catFood: 'pantry', pantry: false, laundry: 'stairs', laundryFly: 0, sock: false,
 });
 
 const freshActors2 = () => ({
@@ -91,6 +93,7 @@ function drawDadFairy(c, s) {
     drawDadHead(c, { ...s, alarm: false, awake: true });
     drawHalfBeard(c);
     if (s.full) drawTiara(c);
+    if (s.sock) drawSock(c);
   }, 1.08);
   const reach = s.pose === 'reach';
   const hand = reach ? [46, -88] : [-40, -104];
@@ -103,7 +106,7 @@ function drawFairyDad(c, a) {
   const k = depth(a.y);
   if (S.dark) glow(c, a.x, a.y - 150 * k, 210, 'rgba(255,170,230,.6)');
   oval(c, a.x, a.y + 2, 36 * k, 7 * k, 'rgba(30,5,30,.4)', null);
-  at(c, a.x, a.y, () => drawDadFairy(c, { ...stateOf(a, G.t), full: S.fairy }), k * a.face, k);
+  at(c, a.x, a.y, () => drawDadFairy(c, { ...stateOf(a, G.t), full: S.fairy, sock: S.sock }), k * a.face, k);
   if (S.fairy && S.dark) {
     for (let i = 0; i < 9; i++) {
       const q = (G.t * 0.6 + i / 9) % 1;
@@ -318,10 +321,56 @@ function sideDoor(c, label, color) {
   at(c, 76, 132, () => {
     poly(c, [-30, -14, 30, -16, 31, 14, -29, 15], '#fff6dc', INK, 2);
     c.font = `bold 13px ${FONT}`;
+    const fit = Math.min(13, Math.floor((13 * 52) / c.measureText(label).width));
+    c.font = `bold ${fit}px ${FONT}`;
     c.textAlign = 'center';
     c.fillStyle = '#2b5fc0';
     c.fillText(label, 0, 5);
   }, 1, 1, -0.04);
+}
+
+function drawSock(c) {
+  at(c, -2, -50, () => {
+    path(c, 'M-24,8 C-26,-8 -12,-18 4,-17 C14,-16 20,-11 22,-5 L32,8 C38,17 35,28 24,29 C15,30 11,22 13,15 L11,10 C-1,13 -15,13 -24,8Z', '#fff6dc', INK, 2.2);
+    for (const [x0, y0, x1, y1] of [[-16, -10, -18, 10], [-4, -16, -6, 12], [8, -15, 6, 11]]) line(c, [x0, y0, x1, y1], '#e2503f', 3);
+    oval(c, 25, 20, 6, 5, '#e2503f', null);
+  }, 1, 1, -0.25);
+}
+
+function archway(c, x0, x1, wall, floorA, floorB) {
+  const mid = (x0 + x1) / 2;
+  const arch = `M${x0},322 L${x0},120 Q${x0},62 ${mid},62 Q${x1},62 ${x1},120 L${x1},322Z`;
+  path(c, arch, wall);
+  c.save();
+  c.clip(new Path2D(arch));
+  for (let i = 0; i < 6; i++) poly(c, [x0 + i * 30, 290, x0 + i * 30 + 30, 290, x0 + i * 30 + 30, 322, x0 + i * 30, 322], i % 2 ? floorA : floorB, null);
+  poly(c, [x0, 62, x0 + 18, 80, x0 + 18, 300, x0, 322], 'rgba(40,10,30,.25)', null);
+  poly(c, [x1, 62, x1 - 18, 80, x1 - 18, 300, x1, 322], 'rgba(40,10,30,.18)', null);
+  c.restore();
+  path(c, arch, null, '#f6efe2', 12);
+  path(c, arch, null, INK, 2.5);
+}
+
+function drawFrontDoorArt(c) {
+  poly(c, [1206, 326, 1210, 56, 1356, 52, 1362, 326], '#f4e6c8', INK, 3);
+  poly(c, [1222, 324, 1225, 70, 1342, 66, 1346, 324], lin(c, 0, 66, 0, 324, '#e2503f', '#b8323a'), INK, 3);
+  oval(c, 1284, 122, 34, 34, '#fff6e8', INK, 2.5);
+  c.save();
+  c.beginPath();
+  c.arc(1284, 122, 28, 0, TAU);
+  c.clip();
+  morningView(c, 1254, 92, 60, 60, 41);
+  limb(c, [1272, 152, 1272, 126], 2, '#8a8f99');
+  poly(c, [1264, 126, 1280, 126, 1280, 114, 1264, 114], '#ffd23e', INK, 1.4);
+  c.restore();
+  line(c, [1256, 122, 1312, 122], '#fff6e8', 3);
+  for (const [y0, y1] of [[170, 236], [250, 312]]) poly(c, [1236, y1, 1237, y0, 1330, y0 - 2, 1332, y1], null, 'rgba(60,10,20,.45)', 2);
+  oval(c, 1330, 206, 6, 6, '#ffd15c', INK, 2);
+  poly(c, [1226, 330, 1342, 330, 1350, 346, 1218, 346], '#8a5a8c', INK, 2);
+  c.font = `bold 13px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = '#fff6dc';
+  c.fillText('BYE!', 1284, 342);
 }
 
 function kidsBack(c) {
@@ -422,15 +471,7 @@ function kidsBack(c) {
   c.fillStyle = '#2b5fc0';
   c.fillText('LAUNDRY', 1157, 147);
 
-  poly(c, [1198, 322, 1200, 58, 1300, 54, 1300, 322], '#3a2a50', INK, 3);
-  for (let i = 0; i < 8; i++) {
-    const y = 120 + i * 26;
-    poly(c, [1204, y + 26, 1204 + i * 6, y, 1300, y, 1300, y + 26], i % 2 ? '#7a5a8c' : '#8f6aa0', 'rgba(30,10,40,.6)', 1.5);
-  }
-  line(c, [1206, 140, 1300, 300], INK, 9);
-  line(c, [1206, 140, 1300, 300], '#e8b178', 5);
-  for (let i = 0; i < 6; i++) line(c, [1214 + i * 16, 154 + i * 27, 1214 + i * 16, 230 + i * 18], '#e8b178', 3);
-  glow(c, 1250, 240, 120, 'rgba(255,220,150,.3)');
+  at(c, 1184, 0, () => sideDoor(c, 'LANDING', '#b5733f'), 0.85, 1);
 
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -501,15 +542,7 @@ function kitchenBack(c) {
   checkerFloor(c, 1400, '#2f8a8c', '#fff8ea');
   skirting(c, 1400, '#f6efe2');
 
-  poly(c, [0, 60, 170, 322, 0, 322], '#d89a5c', INK, 2.5);
-  for (let i = 0; i < 9; i++) {
-    const x = 170 - i * 19;
-    const y = 322 - i * 29;
-    poly(c, [x - 19, y - 29, x, y - 29, x, y, x - 19, y], i % 2 ? '#c98a52' : '#e8b178', INK, 2);
-  }
-  line(c, [176, 230, 0, -40], INK, 9);
-  line(c, [176, 230, 0, -40], '#a86a3a', 5);
-  for (let i = 0; i < 7; i++) line(c, [166 - i * 24, 236 - i * 37, 166 - i * 24, 300 - i * 30], '#a86a3a', 3);
+  sideDoor(c, 'PANTRY', '#c98a52');
 
   poly(c, [190, 202, 262, 200, 263, 262, 191, 264], '#c9ced9', INK, 2.5);
   poly(c, [198, 210, 256, 208, 257, 254, 199, 256], '#2a2440', INK, 2);
@@ -560,24 +593,7 @@ function kitchenBack(c) {
     poly(c, [x - 14, 176, x + 14, 176, x + 15, 204, x - 15, 204], 'rgba(255,255,255,.35)', INK, 1.6);
   }
 
-  poly(c, [1206, 326, 1210, 56, 1356, 52, 1362, 326], '#f4e6c8', INK, 3);
-  poly(c, [1222, 324, 1225, 70, 1342, 66, 1346, 324], lin(c, 0, 66, 0, 324, '#e2503f', '#b8323a'), INK, 3);
-  oval(c, 1284, 122, 34, 34, '#fff6e8', INK, 2.5);
-  c.save();
-  c.beginPath();
-  c.arc(1284, 122, 28, 0, TAU);
-  c.clip();
-  morningView(c, 1254, 92, 60, 60, 41);
-  limb(c, [1272, 152, 1272, 126], 2, '#8a8f99');
-  poly(c, [1264, 126, 1280, 126, 1280, 114, 1264, 114], '#ffd23e', INK, 1.4);
-  c.restore();
-  line(c, [1256, 122, 1312, 122], '#fff6e8', 3);
-  for (const [y0, y1] of [[170, 236], [250, 312]]) poly(c, [1236, y1, 1237, y0, 1330, y0 - 2, 1332, y1], null, 'rgba(60,10,20,.45)', 2);
-  oval(c, 1330, 206, 6, 6, '#ffd15c', INK, 2);
-  poly(c, [1226, 330, 1342, 330, 1350, 346, 1218, 346], '#8a5a8c', INK, 2);
-  c.font = `bold 13px ${FONT}`;
-  c.fillStyle = '#fff6dc';
-  c.fillText('BYE!', 1284, 342);
+  archway(c, 1212, 1360, '#f6cdb8', '#c98a52', '#b8763e');
   glow(c, 616, 120, 260, 'rgba(255,235,170,.35)');
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -750,6 +766,8 @@ const DAD_SHOUTS = [
   () => has('alma', 'phone') && 'And no phones in the morning!',
   () => 'Seven thirty! The bus does not wait!',
   () => !S.negevFed && 'Did somebody feed Negev?',
+  () => !S.usedPassage && 'And do NOT touch the laundry on the stairs! I folded it all!',
+  () => S.pen === 'vacuum' && 'Has anybody seen my pen? I had it yesterday.',
 ];
 
 async function dadShouts() {
@@ -771,6 +789,8 @@ function missingTasks() {
     !S.negevFed && 'Negev needs his Cheerios.',
     !S.negevBottle && 'Negev needs his bottle.',
     !S.negevShoes && 'And Negev needs his shoes on. Good luck with that.',
+    !KIDS.some(q => has(q, 'daycareBag')) && "Negev's daycare bag! Last time I saw it, the cat was sleeping on it.",
+    !KIDS.some(q => has(q, 'signedSlip')) && "Alma's zoo slip! I have to sign it! Bring it up here with a pen!",
     !KIDS.some(q => has(q, 'lunches')) && 'Make sure you do not forget your lunchboxes! They are in the fridge.',
   ].filter(Boolean);
 }
@@ -1073,8 +1093,10 @@ const dadSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'dadbath', na
 const kitchenSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'kitchen', name, rect, walk, def, on, extra);
 const toDadBath = () => enterRoom(active(), 'dadbath', 92, 374, 1);
 const toKidsFromBath = () => enterRoom(active(), 'kids', 92, 374, 1);
-const toKitchen = () => enterRoom(active(), 'kitchen', 190, 370, 1);
-const toKidsFromKitchen = () => enterRoom(active(), 'kids', 1160, 370, -1);
+const toLanding = () => enterRoom(active(), 'landing', 92, 374, 1);
+const toKidsFromLanding = () => enterRoom(active(), 'kids', 1150, 372, -1);
+const toHallFromKitchen = () => enterRoom(active(), 'hall', 110, 376, 1);
+const toKitchenFromHall = () => enterRoom(active(), 'kitchen', 1280, 372, -1);
 
 SPOTS.push(
   kidsSpot('toDadBath', "Dad's bathroom", [14, 66, 124, 258], [80, 362, -1], 'open', {
@@ -1151,9 +1173,9 @@ SPOTS.push(
     look: { yanai: 'The laundry chute! It goes all the way down to the kitchen. It is my secret slide.', all: 'The laundry chute. Only Yanai is still small enough to fit.' },
     use: slideChute, open: slideChute, walk: k => (k === 'yanai' ? slideChute(k) : undefined),
   }),
-  kidsSpot('stairsDown', 'stairs down', [1196, 52, 104, 270], [1252, 364, 1], 'walk', {
-    walk: toKitchen, use: toKitchen, open: toKitchen,
-    look: { all: 'Downstairs: the kitchen, breakfast, and Negev.' },
+  kidsSpot('toLanding', 'door to the landing', [1196, 66, 104, 258], [1236, 364, 1], 'open', {
+    walk: toLanding, open: toLanding, use: toLanding, push: toLanding,
+    look: { all: 'The landing. And the stairs down. And breakfast. And Negev.' },
   }),
 
   dadSpot('toKids', 'our room', [14, 66, 124, 258], [80, 362, -1], 'open', {
@@ -1167,11 +1189,11 @@ SPOTS.push(
   dadSpot('dad', 'Dad', [468, 126, 112, 250], [404, 372, 1], 'talk', {
     look: k => say(k, S.wings ? 'Dad, shaving. Still wearing the tooth fairy wings. He has no idea.' : "Dad. He has been shaving for twenty minutes. The shaver buzzes and the hairs fly everywhere. Like a tiny brown snowstorm."),
     talk: dadTalk2,
-    push: { all: 'Never push a man holding a razor.' },
-    pull: { all: 'Never pull a man holding a razor.' },
+    push: { all: 'Never push a man holding a shaver.' },
+    pull: { all: 'Never pull a man holding a shaver.' },
     pickup: { all: 'He is too big. And too wet.' },
-    give: { coin: { all: 'Dad, want this coin?|...He said keep it. Fairies have plenty.' }, any: k => say('dad', 'Not now, I am holding a razor!') },
-    useWith: { phone: phoneInTheMorning, any: k => say('dad', 'Not now, I am holding a razor!') },
+    give: { slip: k => giveSlip(k), signedSlip: { all: 'He already signed it. Twice would be showing off.' }, pen: k => say('dad', 'A pen! Great! ...What am I signing? Bring me the thing to sign.'), coin: { all: 'Dad, want this coin?|...He said keep it. Fairies have plenty.' }, any: k => say('dad', 'Not now, I am holding a shaver!') },
+    useWith: { slip: k => giveSlip(k), phone: phoneInTheMorning, any: k => say('dad', 'Not now, I am holding a shaver!') },
   }),
   dadSpot('aftershave', 'aftershave', [604, 190, 34, 50], [650, 370, -1], 'look', {
     look: { all: "Dad's aftershave. It smells like a forest that went to the gym." },
@@ -1183,10 +1205,29 @@ SPOTS.push(
   }),
   dadSpot('towel', 'towel', [666, 104, 46, 86], [690, 368], 'look', { look: { all: 'A pink towel. Dad says it is "salmon".' } }),
 
-  kitchenSpot('stairsUp', 'stairs up', [0, 40, 170, 282], [116, 366, -1], 'walk', {
-    walk: toKidsFromKitchen, use: toKidsFromKitchen, open: toKidsFromKitchen,
-    look: { all: 'Up to our room. And Dad.' },
+  kitchenSpot('pantry', 'pantry', [14, 66, 124, 258], [92, 368, -1], 'open', {
+    look: k => say(k, S.pantry ? 'Rice, pasta, cat food, and a secret chocolate stash. Not so secret now.' : 'The pantry. Food lives here. So does the cat food.'),
+    open: async k => {
+      if (S.pantry) return say(k, 'It is already open. I can smell the chocolate.');
+      S.pantry = true;
+      Sound.play('door');
+      return say(k, S.catFood === 'pantry' ? 'Rice, pasta... and the cat food!' : 'Rice, pasta, and chocolate we are not allowed to have.');
+    },
+    close: async k => {
+      S.pantry = false;
+      Sound.play('door');
+      await say(k, 'Closed. Goodbye, chocolate.');
+    },
   }),
+  kitchenSpot('catFood', 'cat food', [36, 196, 74, 64], [92, 368, -1], 'pickup', {
+    look: { all: 'Crunchy Fish Bites. The cat would sell us all for one.' },
+    pickup: async k => {
+      S.catFood = 'taken';
+      gain(k, 'catFood');
+      Sound.play('crank');
+      await say(k, k === 'yanai' ? 'It rattles! Like a maraca made of fish.' : 'Got the cat food. Every cat in the street can hear it.');
+    },
+  }, { when: () => S.pantry && S.catFood === 'pantry' }),
   kitchenSpot('chuteOut', 'laundry chute', [186, 172, 80, 94], [228, 364], 'look', {
     look: { all: 'The bottom of the laundry chute. Everything lands here. Socks, towels, Yanai.' },
     use: { all: 'It only goes down. Even Yanai cannot climb up it.' },
@@ -1273,10 +1314,18 @@ SPOTS.push(
     look: { all: 'Our school bags. Packed since yesterday. By Alma. Because Alma.' },
     pickup: { all: 'We grab them on the way out.' },
   }),
-  kitchenSpot('frontDoor', 'front door', [1206, 52, 156, 274], [1270, 364, 1], 'open', {
-    look: { all: 'The front door. On the other side: the bus, school, and freedom.' },
-    open: tryLeave, use: tryLeave, walk: tryLeave, push: tryLeave,
+  kitchenSpot('toHall', 'hall', [1212, 62, 148, 260], [1290, 368, 1], 'walk', {
+    walk: toHallFromKitchen, use: toHallFromKitchen, open: toHallFromKitchen,
+    look: { all: 'The hall. The front door is through there.' },
   }),
+  kitchenSpot('slip', "Alma's permission slip", [474, 200, 54, 40], [500, 366], 'pickup', {
+    look: { alma: 'My zoo trip slip! It says a parent must sign it. Today is the last day.', all: "Alma's zoo trip slip. A parent has to sign it. Today." },
+    pickup: async k => {
+      S.slip = 'taken';
+      gain(k, 'slip');
+      await say(k, k === 'alma' ? 'If Dad does not sign it, I spend the zoo trip in the library.' : 'Alma\'s slip. Dad has to sign it.');
+    },
+  }, { when: () => S.slip === 'counter' }),
 );
 
 function hintText2() {
@@ -1287,6 +1336,7 @@ function hintText2() {
     if (S.fan === 'floor') return ['Somebody pick up those shoes!', "PICK UP Omer's sneakers from the floor."];
     return ['Omer, where did you throw your shoes last night? Look UP.', "Omer or Alma should PULL the string of the ceiling fan."];
   }
+  if (!S.bookcase) return ['The stairs are covered in my clean laundry. Do NOT touch it. Find another way down.', 'On the landing, PULL the red book that sticks out of the bookcase.'];
   if (!S.negevFed) {
     const s = someone('cheerios');
     if (s) return ['Negev is starving!', `${NAMES[s]} should GIVE the Cheerios to Negev.`];
@@ -1317,11 +1367,27 @@ function hintText2() {
     if (S.toothUnder) return ['Fairies only come in the dark.', 'PUSH the light switch by the door.'];
     return ['Negev put his shoes in the gumball machine. It needs a coin. Who pays coins for teeth?', "Yanai should USE his tooth with his pillow."];
   }
+  if (!someone('daycareBag')) {
+    if (S.cat === 'bowl') return ["Grab Negev's bag while the cat eats!", "PICK UP Negev's frog bag in the hall."];
+    const food = someone('catFood');
+    if (food) return ['The cat only moves for breakfast.', `${NAMES[food]} should USE the cat food with the cat's bowl in the hall.`];
+    if (S.pantry) return ['The cat food is in the pantry.', 'PICK UP the cat food in the kitchen pantry.'];
+    return ["The cat is sleeping on Negev's daycare bag. She only gets up for breakfast.", 'OPEN the pantry in the kitchen. The cat food is in there.'];
+  }
+  if (!someone('signedSlip')) {
+    const slip = someone('slip');
+    const pen = someone('pen');
+    if (slip && slip === pen) return ['Bring me the slip! I am in the bathroom!', `${NAMES[slip]} should GIVE the slip to Dad in the bathroom.`];
+    if (slip && pen) return ['The slip and the pen should be in the same hands.', `GIVE the pen to ${NAMES[slip]}. Then GIVE the slip to Dad.`];
+    if (!slip && S.slip === 'counter') return ["Alma's zoo trip slip needs my signature. It is in the kitchen.", 'PICK UP the slip on the kitchen counter.'];
+    if (S.pen === 'floor') return ['My pen!', 'PICK UP the pen on the landing.'];
+    if (S.pen === 'vacuum') return ['I need a pen. Last time I saw it, it was near that robot vacuum.', 'PUSH the robot vacuum on the landing.'];
+  }
   if (!someone('lunches')) {
     if (S.fridge) return ['Your lunchboxes are in the fridge!', 'PICK UP the lunchboxes.'];
     return ['Make sure you do not forget anything! Lunch!', 'OPEN the fridge in the kitchen.'];
   }
-  return ['Everything is done! The bus!', 'OPEN the front door in the kitchen.'];
+  return ['Everything is done! The bus!', 'OPEN the front door in the hall.'];
 }
 
 Object.assign(ROOMS, {
@@ -1510,6 +1576,556 @@ Object.assign(ROOMS, {
   },
 });
 
+const HALL_STEPS = Array.from({ length: 10 }, (_, i) => ({ x0: 600 - (i + 1) * 38, x1: 600 - i * 38, y: 322 - (i + 1) * 28 }));
+const LAUNDRY_COLORS = ['#ff9ccf', '#49b4e8', '#ffd23e', '#7fcf6a', '#fff6dc', '#e2503f', '#b48cff'];
+
+function drawLaundryStack(c, x, y, seed, height = 3) {
+  for (let i = 0; i < height; i++) {
+    const w = 26 - (i % 2) * 3;
+    const col = LAUNDRY_COLORS[(seed + i * 3) % LAUNDRY_COLORS.length];
+    path(c, `M${x - w / 2},${y - i * 7} L${x + w / 2},${y - i * 7} L${x + w / 2 - 1},${y - i * 7 - 7} L${x - w / 2 + 1},${y - i * 7 - 7}Z`, col, INK, 1.4);
+  }
+}
+
+function landingBack(c) {
+  c.fillStyle = lin(c, 0, 0, 0, 330, '#a9d4b4', '#c4e4cb', '#d6eedb');
+  c.fillRect(0, 0, 1200, 330);
+  const r = rng(71);
+  for (let i = 0; i < 70; i++) {
+    const x = r() * 1200;
+    const y = 20 + r() * 270;
+    path(c, `M${x},${y} C${x + 6},${y - 8} ${x + 12},${y - 2} ${x + 4},${y + 6}Z`, 'rgba(70,140,90,.28)', null);
+  }
+  poly(c, [0, 0, 1200, 0, 1200, 12, 0, 16], '#4f8a5c');
+  planks(c, 1200, 77, '#9a6a44', '#c08a5c', '#a8784e');
+  skirting(c, 1200, '#f6efe2');
+  poly(c, [90, 338, 840, 338, 860, 404, 70, 404], lin(c, 0, 338, 0, 404, '#b8323a', '#e2503f'), INK, 2.5);
+  for (let x = 110; x < 830; x += 40) line(c, [x, 346, x + 10, 396], 'rgba(255,210,90,.5)', 3);
+
+  sideDoor(c, 'KIDS', '#b5733f');
+  at(c, 160, 0, () => sideDoor(c, 'PARENTS', '#8a5a3a'));
+
+  poly(c, [600, 60, 740, 58, 742, 196, 602, 198], '#fff6e8', INK, 3);
+  morningView(c, 610, 68, 122, 120, 23);
+  line(c, [671, 68, 671, 188], '#fff6e8', 5);
+  for (const [x, y, w, h, col] of [[760, 70, 56, 44, '#ffd23e'], [826, 92, 44, 56, '#49b4e8'], [770, 128, 40, 40, '#ff9ccf']]) {
+    poly(c, [x, y, x + w, y - 1, x + w + 1, y + h, x + 1, y + h + 1], '#fff6dc', INK, 2.2);
+    poly(c, [x + 5, y + 5, x + w - 5, y + 4, x + w - 4, y + h - 4, x + 6, y + h - 4], col, null);
+    oval(c, x + w / 2, y + h / 2, w * 0.18, h * 0.2, '#ffc79a', INK, 1.3);
+  }
+
+  poly(c, [870, 322, 872, 66, 1196, 62, 1198, 322], '#3a2a50', INK, 3);
+  for (let i = 0; i < 7; i++) {
+    const y = 110 + i * 32;
+    const x = 880 + i * 42;
+    poly(c, [x, y, 1196, y, 1196, y + 32, x, y + 32], i % 2 ? '#7a5a8c' : '#8f6aa0', 'rgba(30,10,40,.6)', 1.5);
+    drawLaundryStack(c, x + 26, y + 2, i, 3);
+    drawLaundryStack(c, x + 64, y + 2, i + 2, 2 + (i % 2));
+  }
+  line(c, [878, 96, 1198, 332], INK, 9);
+  line(c, [878, 96, 1198, 332], '#e8b178', 5);
+  for (let i = 0; i < 7; i++) line(c, [890 + i * 44, 104 + i * 32, 890 + i * 44, 180 + i * 30], '#e8b178', 3);
+  glow(c, 671, 130, 200, 'rgba(255,235,170,.35)');
+}
+
+function drawBookcase(c, t) {
+  const q = S.bookcaseOpen;
+  if (q > 0) {
+    poly(c, [352, 322, 354, 64, 548, 62, 550, 322], '#1c1030', INK, 3);
+    for (let y = 90; y < 322; y += 30) limb(c, [430, y, 470, y], 4, '#a86a3a');
+    for (const x of [430, 470]) limb(c, [x, 70, x, 322], 4, '#a86a3a');
+    glow(c, 450, 300, 70, 'rgba(255,200,120,.35)');
+  }
+  const w = 200 * (1 - q * 0.75);
+  const x0 = 350 + 200 - w - q * 30;
+  const skew = q * 26;
+  poly(c, [x0, 322, x0, 60 - skew, x0 + w, 60, x0 + w, 322 + skew * 0.3], lin(c, x0, 0, x0 + w, 0, '#8a5a3a', '#b5733f'), INK, 3);
+  if (q > 0.5) return;
+  for (let s = 0; s < 5; s++) {
+    const y = 108 + s * 50;
+    poly(c, [x0 + 8, y, x0 + w - 8, y, x0 + w - 8, y + 6, x0 + 8, y + 6], '#6a4028', null);
+    let x = x0 + 12;
+    const r = rng(s + 3);
+    while (x < x0 + w - 24) {
+      const bw = 10 + r() * 10;
+      const bh = 26 + r() * 14;
+      const col = LAUNDRY_COLORS[Math.floor(r() * LAUNDRY_COLORS.length)];
+      if (s === 3 && x > x0 + 120 && x < x0 + 150 && !S.bookcase) {
+        poly(c, [x + 4, y, x + 4 + 16, y, x + 22, y - 38, x + 6, y - 38], '#e2503f', INK, 2);
+        poly(c, [x - 2, y + 8, x + 14, y + 8, x + 22, y - 38, x + 6, y - 38], '#ff6a5a', INK, 2);
+        line(c, [x + 8, y - 30, x + 16, y - 30], '#ffd23e', 2);
+        x += 22;
+        continue;
+      }
+      poly(c, [x, y, x + bw, y, x + bw, y - bh, x, y - bh], col, INK, 1.4);
+      line(c, [x + 2, y - bh + 6, x + bw - 2, y - bh + 6], 'rgba(255,255,255,.6)', 1.4);
+      x += bw + 1;
+    }
+  }
+}
+
+function drawVacuum(c, t) {
+  const stuck = S.pen === 'vacuum';
+  const x = stuck ? 792 + Math.abs(Math.sin(t * 4)) * 4 : 760 + Math.sin(t * 0.7) * 60;
+  at(c, x, 340, () => {
+    oval(c, 0, 4, 30, 7, 'rgba(30,5,30,.3)', null);
+    path(c, 'M-28,0 C-28,-14 28,-14 28,0 C28,6 -28,6 -28,0Z', lin(c, 0, -14, 0, 6, '#5a6070', '#2a2e38'), INK, 2.2);
+    oval(c, 0, -8, 14, 4, '#3a3f4a', INK, 1.4);
+    oval(c, 10, -6, 2.5, 2.5, stuck ? (Math.sin(t * 8) > 0 ? '#ff5f5f' : '#5a1010') : '#58d060', null);
+    if (stuck) {
+      line(c, [18, -4, 40, -10], INK, 4.5);
+      line(c, [18, -4, 40, -10], '#2b5fc0', 2.6);
+      c.font = `bold 11px ${FONT}`;
+      c.textAlign = 'center';
+      c.fillStyle = '#ff5f5f';
+      if (Math.sin(t * 5) > 0) c.fillText('BEEP!', 0, -22);
+    }
+  }, stuck ? 1 : Math.sign(Math.cos(t * 0.7)) || 1, 1);
+}
+
+function drawPenOnFloor(c) {
+  if (S.pen !== 'floor') return;
+  at(c, 742, 346, () => {
+    line(c, [-14, 2, 14, -2], INK, 4.5);
+    line(c, [-14, 2, 14, -2], '#2b5fc0', 2.6);
+    line(c, [10, -1.5, 14, -2], '#fff', 2);
+  });
+}
+
+function hallBack(c) {
+  c.fillStyle = lin(c, 0, 0, 0, 330, '#f2b9a2', '#f6cdb8', '#f9dccb');
+  c.fillRect(0, 0, 1240, 330);
+  for (let x = 0; x < 1240; x += 40) line(c, [x, 0, x, 330], 'rgba(200,110,90,.18)', 12);
+  poly(c, [0, 0, 1240, 0, 1240, 12, 0, 16], '#c8643a');
+  planks(c, 1240, 91, '#8f5a36', '#b5794c', '#9a6440');
+  skirting(c, 1240, '#f6efe2');
+  archway(c, 12, 150, '#ffe0a0', '#2f8a8c', '#fff8ea');
+
+  const side = [600, 322];
+  HALL_STEPS.forEach(s => side.push(s.x1, s.y, s.x0, s.y));
+  side.push(HALL_STEPS[9].x0, 322);
+  poly(c, side, lin(c, 220, 0, 600, 0, '#c98a52', '#e8b178'), INK, 3);
+  HALL_STEPS.forEach(s => {
+    poly(c, [s.x0, s.y, s.x1, s.y, s.x1, s.y + 8, s.x0, s.y + 8], '#a86a3a', INK, 1.6);
+  });
+  path(c, 'M252,322 L252,214 C252,190 336,190 336,214 L336,322Z', lin(c, 0, 196, 0, 322, '#b5733f', '#7a4a2a'), INK, 3);
+  poly(c, [264, 310, 266, 224, 324, 224, 324, 310], null, 'rgba(40,10,20,.4)', 2);
+  oval(c, 322, 268, 4, 4, '#ffd15c', INK, 1.6);
+  line(c, [612, 262, 212, -18], INK, 9);
+  line(c, [612, 262, 212, -18], '#e8b178', 5);
+  for (let i = 0; i < 10; i++) {
+    const s = HALL_STEPS[i];
+    line(c, [s.x1 - 8, s.y, s.x1 - 8, s.y - 58], '#e8b178', 3);
+  }
+  limb(c, [612, 262, 612, 322], 10, '#c98a52');
+
+  line(c, [640, 120, 790, 118], INK, 8);
+  line(c, [640, 120, 790, 118], '#a86a3a', 5);
+  for (const [x, col, len] of [[662, '#3f74c4', 150], [702, null, 0], [736, '#ff7ab8', 92], [768, '#ffd23e', 84]]) {
+    oval(c, x, 124, 4, 4, '#ffd15c', INK, 1.4);
+    if (!col) continue;
+    path(c, `M${x - 16},130 C${x - 8},122 ${x + 8},122 ${x + 16},130 L${x + 22},${124 + len} L${x - 22},${124 + len}Z`, col, INK, 2.2);
+    line(c, [x, 130, x, 124 + len], 'rgba(0,0,0,.25)', 2);
+  }
+  poly(c, [636, 276, 800, 274, 800, 322, 636, 324], '#c98a52', INK, 2.5);
+  line(c, [636, 298, 800, 297], INK, 2);
+  const r = rng(13);
+  for (let i = 0; i < 9; i++) {
+    const x = 650 + i * 17;
+    const y = i % 2 ? 296 : 320;
+    path(c, `M${x - 7},${y} C${x - 8},${y - 9} ${x + 2},${y - 10} ${x + 3},${y - 6} C${x + 8},${y - 5} ${x + 10},${y - 2} ${x + 9},${y}Z`, LAUNDRY_COLORS[Math.floor(r() * 7)], INK, 1.4);
+  }
+
+  for (const [x, y, w, h, col] of [[830, 60, 60, 46, '#7fcf6a'], [904, 52, 48, 60, '#ffd23e'], [966, 66, 56, 42, '#b48cff'], [860, 124, 70, 50, '#49b4e8']]) {
+    poly(c, [x, y, x + w, y - 1, x + w + 1, y + h, x + 1, y + h + 1], '#fff6dc', INK, 2.2);
+    poly(c, [x + 5, y + 5, x + w - 5, y + 4, x + w - 4, y + h - 4, x + 6, y + h - 4], col, null);
+    for (let i = 0; i < 3; i++) oval(c, x + w * (0.3 + i * 0.2), y + h * 0.55, 4, 5, '#ffc79a', INK, 1);
+  }
+  at(c, -130, 0, () => drawFrontDoorArt(c));
+  glow(c, 900, 140, 260, 'rgba(255,235,190,.35)');
+}
+
+function drawHallLaundry(c, t) {
+  if (S.laundry === 'stairs') {
+    HALL_STEPS.forEach((s, i) => {
+      if (i === 0 || i > 8) return;
+      drawLaundryStack(c, s.x0 + 19, s.y, i, 2 + (i % 2));
+    });
+    return;
+  }
+  const q = S.laundryFly;
+  if (q > 0 && q < 1) {
+    for (let i = 0; i < 16; i++) {
+      const sx = 260 + i * 22;
+      const sy = 90 + (i % 5) * 40;
+      const x = lerp(sx, 560 + (i % 6) * 22, q);
+      const y = lerp(sy, 330, q) - Math.sin(q * Math.PI) * 80;
+      at(c, x, y, () => poly(c, [-12, -5, 12, -5, 12, 5, -12, 5], LAUNDRY_COLORS[i % 7], INK, 1.4), 1, 1, q * 6 + i);
+    }
+  }
+  if (q >= 1) {
+    curls(c, [[560, 340, 18], [590, 332, 20], [622, 338, 18], [650, 344, 14], [578, 316, 14], [612, 312, 15]], '#fff6dc', '#ff9ccf');
+    for (const [x, y, col] of [[548, 330, '#49b4e8'], [600, 304, '#ffd23e'], [640, 326, '#7fcf6a'], [664, 342, '#e2503f']]) at(c, x, y, () => poly(c, [-12, -5, 12, -5, 12, 5, -12, 5], col, INK, 1.4), 1, 1, x * 0.1);
+  }
+}
+
+function drawCatAsleep(c, t) {
+  at(c, 906, 334, () => {
+    limb(c, [26, -6, 34, 2, 6, 6, -24, 2], 7, '#f2a03c');
+    oval(c, 0, -14, 32, 16, '#f2a03c', INK, 2.4);
+    for (const x of [-12, -2, 8]) line(c, [x, -28, x + 4, -16], '#c86a1c', 3);
+    at(c, -28, -18, () => {
+      poly(c, [-12, -6, -10, -20, -2, -10], '#f2a03c', INK, 2);
+      poly(c, [2, -10, 10, -20, 12, -6], '#f2a03c', INK, 2);
+      oval(c, 0, 0, 14, 12, '#f2a03c', INK, 2.2);
+      path(c, 'M-8,-1 Q-5,2 -2,-1', null, INK, 1.8);
+      path(c, 'M3,-1 Q6,2 9,-1', null, INK, 1.8);
+      oval(c, 0.5, 4, 2, 1.5, '#ff7a9c', null);
+    });
+    c.font = `bold ${14 + Math.sin(t * 2) * 2}px ${FONT}`;
+    c.fillStyle = '#fff6dc';
+    c.textAlign = 'center';
+    const z = (t * 0.6) % 1;
+    c.globalAlpha = 1 - z;
+    c.fillText('z', -40 - z * 10, -36 - z * 30);
+    c.globalAlpha = 1;
+  });
+}
+
+function drawCatEating(c, t) {
+  at(c, 1008, 344, () => {
+    limb(c, [14, -6, 28, -20, 26, -40 + Math.sin(t * 2) * 4], 6, '#f2a03c');
+    oval(c, 4, -20, 16, 20, '#f2a03c', INK, 2.4);
+    for (const y of [-30, -20, -10]) line(c, [-6, y, 6, y + 2], '#c86a1c', 3);
+    at(c, -14, -8 + Math.abs(Math.sin(t * 6)) * 2, () => {
+      poly(c, [-12, -6, -10, -20, -2, -10], '#f2a03c', INK, 2);
+      poly(c, [2, -10, 10, -20, 12, -6], '#f2a03c', INK, 2);
+      oval(c, 0, 0, 13, 11, '#f2a03c', INK, 2.2);
+      line(c, [-7, -1, -3, -1], INK, 1.8);
+      line(c, [3, -1, 7, -1], INK, 1.8);
+    });
+  });
+}
+
+function drawHallFloor(c, t) {
+  oval(c, 990, 350, 22, 7, '#5d9de8', INK, 2);
+  oval(c, 990, 348, 15, 4, S.cat === 'bowl' ? '#a8642a' : '#3f74c4', null);
+  if (!S.bagTaken) at(c, 896, 340, () => drawItem(c, 'daycareBag'), 1.3);
+  if (S.cat === 'bag') drawCatAsleep(c, t);
+  if (S.cat === 'bowl') drawCatEating(c, t);
+}
+
+Object.assign(ITEMS, {
+  pen(c) {
+    line(c, [-16, 8, 16, -8], INK, 6);
+    line(c, [-16, 8, 16, -8], '#2b5fc0', 3.6);
+    line(c, [12, -6, 16, -8], '#fff', 2.4);
+    line(c, [-6, 2, -2, 0], '#ffd23e', 3);
+  },
+  slip(c) {
+    poly(c, [-15, -20, 15, -20, 15, 20, -15, 20], '#fffdf6', INK, 2);
+    for (let y = -12; y < 8; y += 6) line(c, [-10, y, 10, y], '#9aa3b8', 1.6);
+    poly(c, [-6, -26, 6, -26, 6, -18, -6, -18], '#e2503f', INK, 1.4);
+    line(c, [-10, 14, 2, 14], '#9aa3b8', 1.6);
+  },
+  signedSlip(c) {
+    poly(c, [-15, -20, 15, -20, 15, 20, -15, 20], '#fffdf6', INK, 2);
+    for (let y = -12; y < 8; y += 6) line(c, [-10, y, 10, y], '#9aa3b8', 1.6);
+    path(c, 'M-11,15 C-6,6 -4,18 0,10 C3,4 5,16 11,11', null, '#2b5fc0', 2);
+    path(c, 'M8,4 C6,0 12,0 10,4 C14,0 16,6 10,9 C4,6 6,0 8,4Z', '#ff5fa2', null);
+  },
+  catFood(c) {
+    path(c, 'M-16,-20 L16,-20 L18,22 L-18,22Z', lin(c, -18, 0, 18, 0, '#49b4e8', '#8fd0ff', '#3f8fd6'), INK, 2.4);
+    at(c, 0, 2, () => {
+      path(c, 'M-10,0 C-6,-8 6,-8 10,0 C6,8 -6,8 -10,0Z', '#ffd23e', INK, 1.6);
+      poly(c, [10, 0, 16, -6, 16, 6], '#ffd23e', INK, 1.6);
+      oval(c, -5, -1, 1.4, 1.4, INK, null);
+    });
+    poly(c, [-16, -20, 16, -20, 16, -12, -16, -12], '#2b5fc0', null);
+  },
+  daycareBag(c) {
+    path(c, 'M-16,18 L-17,-4 C-17,-18 17,-18 17,-4 L16,18 C8,22 -8,22 -16,18Z', lin(c, 0, -18, 0, 20, '#7fcf6a', '#4f9f4a'), INK, 2.4);
+    for (const x of [-8, 8]) {
+      oval(c, x, -16, 6, 6, '#fff', INK, 1.8);
+      oval(c, x + 1, -15, 2.4, 2.6, INK, null);
+    }
+    path(c, 'M-8,0 Q0,6 8,0', null, INK, 2);
+    poly(c, [-10, 8, 10, 8, 10, 16, -10, 16], '#58b368', INK, 1.4);
+  },
+});
+
+Object.assign(ITEM_INFO, {
+  pen: {
+    name: "Dad's pen",
+    on: {
+      look: { all: "Dad's pen. Slightly chewed. By the robot vacuum, this time." },
+      use: { all: 'I could draw on my arm. Or I could save it for something important.' },
+      useWith: { slip: k => say(k, 'Only a parent can sign it. Forging is a crime. Also my writing is very bad.') },
+    },
+  },
+  slip: {
+    name: "Alma's permission slip",
+    on: {
+      look: { alma: 'Zoo trip. "A parent must sign below." Dad. Dad has to sign it.', all: "Alma's zoo slip. Dad has to sign it." },
+      useWith: { pen: k => say(k, 'Only a parent can sign it. Forging is a crime. Also my writing is very bad.') },
+    },
+  },
+  signedSlip: {
+    name: 'signed permission slip',
+    on: { look: { alma: 'Signed! With a little heart. The zoo is mine.', all: 'Signed by Dad. With a little heart. Alma will pretend not to like it.' } },
+  },
+  catFood: {
+    name: 'cat food',
+    on: {
+      look: { all: 'Crunchy Fish Bites. It smells like a fish went to the gym.' },
+      open: { all: 'Not here. The cat would hear it from space.' },
+      use: { all: 'This is for the cat. I am not that hungry.' },
+    },
+  },
+  daycareBag: {
+    name: "Negev's daycare bag",
+    on: {
+      look: { all: "Negev's frog bag. Nappies, a spare shirt, and a spare spare shirt." },
+      open: { all: 'Nappies. I am closing it now. Forever.' },
+    },
+  },
+});
+
+async function pullBook(k) {
+  if (S.bookcase) return say(k, 'It is already open. Our house is SO cool.');
+  active().pose = 'reach';
+  await wait(300);
+  Sound.play('crank');
+  await wait(400);
+  active().pose = null;
+  Sound.play('door');
+  S.bookcase = true;
+  await tween(1200, q => {
+    S.bookcaseOpen = q;
+  });
+  await say(k, { alma: 'A SECRET PASSAGE! I read about these. In this exact book.', omer: 'A SECRET PASSAGE! Why did nobody tell me?!', yanai: 'A SECRET PASSAGE! I knew it! ...I did not know it.' }[k]);
+  return say(k, 'There is a ladder going down. Down is where breakfast is.');
+}
+
+async function climbDown(k) {
+  if (!S.bookcase) return;
+  Sound.play('slide');
+  await enterRoom(active(), 'hall', 296, 376, 1);
+  if (!S.usedPassage) {
+    S.usedPassage = true;
+    await say(k, 'I came out in the cupboard under the stairs! Next to the brooms!');
+  }
+}
+
+async function cupboardUp(k) {
+  if (!S.bookcase) {
+    Sound.play('door');
+    await say(k, 'Brooms, a mop, and... a ladder going UP? Where does that go?');
+    S.bookcase = true;
+    S.bookcaseOpen = 1;
+  }
+  Sound.play('slide');
+  await enterRoom(active(), 'landing', 450, 374, 1);
+  if (!S.usedPassage) {
+    S.usedPassage = true;
+    await say(k, 'I came out behind the bookcase on the landing! This house is amazing.');
+  }
+}
+
+async function freePen(k) {
+  if (S.pen !== 'vacuum') return say(k, 'It is free now. It is cleaning the same spot over and over. Like Omer brushing his teeth.');
+  active().pose = 'reach';
+  await wait(300);
+  active().pose = null;
+  Sound.play('whirr');
+  S.pen = 'floor';
+  Sound.play('thud');
+  await say(k, 'It spat out a pen! It is free! Run, little robot, run!');
+}
+
+async function takePen(k) {
+  S.pen = 'taken';
+  gain(k, 'pen');
+  await say(k, "Dad's pen. Dad keeps saying someone stole it. It was the robot.");
+}
+
+async function giveSlip(k) {
+  if (!has(k, 'pen')) {
+    await say(k, 'Dad, can you sign Alma\'s zoo slip?');
+    await say('dad', 'Sure! Give me a pen. My pen is... somewhere. I had it yesterday.');
+    return say(k, 'We need a pen. Dad\'s pen.');
+  }
+  await say(k, 'Dad! Sign this! Here is a pen!');
+  lose(k, 'slip');
+  lose(k, 'pen');
+  Sound.play('pick');
+  await say('dad', 'Signed. Without looking. Like a professional.');
+  gain(k, 'signedSlip');
+  return say(k, k === 'alma' ? 'He drew a little heart. Ugh. ...I love it.' : 'He signed it. And drew a heart. Alma will pretend to hate it.');
+}
+
+async function feedCat(k) {
+  if (S.cat !== 'bag') return say(k, 'She is already eating. Do not disturb a cat at breakfast.');
+  await say(k, 'Breakfast, Your Fluffiness!');
+  lose(k, 'catFood');
+  Sound.play('crank');
+  await wait(500);
+  S.cat = 'bowl';
+  Sound.play('slosh');
+  return say(k, "She moved! Negev's bag is free!");
+}
+
+async function takeDaycareBag(k) {
+  if (S.cat === 'bag') {
+    Sound.play('kick');
+    await say(k, 'Psst... kitty... can I have that bag?');
+    return say(k, 'She HISSED at me! She will not move. She only gets up for breakfast.');
+  }
+  S.bagTaken = true;
+  gain(k, 'daycareBag');
+  return say(k, "Negev's frog bag. Slightly warm. Slightly hairy.");
+}
+
+const laundryLook = { all: "Dad's clean laundry. Folded. On every single step. If we touch it, it falls, and Dad folds it all again. We need another way down." };
+const laundryRefuse = k => say(k, { alma: 'Not over the laundry. Find another way.', omer: 'If I step on it, Dad will make me fold it. All of it. Forever.', yanai: 'It is a laundry mountain! I am not a mountain climber. Yet.' }[k]);
+
+const landingSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'landing', name, rect, walk, def, on, extra);
+const hallSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'hall', name, rect, walk, def, on, extra);
+
+SPOTS.push(
+  landingSpot('toKidsRoom', 'our room', [14, 66, 124, 258], [80, 364, -1], 'open', {
+    walk: toKidsFromLanding, open: toKidsFromLanding, use: toKidsFromLanding, push: toKidsFromLanding,
+    look: { all: 'Our room. And Dad\'s bathroom through it.' },
+  }),
+  landingSpot('parents', "Mom and Dad's room", [174, 66, 124, 258], [236, 364, -1], 'open', {
+    look: { all: "Mom and Dad's room. The bed is made. Mom left at five." },
+    open: { alma: 'We are not allowed in there in the morning. It is where the presents hide.', omer: 'Locked. Dad says it is to keep the cat out. It is to keep ME out.', yanai: 'It is locked! There are presents in there. I can smell them.' },
+  }),
+  landingSpot('bookcase', 'bookcase', [348, 60, 204, 262], [450, 368], 'look', {
+    look: { all: 'Lots of books. One red book is sticking out further than all the others.' },
+    pickup: { all: 'Too many books. Somebody would have to read them.' },
+    open: { all: 'You do not open a bookcase. ...Unless?' },
+    push: { all: 'It does not move. But one book is sticking out. Hmm.' },
+    pull: { all: 'The whole bookcase? No. But that one red book...' },
+  }, { when: () => !S.bookcase }),
+  landingSpot('redBook', 'red book', [460, 220, 40, 50], [470, 368], 'pull', {
+    look: { all: '"Secret Passages for Beginners". It is sticking out. Like it WANTS to be pulled.' },
+    pull: pullBook, pickup: pullBook, use: pullBook, push: { all: 'I pushed it in. It popped back out. It really wants to be pulled.' },
+  }, { when: () => !S.bookcase }),
+  landingSpot('passage', 'secret passage', [352, 62, 198, 260], [450, 368], 'walk', {
+    look: { all: 'A secret ladder going down. It smells like brooms.' },
+    walk: climbDown, use: climbDown, open: climbDown,
+    close: { all: 'If we close it, we might never find it again. Leave it open.' },
+  }, { when: () => S.bookcase }),
+  landingSpot('landingWindow', 'window', [600, 58, 142, 140], [672, 364], 'look', { look: { all: 'The bus stop is right there. The bus is not. Yet.' } }),
+  landingSpot('photos', 'family photos', [756, 62, 120, 108], [810, 364], 'look', {
+    look: { alma: 'Family photos. In all of them I look great. Omer is blinking.', omer: 'Family photos. I am blinking in all of them. On purpose.', yanai: 'There I am! The tiny one. ...Oh wait, that is Negev.' },
+  }),
+  landingSpot('vacuum', 'robot vacuum', () => (S.pen === 'vacuum' ? [764, 316, 80, 36] : [700 + Math.sin(G.t * 0.7) * 60, 316, 80, 36]), [780, 382], 'look', {
+    look: k => say(k, S.pen === 'vacuum' ? 'The robot vacuum. It is stuck against the wall, beeping. Something is jammed in it. A pen?' : 'The robot vacuum. Free at last. It is very proud.'),
+    push: freePen, pull: freePen, use: freePen,
+    pickup: { all: 'It is heavier than it looks. And it is angry.' },
+    talk: { all: 'You are a good robot. ...It beeped at me. I think that was rude.' },
+  }),
+  landingSpot('pen', "Dad's pen", [724, 334, 40, 22], [740, 384], 'pickup', {
+    look: { all: "Dad's pen! The robot vacuum spat it out." },
+    pickup: takePen, use: takePen,
+  }, { when: () => S.pen === 'floor' }),
+  landingSpot('landingStairs', 'stairs down', [872, 64, 324, 258], [960, 366, 1], 'look', {
+    look: laundryLook, walk: laundryRefuse, use: laundryRefuse, pickup: { all: 'If I take one shirt, the whole tower falls.' },
+  }),
+
+  hallSpot('toKitchenArch', 'kitchen', [12, 62, 138, 260], [90, 368, -1], 'walk', {
+    walk: toKitchenFromHall, use: toKitchenFromHall, open: toKitchenFromHall,
+    look: { all: 'The kitchen. Breakfast, Negev, and mess.' },
+  }),
+  hallSpot('cupboard', 'cupboard under the stairs', [252, 190, 86, 132], [296, 372], 'open', {
+    look: k => say(k, S.bookcase ? 'The cupboard under the stairs. The secret ladder goes up to the landing.' : 'The cupboard under the stairs. Brooms live in there. And spiders. Mostly brooms.'),
+    open: cupboardUp, use: cupboardUp, walk: k => (S.bookcase ? cupboardUp(k) : undefined),
+  }),
+  hallSpot('hallStairs', 'stairs', [224, 40, 380, 200], [560, 368, -1], 'look', {
+    look: laundryLook, walk: laundryRefuse, use: laundryRefuse, pickup: { all: 'If I take one shirt, the whole tower falls.' },
+  }),
+  hallSpot('coats', 'coats', [636, 112, 160, 160], [712, 366], 'look', {
+    look: { all: "Dad's coat, our jackets, and Mom's empty hook. She left at five. Like a ninja." },
+    open: { all: "Dad's pockets: a tissue, a raisin, and a parking ticket. No pen." },
+    pickup: { all: 'It is warm outside. Dad says it is never warm enough. Dad is wrong.' },
+  }),
+  hallSpot('shoeRack', 'shoe rack', [636, 272, 166, 52], [712, 372], 'look', {
+    look: { all: 'Every shoe in this family is here. Except the ones we need.' },
+    pickup: { all: 'Those are Dad\'s flip-flops. He wears them to work. Nobody can stop him.' },
+  }),
+  hallSpot('hallPhotos', 'photos', [826, 48, 200, 128], [920, 364], 'look', { look: { all: 'Us at the beach. Us at the zoo. Us at the beach again. Omer, blinking.' } }),
+  hallSpot('cat', 'cat', () => (S.cat === 'bag' ? [866, 304, 84, 40] : [986, 300, 50, 46]), [860, 382, 1], 'look', {
+    look: k => say(k, S.cat === 'bag' ? "The cat is asleep. On Negev's daycare bag. Of course. She only gets up for breakfast." : 'She is eating. Do not look at her. She hates being watched while eating. Like Omer.'),
+    talk: { all: 'Good morning, kitty! ...She opened one eye. Then closed it. Rude.' },
+    pickup: { all: 'She weighs more than Yanai when she is asleep. And she bites.' },
+    push: { all: 'You do not push a cat. A cat pushes you. Off the bed. Every night.' },
+    give: { catFood: feedCat, any: { all: 'She sniffed it. Then she gave me a look like I am the stupidest person alive.' } },
+    useWith: { catFood: feedCat },
+  }),
+  hallSpot('bowl', "cat's bowl", [966, 336, 50, 24], [960, 382], 'look', {
+    look: k => say(k, S.cat === 'bowl' ? 'Full. She is eating like she has not eaten in a year. It has been eleven hours.' : 'The cat bowl. Empty. No wonder she is grumpy. The cat food is in the kitchen pantry.'),
+    useWith: { catFood: feedCat, milk: { all: 'Cats should not drink milk. The vet said so. Twice. She needs cat food.' }, cheerios: { all: 'She does not eat Cheerios. She has standards. She needs cat food.' }, any: { all: 'That is not cat food.' } },
+  }),
+  hallSpot('daycareBag', "Negev's daycare bag", [870, 314, 56, 40], [860, 382, 1], 'pickup', {
+    look: k => say(k, S.cat === 'bag' ? "Negev's frog bag. There is a cat on it. A big one." : "Negev's frog bag. Free at last."),
+    pickup: takeDaycareBag, use: takeDaycareBag,
+  }, { when: () => !S.bagTaken }),
+  hallSpot('frontDoor', 'front door', [1076, 52, 156, 274], [1140, 368, 1], 'open', {
+    look: { all: 'The front door. On the other side: the bus, school, and freedom.' },
+    open: tryLeave, use: tryLeave, walk: tryLeave, push: tryLeave,
+  }),
+);
+
+Object.assign(ROOMS, {
+  landing: {
+    width: 1200,
+    minX: 60,
+    maxX: 1140,
+    back: landingBack,
+    props: [
+      { y: 1, draw: drawBookcase },
+      { y: 330, draw: drawPenOnFloor },
+      { y: 340, draw: drawVacuum },
+    ],
+    light(c, t) {
+      for (const m of motes) {
+        c.fillStyle = `rgba(255,240,190,${0.12 + 0.28 * Math.max(0, Math.sin(t + m.p))})`;
+        c.fillRect(610 + ((m.x + t * 5) % 130), 200 + (m.y % 180) + Math.sin(t * 0.4 + m.p) * 10, m.r, m.r);
+      }
+    },
+  },
+  hall: {
+    width: 1240,
+    minX: 60,
+    maxX: 1200,
+    back: hallBack,
+    props: [
+      { y: 2, draw: drawHallLaundry },
+      { y: 340, draw: drawHallFloor },
+    ],
+    light() {},
+  },
+});
+
+
+ROOMS.kitchen.props.push(
+  {
+    y: 3,
+    draw(c) {
+      if (S.pantry) {
+        poly(c, [28, 324, 31, 86, 119, 81, 125, 324], '#3a2a40', INK, 3);
+        for (const y of [140, 200, 262]) poly(c, [32, y, 122, y - 1, 122, y + 6, 32, y + 7], '#c98a52', INK, 1.6);
+        for (const [x, y, col] of [[46, 138, '#fff6dc'], [70, 138, '#e2503f'], [100, 138, '#ffd23e'], [52, 260, '#7fcf6a'], [102, 260, '#b48cff']]) poly(c, [x - 9, y, x + 9, y, x + 8, y - 26, x - 8, y - 26], col, INK, 1.4);
+        if (S.catFood === 'pantry') at(c, 74, 226, () => drawItem(c, 'catFood'), 1.1);
+        poly(c, [125, 324, 119, 81, 156, 92, 160, 316], lin(c, 119, 0, 160, 0, '#c98a52', '#7a4a2a'), INK, 3);
+      }
+      if (S.slip === 'counter') at(c, 500, 226, () => drawItem(c, 'slip'), 0.85, 0.85, -0.12);
+    },
+  },
+);
+
 async function intro2() {
   S.active = 'alma';
   G.fade = 1;
@@ -1523,12 +2139,14 @@ async function intro2() {
   await fadeTo(0);
   await say('dad', 'GOOD MORNING! Rise and shine! The bus comes at seven thirty!');
   await say('dad', 'I am shaving, so you are in charge. I hope you are ready!');
+  await say('dad', 'And do NOT touch the laundry on the stairs. I folded it all last night!');
   await fadeTo(1);
   G.viewRoom = null;
   await fadeTo(0);
   await say('omer', 'Five more minutes...');
   await say('alma', 'Mom is at work and Dad is shaving. So we get Negev ready too.');
-  await say('alma', 'His Cheerios, his bottle, his shoes...');
+  await say('alma', 'His Cheerios, his bottle, his shoes, his bag...');
+  await say('alma', 'And Dad has to sign my zoo slip.');
   await say('dad', 'And Omer! Do not forget your shoes this time!');
   await say('omer', 'Where ARE my shoes?');
   await say('yanai', 'The tooth fairy did not come! My tooth is still here!');
@@ -1537,23 +2155,36 @@ async function intro2() {
 }
 
 async function ending2() {
-  [['alma', 1180], ['omer', 1100], ['yanai', 1030]].forEach(([q, x]) => {
+  [['alma', 1000], ['omer', 920], ['yanai', 840]].forEach(([q, x]) => {
     dropHold(q);
-    Object.assign(actors[q], { room: 'kitchen', x, y: 376, face: -1, pose: null, spinning: false });
+    Object.assign(actors[q], { room: 'hall', x, y: 378, face: -1, pose: null, spinning: false });
   });
   S.active = 'alma';
-  G.camTarget = 900;
+  G.camTarget = 720;
   snapCam();
   renderInventory();
-  await say('alma', 'Shoes. Cheerios. Bottle. Lunchboxes. We did it!');
+  await say('alma', 'Shoes. Cheerios. Bottle. Bag. Slip. Lunchboxes. We did it!');
+  await say('dad', 'Coming down! Everybody ready?');
+  await say('omer', 'Dad, wait! The laundry!');
+  Sound.play('thud');
+  G.shake = 2;
+  S.laundry = 'falling';
+  await tween(1100, q => {
+    S.laundryFly = q;
+  });
+  Sound.play('thud');
+  G.shake = 0;
+  S.laundryFly = 1;
   S.dadDown = true;
-  Object.assign(actors.dad, { room: 'kitchen', x: 120, y: 388, face: 1 });
-  Sound.play('door');
-  await walkTo(actors.dad, 700, 388);
+  S.sock = true;
+  Object.assign(actors.dad, { room: 'hall', x: 640, y: 388, face: 1 });
+  await wait(500);
+  await say('dad', 'I am fine! The laundry broke my fall.');
   await say('dad', 'Everybody ready? On time?! This has never happened before!');
   await say('yanai', 'Dad... you still have wings on.');
   await say('dad', '...And?');
-  await say('omer', 'And you only shaved half your face.');
+  await say('omer', 'And a sock on your head.');
+  await say('alma', 'And you only shaved half your face.');
   await say('dad', 'Nobody will notice. Let us go!');
   Sound.play('bus');
   await say('alma', 'THE BUS!');
@@ -1562,7 +2193,7 @@ async function ending2() {
 }
 
 function drawBus(c, o) {
-  at(c, o.bus, 410, () => {
+  at(c, o.bus, 404, () => {
     path(c, 'M-96,-4 L-96,-62 C-96,-70 -90,-72 -82,-72 L70,-72 C84,-72 90,-64 92,-52 L100,-30 L100,-4Z', lin(c, 0, -72, 0, -4, '#ffd23e', '#f5b81c'), INK, 2.5);
     line(c, [-96, -26, 100, -26], INK, 2);
     for (let i = 0; i < 5; i++) {
@@ -1592,12 +2223,6 @@ function drawBus(c, o) {
 }
 
 function drawBusScene(c, t, o) {
-  at(c, 686, 326, () => drawDadFairy(c, { t, walk: null, mouth: 0, full: false }), 0.24);
-  at(c, 662, 330, () => {
-    limb(c, [0, 0, 0, -20], 6, '#6fb7ff');
-    oval(c, 0, -28, 9, 9, BABY_SKIN, INK, 1.6);
-    curls(c, [[-6, -34, 3], [6, -34, 3]], BABY_HAIR);
-  });
   drawBus(c, o);
 }
 
@@ -1606,7 +2231,7 @@ async function busLeaves() {
   G.mode = 'end';
   $('tools').hidden = true;
   $('panel').hidden = true;
-  const o = { p: 0.97, cx: 480, cy: 210, fx: 480, fy: 210, z: 1.07, bus: -260, riders: 0, scene: drawBusScene };
+  const o = { p: 0.97, cx: 480, cy: 210, fx: 480, fy: 210, z: 1, bus: -260, riders: 0, scene: drawBusScene };
   G.outro = o;
   G.fade = 0;
   await tween(2600, q => {
