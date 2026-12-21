@@ -420,7 +420,8 @@ function sentence() {
   const target = G.hover ? G.hover.label() : '';
   if (G.item) {
     const name = ITEM_INFO[G.item].name;
-    return G.verb === 'give' ? `Give ${name} to ${target}` : `Use ${name} with ${target}`;
+    if (G.verb === 'give') return `Give ${name} to ${target}`;
+    return G.hover && G.hover.item && G.hover.id === G.item ? `Use ${name}` : `Use ${name} with ${target}`;
   }
   const idle = G.hover && G.hover.item ? 'Use' : 'Walk to';
   return `${G.verb ? VERB_LABEL[G.verb] : idle} ${target}`;
@@ -489,7 +490,11 @@ function clickItem(item) {
   if (G.busy) return skipLine();
   Sound.play('ui');
   if (G.item) {
-    if (G.item === item) return setVerb(null);
+    if (G.item === item) {
+      if (G.verb === 'give') return setVerb(null);
+      G.item = null;
+      return act('use', itemSpot(item));
+    }
     return act('use', itemSpot(item), G.item);
   }
   if (!G.verb || G.verb === 'use' || G.verb === 'give') {
