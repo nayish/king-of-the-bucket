@@ -510,21 +510,119 @@ function drawDadStanding(c, s) {
 
 const SCRUBS = '#9cc0c6';
 const SCRUBS_DARK = '#7a9fa7';
-const SCARF = '#2c3560';
-const SCARF_DOTS = [[-22, -36, '#f07aa6'], [-8, -52, '#b9c8ec'], [10, -60, '#f07aa6'], [24, -46, '#b9c8ec'], [-14, -64, '#fff3d6'], [4, -40, '#f07aa6'], [20, -66, '#b9c8ec'], [-26, -50, '#fff3d6'], [30, -30, '#f07aa6'], [-2, -72, '#f07aa6']];
+const MOM_HAIR = '#17131a';
+const MOM_HAIR_SHINE = '#51465e';
+const MOM_LOOKS = {
+  a: { red: '#cf3a40', dark: '#8f2030', light: '#f0776c' },
+  b: { red: '#b8222f', dark: '#7a1424', light: '#e45a5e' },
+  c: { red: '#e23c3a', dark: '#a32030', light: '#ff9080' },
+  d: { red: '#a51d34', dark: '#6c1022', light: '#d85a66' },
+};
+let MOM_LOOK = 'a';
+const SCARF_BACK = 'M-33,-4 C-42,-40 -24,-64 3,-64 C30,-64 44,-40 35,-4 C30,-20 -28,-20 -33,-4Z';
+const SCARF_BAND = 'M-33,-10 C-37,-40 -20,-59 2,-60 C24,-61 39,-40 35,-10 C29,-26 15,-35 2,-35 C-12,-35 -27,-26 -33,-10Z';
+const SCARF_EDGE = 'M-33,-10 C-27,-26 -12,-35 2,-35 C15,-35 29,-26 35,-10 L35,-17 C29,-32 15,-41 2,-41 C-12,-41 -27,-32 -33,-17Z';
+
+function drawTassel(c, x, y, rot, len, look) {
+  at(c, x, y, () => {
+    line(c, [0, 0, 0, len], INK, 3.6);
+    for (const dx of [-2.4, 0, 2.4]) line(c, [0, len * 0.5, dx, len + 1], INK, 2.6);
+    line(c, [0, 0, 0, len * 0.5], look.dark, 1.6);
+    for (const dx of [-2.4, 0, 2.4]) line(c, [0, len * 0.5, dx, len + 1], look.light, 1.4);
+    oval(c, 0, len * 0.5, 2, 1.7, look.red, null);
+  }, 1, 1, rot);
+}
+
+function drawLace(c, d, look) {
+  path(c, d, look.dark, INK, 2);
+  c.save();
+  c.clip(pathCache.get(d));
+  for (let i = -130; i < 60; i += 4.2) {
+    line(c, [i, -100, i + 100, 0], look.light, 1.1);
+    line(c, [i + 100, -100, i, 0], look.light, 1.1);
+  }
+  c.restore();
+  path(c, d, null, INK, 2);
+}
+
+function drawScarfFolds(c, look) {
+  path(c, 'M-28,-22 C-18,-42 18,-44 30,-22', null, look.dark, 1.8);
+  path(c, 'M-25,-36 C-12,-52 14,-54 28,-36', null, look.dark, 1.6);
+  path(c, 'M-30,-30 C-24,-46 -12,-54 -2,-56', null, look.light, 1.6);
+}
+
+const MOM_HAIRLINE = [[-23, -27, 5], [-14, -31, 5.5], [-4, -33, 5.5], [7, -33, 5.5], [17, -31, 5.5], [27, -26, 5]];
+const MOM_SCARVES = {
+  a: {
+    hair: [[-30, -15, 4.5], [-32, -6, 4], [33, -15, 4.5], [35, -6, 4]],
+    top(c, look) {
+      drawScarfFolds(c, look);
+      path(c, 'M-20,-54 C-27,-72 -7,-85 8,-77 C18,-71 16,-57 4,-55Z', lin(c, -22, -80, 10, -54, look.light, look.red));
+      path(c, 'M-2,-57 C-5,-77 22,-84 31,-69 C36,-59 25,-51 12,-53Z', lin(c, 0, -80, 30, -52, look.red, look.dark));
+      path(c, 'M-5,-61 C-3,-71 10,-73 12,-63 C13,-56 -1,-53 -5,-61Z', look.dark);
+      path(c, 'M-14,-60 C-12,-70 -4,-76 4,-74', null, look.dark, 1.6);
+      path(c, 'M16,-74 C24,-72 28,-66 26,-58', null, look.dark, 1.6);
+      drawLace(c, 'M-25,-58 C-15,-75 8,-84 29,-75 L28,-67 C10,-75 -8,-69 -20,-52Z', look);
+      for (const [x, y, rot] of [[-22, -54, 0.5], [-14, -62, 0.35], [-4, -67, 0.2], [7, -70, 0.05], [18, -70, -0.1], [27, -68, -0.3]]) drawTassel(c, x, y, rot, 8, look);
+    },
+  },
+  b: {
+    hair: [[-30, -15, 4.5], [-33, -5, 4.5], [-34, 6, 4.5], [-33, 17, 4], [-30, 26, 3.5], [33, -15, 4.5]],
+    top(c, look) {
+      drawScarfFolds(c, look);
+      path(c, 'M32,-42 C43,-34 43,-14 38,2 L31,0 C35,-14 35,-30 28,-38Z', lin(c, 30, 0, 42, 0, look.red, look.dark));
+      for (const x of [31.5, 34.5, 37.5]) drawTassel(c, x, 0, 0, 10, look);
+      drawLace(c, 'M-34,-28 C-30,-52 -8,-67 13,-65 L13,-57 C-6,-58 -22,-47 -28,-24Z', look);
+      for (const [x, y, rot] of [[-30, -27, 0.3], [-24, -40, 0.4], [-14, -50, 0.5], [-2, -56, 0.5]]) drawTassel(c, x, y, rot, 8, look);
+      path(c, 'M6,-58 C2,-74 24,-82 36,-70 C44,-60 38,-46 24,-44 C12,-43 8,-50 6,-58Z', lin(c, 6, -78, 38, -46, look.light, look.red, look.dark));
+      oval(c, 22, -60, 10, 9, look.red, INK, 2, 0.4);
+      oval(c, 22, -60, 5, 4.5, look.dark, INK, 1.6, 0.4);
+      path(c, 'M10,-62 C12,-72 28,-76 34,-66', null, look.dark, 1.6);
+      path(c, 'M12,-52 C20,-46 32,-50 35,-58', null, look.dark, 1.6);
+    },
+  },
+  c: {
+    hair: [[-30, -15, 4.5], [-33, -5, 4.5], [-33, 6, 4], [33, -15, 4.5], [35, -5, 4.5], [35, 6, 4]],
+    top(c, look) {
+      path(c, 'M-34,-14 C-35,-44 -10,-62 14,-77 C23,-82 27,-71 18,-65 C0,-53 -18,-40 -24,-14Z', lin(c, -34, -20, 20, -76, look.red, look.light));
+      path(c, 'M36,-14 C37,-44 12,-62 -10,-77 C-19,-82 -23,-71 -14,-65 C2,-53 20,-40 26,-14Z', lin(c, 36, -20, -16, -76, look.dark, look.red));
+      path(c, 'M-28,-30 C-18,-48 -2,-58 12,-68', null, look.dark, 1.6);
+      path(c, 'M30,-30 C20,-48 4,-58 -8,-68', null, look.light, 1.6);
+      oval(c, 2, -76, 16, 10, lin(c, -14, -84, 16, -68, look.light, look.red), INK, 2.5);
+      path(c, 'M-8,-78 C-2,-84 8,-84 12,-76', null, look.dark, 1.6);
+      path(c, 'M-4,-72 C2,-76 8,-76 10,-72', null, look.dark, 1.4);
+      drawLace(c, SCARF_EDGE, look);
+      for (const [x, y, rot] of [[-32, -13, 0.25], [-28, -20, 0.2], [34, -13, -0.25], [30, -20, -0.2]]) drawTassel(c, x, y, rot, 10, look);
+    },
+  },
+  d: {
+    hair: [[-30, -15, 4.5], [-32, -6, 4], [-31, 20, 4], [-27, 28, 3.5], [33, -15, 4.5], [35, -6, 4], [34, 12, 4], [32, 21, 3.5]],
+    back(c, look) {
+      oval(c, -27, -52, 14, 13, lin(c, -40, -64, -14, -40, look.light, look.red, look.dark), INK, 2.5);
+      path(c, 'M-36,-56 C-30,-64 -20,-62 -18,-54', null, look.dark, 1.6);
+    },
+    top(c, look) {
+      drawScarfFolds(c, look);
+      drawLace(c, 'M-18,-37 C-12,-58 16,-58 22,-37 C10,-44 -6,-44 -18,-37Z', look);
+      for (const [x, y, rot] of [[-38, -46, 0.25], [-34, -42, 0.15], [-30, -40, 0.05], [-26, -41, -0.05]]) drawTassel(c, x, y, rot, 12, look);
+      path(c, 'M24,-52 C30,-60 40,-56 38,-48 C36,-42 28,-44 24,-52Z', look.red, INK, 2);
+      for (const [x, y, rot] of [[35, -46, -0.3], [38, -49, -0.6]]) drawTassel(c, x, y, rot, 8, look);
+    },
+  },
+};
 
 function drawMomHead(c, s) {
-  path(c, 'M-30,-10 C-46,-46 -28,-86 4,-88 C34,-90 50,-60 40,-24 C37,-14 33,-8 30,-6 L-28,-4Z', lin(c, -40, -80, 40, -10, '#3a4578', SCARF, '#232b50'));
+  const look = MOM_LOOKS[MOM_LOOK];
+  const scarf = MOM_SCARVES[MOM_LOOK];
+  path(c, SCARF_BACK, look.dark);
+  if (scarf.back) scarf.back(c, look);
   drawFace(c);
-  path(c, 'M-28,4 C-31,-14 -26,-26 -14,-31 L-16,-22 C-22,-16 -24,-6 -24,4Z', HAIR);
-  path(c, 'M31,-2 C33,-14 29,-24 20,-30 L20,-22 C25,-16 27,-8 27,0Z', HAIR);
+  curls(c, [...MOM_HAIRLINE, ...scarf.hair], MOM_HAIR, MOM_HAIR_SHINE);
   drawEar(c, -21, 4, 5, 7);
   oval(c, -21, 18, 4.5, 6.5, null, '#8a5a12', 3.4);
   oval(c, -21, 18, 4.5, 6.5, null, '#ffd15c', 1.8);
-  path(c, 'M-33,-14 C-34,-46 34,-50 35,-14 C26,-28 -20,-32 -33,-14Z', lin(c, -30, -40, 30, -14, '#465394', SCARF));
-  for (const [x, y, color] of SCARF_DOTS) oval(c, x, y, 3, 2.4, color, null);
-  path(c, 'M-6,-84 C-2,-98 18,-98 20,-86 C24,-78 10,-72 2,-76 C-4,-78 -8,-80 -6,-84Z', '#3a4578');
-  line(c, [-2, -86, 8, -92, 16, -86], '#f07aa6', 2);
+  path(c, SCARF_BAND, lin(c, -34, -56, 34, -12, look.light, look.red, look.dark));
+  scarf.top(c, look);
   drawBrows(c, -17, -5, 17, 1.5, 3);
   drawEyes(c, s, { lash: true, rx: 6.6, ry: 7.4, rim: 1.4 });
   drawNose(c);

@@ -73,7 +73,7 @@ const Sound = (() => {
 
   const fx = {
     blip: id => {
-      const base = { alma: 430, omer: 320, yanai: 540, negev: 660, dad: 125 }[id];
+      const base = { alma: 430, omer: 320, yanai: 540, negev: 660, dad: 125, mom: 250 }[id];
       tone(base * (0.86 + Math.random() * 0.34), ac.currentTime, 0.055, id === 'dad' ? 'sawtooth' : 'triangle', 0.085);
     },
     pick: () => [72, 76, 79, 84].forEach((n, i) => tone(hz(n), ac.currentTime + i * 0.06, 0.14, 'square', 0.06)),
