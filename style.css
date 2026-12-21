@@ -18,6 +18,11 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 #scene.retro { image-rendering: pixelated; }
 #text { height: 420px; pointer-events: none; }
 
+#skip {
+  position: absolute; right: 14px; top: 14px; z-index: 3; padding: 5px 14px 7px; border-radius: 12px; font-size: 16px; font-weight: 700;
+  color: #ffeec2; background: rgba(30, 10, 50, .78); border: 2px solid rgba(255, 220, 140, .5);
+}
+#skip:hover { background: #ffd23e; color: #2a1430; border-color: #2a1430; }
 #tools { position: absolute; right: 12px; top: 423px; display: flex; gap: 6px; z-index: 2; }
 #tools button { width: 34px; height: 34px; padding: 4px; border-radius: 9px; background: #341652; border: 2px solid #5c2f86; }
 #tools button:hover { background: #4d2176; border-color: #ffd23e; transform: rotate(-6deg); }
@@ -37,9 +42,23 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 }
 #settingsMenu button:hover:not(:disabled), #settingsMenu button.on { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
 #settingsMenu button:disabled { opacity: .4; cursor: default; }
-.slot-row { display: grid; grid-template-columns: 1fr 74px 74px; gap: 8px; align-items: center; margin-bottom: 6px; }
-.slot-row span { font-size: 15px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, .25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.slot-row span.empty { color: #8b6fae; }
+#settingsMenu .menu-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+#settingsMenu .menu-buttons button { padding: 12px 10px; font-size: 18px; }
+#settingsMenu .note { text-align: center; color: #c9b3e8; margin: -4px 0 10px; }
+#settingsMenu .save-slot-list { display: flex; flex-direction: column; gap: 6px; }
+#settingsMenu .save-slot { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 7px 14px 8px; }
+#settingsMenu .save-slot b { font-size: 17px; }
+#settingsMenu .save-slot small { font-size: 13px; font-weight: 400; opacity: .8; }
+#settingsMenu .save-slot.empty b { color: #8b6fae; }
+#settingsMenu .save-slot.picked { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
+#settingsMenu form { margin-top: 12px; }
+#settingsMenu label { display: block; font-size: 16px; font-weight: 700; color: #9df0dc; margin-bottom: 6px; }
+#settingsMenu .name-row { display: grid; grid-template-columns: 1fr 100px; gap: 8px; }
+#settingsMenu input {
+  font: inherit; font-size: 18px; font-weight: 700; padding: 6px 12px; border-radius: 10px; color: #2a1430;
+  background: #fff6dc; border: 3px solid #ffb13d; outline: none; user-select: text; -webkit-user-select: text;
+}
+#settingsMenu form button[type=submit] { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
 #settingsMenu .actions { display: flex; justify-content: space-between; margin-top: 16px; }
 #settingsMenu #newGame { color: #ffb0b0; }
 #settingsMenu #closeSettings { padding: 6px 26px; background: #ffd23e; color: #2a1430; border-color: #b8651b; }

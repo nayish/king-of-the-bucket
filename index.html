@@ -11,12 +11,13 @@
 <main id="stage">
   <canvas id="scene" aria-label="Game scene"></canvas>
   <canvas id="text" aria-hidden="true"></canvas>
+  <button id="skip" type="button" hidden>Skip ▶▶</button>
   <nav id="tools" hidden>
     <button id="hint" type="button" title="Hint (H)" aria-label="Hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.7.5 1.1 1.3 1.1 2.1v.6h5.4v-.6c0-.8.4-1.6 1.1-2.1A6.5 6.5 0 0 0 12 2.5z" fill="#ffd23e" stroke="#2a1430" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 19.5h4.8M10.4 22h3.2" stroke="#2a1430" stroke-width="2" stroke-linecap="round"/><path d="M9.5 7.5a3 3 0 0 1 2.5-1.6" stroke="#fff6c4" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
     <button id="settings" type="button" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#c9ccd6" stroke="#2a1430" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#5c2f86" stroke="#2a1430" stroke-width="1.6"/></svg></button>
   </nav>
   <section id="settingsMenu" hidden>
-    <div class="sheet" role="dialog" aria-label="Settings">
+    <div class="sheet" id="settingsPage" role="dialog" aria-label="Settings">
       <h2>Settings</h2>
       <div class="toggles">
         <button id="spots" type="button">Show spots</button>
@@ -24,11 +25,38 @@
         <button id="voices" type="button">Voices on</button>
         <button id="sound" type="button">Sound on</button>
       </div>
-      <h3>Saved games</h3>
-      <div id="slots"></div>
-      <div class="actions">
+      <div class="menu-buttons">
+        <button id="openSave" type="button">Save game</button>
+        <button id="openLoad" type="button">Load game</button>
         <button id="newGame" type="button">New game</button>
+      </div>
+      <div class="actions">
+        <span></span>
         <button id="closeSettings" type="button">Done</button>
+      </div>
+    </div>
+    <div class="sheet" id="savePage" role="dialog" aria-label="Save game" hidden>
+      <h2>Save game</h2>
+      <p class="note">Pick a slot.</p>
+      <div id="saveSlots" class="slot-list"></div>
+      <form id="saveForm" hidden>
+        <label for="saveName" id="saveLabel">Name this save</label>
+        <div class="name-row">
+          <input id="saveName" maxlength="40" autocomplete="off" spellcheck="false">
+          <button type="submit">Save</button>
+        </div>
+      </form>
+      <div class="actions">
+        <button class="back" type="button">Back</button>
+        <span></span>
+      </div>
+    </div>
+    <div class="sheet" id="loadPage" role="dialog" aria-label="Load game" hidden>
+      <h2>Load game</h2>
+      <div id="loadSlots" class="slot-list"></div>
+      <div class="actions">
+        <button class="back" type="button">Back</button>
+        <span></span>
       </div>
     </div>
   </section>

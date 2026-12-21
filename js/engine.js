@@ -545,6 +545,7 @@ async function act(verb, spot, item) {
     const done = h != null && (await run(h, k, item)) !== false;
     if (h == null && !done) await run(item ? DEFAULTS[G.verb === 'give' ? 'give' : 'useWith'] : DEFAULTS[verb], k);
   } finally {
+    if (!G.cutscene) G.fast = false;
     G.busy = false;
     G.hover = null;
     setVerb(null);
@@ -554,6 +555,21 @@ async function act(verb, spot, item) {
 
 function skipLine() {
   if (G.speech) G.speech.left = 0;
+}
+
+function skipSequence() {
+  if (!G.busy) return;
+  G.fast = true;
+  Voice.stop();
+  skipLine();
+}
+
+function showSkip() {
+  const playing = G.busy && G.mode !== 'title' && $('choices').hidden && $('settingsMenu').hidden;
+  if (!playing) G.busySince = null;
+  else if (G.busySince == null) G.busySince = performance.now();
+  const show = playing && performance.now() - G.busySince > 800;
+  if ($('skip').hidden === show) $('skip').hidden = !show;
 }
 
 function stagePoint(e) {
@@ -622,6 +638,7 @@ async function switchKid(k) {
 }
 
 function choose(options) {
+  G.fast = false;
   return new Promise(resolve => {
     const box = $('choices');
     box.replaceChildren(...options.map((o, i) => {
@@ -660,6 +677,7 @@ function frame(dt) {
     if (done) j.resolve();
     return !done;
   });
+  showSkip();
   if (G.mode !== 'title') {
     const goal = camGoal();
     G.cam = G.fast ? goal : G.cam + (goal - G.cam) * Math.min(1, dt * 0.0042);
@@ -744,16 +762,16 @@ function setUpUi() {
   labelVoices();
   addEventListener('keydown', e => {
     if (!$('settingsMenu').hidden) {
-      if (e.key === 'Escape') closeSettings();
+      if (e.key === 'Escape') {
+        if (menu.page === 'settings') closeSettings();
+        else menuBack();
+      }
       return;
     }
+    if (e.key === 'Escape' && G.busy) return skipSequence();
     if (G.mode !== 'play' || e.metaKey || e.ctrlKey) return;
     const key = e.key.toLowerCase();
-    if (key === 'escape') {
-      if (G.cutscene) G.fast = true;
-      else skipLine();
-      return;
-    }
+    if (key === 'escape') return skipSequence();
     if (G.busy) {
       if (key === '.' || (key === ' ' && $('choices').hidden)) skipLine();
       return;
@@ -800,10 +818,11 @@ function startGame(withIntro, chapter = 1) {
   return cutscene(chapter === 2 ? intro2 : intro);
 }
 
-const SAVE_SLOTS = [1, 2, 3];
+const SAVE_SLOTS = [1, 2, 3, 4, 5];
 const ROOM_LABELS = { living: 'living room', bath: 'bathroom', kids: "kids' room", dadbath: "Dad's bathroom", kitchen: 'kitchen', landing: 'landing', hall: 'hall' };
 const slotKey = n => `king-of-the-bucket-slot-${n}`;
 const readSlot = n => JSON.parse(localStorage.getItem(slotKey(n)) || 'null');
+const menu = { page: 'settings', fromTitle: false, slot: null };
 
 function describeSlot(saved) {
   const kid = saved.actors[saved.S.active];
@@ -811,32 +830,70 @@ function describeSlot(saved) {
   return `Chapter ${saved.S.chapter} · ${NAMES[saved.S.active]} · ${ROOM_LABELS[kid.room] || kid.room} · ${when}`;
 }
 
-function renderSlots() {
-  const canSave = G.mode === 'play' && !G.busy;
-  $('slots').replaceChildren(...SAVE_SLOTS.map(n => {
-    const saved = readSlot(n);
-    const row = document.createElement('div');
-    row.className = 'slot-row';
-    const label = document.createElement('span');
-    label.textContent = saved ? `${n}. ${describeSlot(saved)}` : `${n}. Empty`;
-    label.classList.toggle('empty', !saved);
-    const save = document.createElement('button');
-    save.type = 'button';
-    save.textContent = 'Save';
-    save.disabled = !canSave;
-    save.onclick = () => saveGame(n);
-    const load = document.createElement('button');
-    load.type = 'button';
-    load.textContent = 'Load';
-    load.disabled = !saved || (G.busy && G.mode === 'play');
-    load.onclick = () => loadGame(n);
-    row.append(label, save, load);
-    return row;
-  }));
-  $('newGame').hidden = G.mode === 'title';
-  $('newGame').disabled = G.busy;
-  $('newGame').textContent = 'New game';
-  $('newGame').dataset.armed = '';
+function slotButton(n, saved, onclick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'save-slot';
+  b.classList.toggle('empty', !saved);
+  b.classList.toggle('picked', menu.slot === n);
+  const name = document.createElement('b');
+  name.textContent = saved ? saved.name || `Slot ${n}` : `Slot ${n} · empty`;
+  b.append(name);
+  if (saved) {
+    const info = document.createElement('small');
+    info.textContent = describeSlot(saved);
+    b.append(info);
+  }
+  b.onclick = onclick;
+  return b;
+}
+
+function defaultSaveName() {
+  return `${NAMES[S.active]} in the ${ROOM_LABELS[actors[S.active].room] || 'house'}`;
+}
+
+function pickSaveSlot(n) {
+  menu.slot = n;
+  const saved = readSlot(n);
+  $('saveLabel').textContent = saved ? `Replace "${saved.name || `Slot ${n}`}" with:` : 'Name this save:';
+  $('saveName').value = (saved && saved.name) || defaultSaveName();
+  $('saveForm').hidden = false;
+  renderMenu();
+  $('saveName').focus();
+  $('saveName').select();
+}
+
+function renderMenu() {
+  $('settingsPage').hidden = menu.page !== 'settings';
+  $('savePage').hidden = menu.page !== 'save';
+  $('loadPage').hidden = menu.page !== 'load';
+  if (menu.page === 'settings') {
+    $('openSave').disabled = G.mode !== 'play' || G.busy;
+    $('openLoad').disabled = !SAVE_SLOTS.some(readSlot) || (G.busy && G.mode !== 'title');
+    $('newGame').hidden = G.mode === 'title';
+    $('newGame').disabled = G.busy;
+    $('newGame').textContent = 'New game';
+    $('newGame').dataset.armed = '';
+  }
+  if (menu.page === 'save') {
+    $('saveSlots').replaceChildren(...SAVE_SLOTS.map(n => slotButton(n, readSlot(n), () => pickSaveSlot(n))));
+  }
+  if (menu.page === 'load') {
+    const saved = SAVE_SLOTS.map(n => [n, readSlot(n)]).filter(([, s]) => s).sort((x, y) => y[1].time - x[1].time);
+    $('loadSlots').replaceChildren(...saved.map(([n, s]) => slotButton(n, s, () => loadGame(n))));
+  }
+}
+
+function showMenu(page, fromTitle = false) {
+  Object.assign(menu, { page, fromTitle, slot: null });
+  $('saveForm').hidden = true;
+  $('settingsMenu').hidden = false;
+  renderMenu();
+}
+
+function menuBack() {
+  if (menu.fromTitle) return closeSettings();
+  return showMenu('settings');
 }
 
 function showSaveButtons() {
@@ -844,20 +901,19 @@ function showSaveButtons() {
 }
 
 function openSettings() {
-  renderSlots();
-  $('settingsMenu').hidden = false;
+  showMenu('settings');
 }
 
 function closeSettings() {
   $('settingsMenu').hidden = true;
 }
 
-function saveGame(n) {
-  if (G.mode !== 'play' || G.busy) return undefined;
-  localStorage.setItem(slotKey(n), JSON.stringify({ S, actors, time: Date.now() }));
+function saveGame(n, name) {
+  if (G.mode !== 'play' || G.busy) return;
+  localStorage.setItem(slotKey(n), JSON.stringify({ name, S, actors, time: Date.now() }));
   Sound.play('pick');
   showSaveButtons();
-  return renderSlots();
+  closeSettings();
 }
 
 function loadGame(n) {
@@ -894,9 +950,25 @@ function newGame() {
 function boot() {
   setUpUi();
   $('settings').onclick = openSettings;
+  $('skip').onclick = skipSequence;
   $('closeSettings').onclick = closeSettings;
   $('newGame').onclick = newGame;
-  $('continue').onclick = openSettings;
+  $('continue').onclick = () => showMenu('load', true);
+  $('openSave').onclick = () => showMenu('save');
+  $('openLoad').onclick = () => showMenu('load');
+  for (const b of document.querySelectorAll('#settingsMenu .back')) b.onclick = menuBack;
+  const submitSave = () => {
+    if (menu.slot) saveGame(menu.slot, $('saveName').value.trim() || defaultSaveName());
+  };
+  $('saveForm').onsubmit = e => {
+    e.preventDefault();
+    submitSave();
+  };
+  $('saveName').onkeydown = e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    submitSave();
+  };
   $('settingsMenu').onclick = e => e.target === $('settingsMenu') && closeSettings();
   showSaveButtons();
   resize();
