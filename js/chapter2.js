@@ -8,6 +8,7 @@ const freshState2 = () => ({
   cat: 'bag', catFood: 'pantry', pantry: false, laundry: 'stairs', laundryFly: 0, sock: false,
   stool: 'bath', flashlight: 'toybox', pantryLit: false, keys: 'cat', fridgeLocked: true,
   umbrella: 'stand', string: 'snapped', glasses: 'none', dadPen: false, dadGlasses: false,
+  batteries: 'clock', flashlightOn: false, bottleClean: false, milkWarm: false, bread: 'pantry', jam: 'fridge', doorUnlocked: false,
 });
 
 const freshActors2 = () => ({
@@ -697,6 +698,39 @@ Object.assign(ITEMS, {
       line(c, [-6, y - 6, -6, y - 10, 6, y - 10, 6, y - 6], INK, 2);
     }
   },
+  packedLunches(c) {
+    ITEMS.lunches(c);
+    poly(c, [8, -20, 22, -30, 24, -16], '#f3c77a', INK, 1.6);
+    line(c, [10, -20, 23, -18], '#d8344a', 2);
+  },
+  batteries(c) {
+    for (const x of [-7, 7]) {
+      poly(c, [x - 6, -16, x + 6, -16, x + 6, 18, x - 6, 18], lin(c, x - 6, 0, x + 6, 0, '#2b2b36', '#5a5a6a'), INK, 2);
+      poly(c, [x - 6, -16, x + 6, -16, x + 6, -6, x - 6, -6], '#ffb13d', null);
+      poly(c, [x - 2, -20, x + 2, -20, x + 2, -16, x - 2, -16], '#c9ccd6', INK, 1.2);
+      poly(c, [x - 6, -16, x + 6, -16, x + 6, 18, x - 6, 18], null, INK, 2);
+    }
+  },
+  bread(c) {
+    path(c, 'M-20,14 L-20,-2 C-20,-16 -8,-18 0,-14 C8,-18 20,-16 20,-2 L20,14Z', lin(c, 0, -18, 0, 14, '#e8a85a', '#c27a34'), INK, 2.2);
+    for (const x of [-10, 0, 10]) path(c, `M${x - 3},-12 Q${x},-6 ${x + 3},-12`, null, '#8a4f1e', 1.6);
+  },
+  jam(c) {
+    path(c, 'M-12,-8 L12,-8 L13,18 C13,22 -13,22 -13,18Z', '#d8344a', INK, 2.2);
+    poly(c, [-14, -16, 14, -16, 14, -8, -14, -8], '#fff', INK, 2);
+    for (const x of [-10, -2, 6]) poly(c, [x, -16, x + 4, -16, x + 4, -8, x, -8], '#e2503f', null);
+    poly(c, [-8, 0, 8, 0, 8, 10, -8, 10], '#fff6dc', INK, 1.4);
+    path(c, 'M-4,5 C-4,2 0,2 0,5 C0,2 4,2 4,5 C4,8 0,9 0,10 C0,9 -4,8 -4,5Z', '#d8344a', null);
+  },
+  sandwiches(c) {
+    for (const [dx, r] of [[-6, -0.2], [6, 0.2]]) {
+      at(c, dx, 0, () => {
+        poly(c, [-14, 12, 14, 12, 0, -14], '#f6dca4', INK, 2.2);
+        line(c, [-11, 8, 11, 8], '#d8344a', 3);
+        poly(c, [-14, 12, 14, 12, 0, -14], null, '#c98a52', 1.2);
+      }, 1, 1, r);
+    }
+  },
 });
 
 Object.assign(ITEM_INFO, {
@@ -732,8 +766,45 @@ Object.assign(ITEM_INFO, {
   bottle: {
     name: 'empty bottle',
     on: {
-      look: { all: "Negev's bottle. Empty. He threw it down the laundry chute like a message in a bottle." },
+      look: k => say(k, S.bottleClean ? "Negev's bottle. Clean and empty. Ready for milk." : "Negev's bottle. It spent the night in the socks. It smells like the socks."),
       useWith: { milk: k => fillBottle(k) },
+    },
+  },
+  batteries: {
+    name: 'batteries',
+    on: {
+      look: { all: 'Two batteries from the kitchen clock. Time has stopped. Nobody tell Dad.' },
+      useWith: { flashlight: k => loadFlashlight(k) },
+    },
+  },
+  bread: {
+    name: 'bread',
+    on: {
+      look: { all: 'A loaf of bread. Sliced, thank goodness. Nobody is giving us a knife.' },
+      useWith: { jam: k => makeSandwiches(k) },
+    },
+  },
+  jam: {
+    name: 'strawberry jam',
+    on: {
+      look: { all: 'Strawberry jam. Omer once ate a whole jar. With a fork.' },
+      open: { all: 'It will get everywhere. It needs to go on bread.' },
+      useWith: { bread: k => makeSandwiches(k) },
+    },
+  },
+  sandwiches: {
+    name: 'jam sandwiches',
+    on: {
+      look: { all: 'Three jam sandwiches. Made with love. And slightly too much jam.' },
+      use: { all: 'These go in the lunchboxes. Not in my mouth. Not yet.' },
+      useWith: { lunches: k => packLunches(k) },
+    },
+  },
+  packedLunches: {
+    name: 'packed lunchboxes',
+    on: {
+      look: { alma: 'Packed! Mine is the one with the neatest sandwich.', omer: 'Lunch! Packed! I am already hungry for it.', yanai: 'Mine has a dinosaur on it. And a jam sandwich in it!' },
+      open: { all: 'No peeking. It is perfect. It is sticky, but perfect.' },
     },
   },
   milk: {
@@ -749,10 +820,11 @@ Object.assign(ITEM_INFO, {
     on: { look: { all: 'A full bottle. Negev will be so happy. For about four seconds.' } },
   },
   lunches: {
-    name: 'three lunchboxes',
+    name: 'three empty lunchboxes',
     on: {
-      look: { alma: 'Three lunchboxes. Mine is the one that does not smell of tuna.', omer: 'Lunch! I am already hungry for it.', yanai: 'Mine has a dinosaur on it. And hopefully a cookie in it.' },
-      open: { all: 'No peeking. It is a surprise from Dad. Usually the surprise is cucumbers.' },
+      look: { all: 'Three lunchboxes. Completely empty. Dad packed them with nothing. It was a long night.' },
+      open: { all: 'Empty. Echo. Echo. We need to make sandwiches.' },
+      useWith: { sandwiches: k => packLunches(k) },
     },
   },
 });
@@ -802,7 +874,7 @@ function missingTasks() {
     !S.negevShoes && 'And Negev needs his shoes on. Good luck with that.',
     !KIDS.some(q => has(q, 'daycareBag')) && "Negev's daycare bag! Last time I saw it, the cat was sleeping on it.",
     !KIDS.some(q => has(q, 'signedSlip')) && "Alma's zoo slip! I have to sign it! I need my pen and my glasses for that. And the slip.",
-    !KIDS.some(q => has(q, 'lunches')) && 'Make sure you do not forget your lunchboxes! They are in the fridge.',
+    !KIDS.some(q => has(q, 'packedLunches')) && 'Make sure you do not forget your lunchboxes! I ran out of time to fill them. Jam sandwiches?',
   ].filter(Boolean);
 }
 
@@ -1030,11 +1102,74 @@ async function reachCheerios(k) {
 
 async function fillBottle(k) {
   if (!has(k, 'milk') || !has(k, 'bottle')) return say(k, 'I need the milk and the bottle in the same hands.');
+  if (!S.bottleClean) return say(k, 'Ew. It smells of socks. I need to wash it in the sink first.');
   Sound.play('slosh');
   lose(k, 'milk');
   lose(k, 'bottle');
   gain(k, 'milkBottle');
   return say(k, 'Bottle: full. Kitchen: only slightly wet.');
+}
+
+async function washBottle(k) {
+  if (S.bottleClean) return say(k, 'It is clean. Any cleaner and it would be new.');
+  Sound.play('slosh');
+  S.bottleClean = true;
+  return say(k, 'Scrub scrub scrub. It smells of soap now. Much better than socks.');
+}
+
+async function warmBottle(k) {
+  if (S.milkWarm) return say(k, 'It is warm. Like a hug in a bottle.');
+  Sound.play('whirr');
+  await wait(600);
+  S.milkWarm = true;
+  return say(k, 'Bottle in a cup of hot water from the kettle. Just like Mom does it. Warm, not hot.');
+}
+
+async function takeBatteries(k) {
+  if (!has(k, 'stool') && S.stool !== 'fridge') return say(k, { alma: 'The clock is too high. Even for me. I need something to stand on.', omer: 'The clock is way up there. I need something to stand on.', yanai: 'Too high! I need my stool.' }[k]);
+  active().pose = 'up';
+  await say(k, S.stool === 'fridge' && !has(k, 'stool') ? 'I borrow the stool from the fridge for a second...' : 'Up on the stool...');
+  Sound.play('click');
+  S.batteries = 'taken';
+  active().pose = null;
+  gain(k, 'batteries');
+  await say(k, 'Two batteries! The clock stopped. Time is frozen. Nobody is late now.');
+  return say('dad', 'Is it quiet down there? Why is it so quiet? What did you do to the clock?');
+}
+
+async function loadFlashlight(k) {
+  if (!has(k, 'flashlight') || !has(k, 'batteries')) return say(k, 'I need the flashlight and the batteries in the same hands.');
+  lose(k, 'batteries');
+  S.flashlightOn = true;
+  Sound.play('click');
+  return say(k, 'Batteries in. Click! It works! Let there be light.');
+}
+
+async function makeSandwiches(k) {
+  if (!has(k, 'bread') || !has(k, 'jam')) return say(k, 'I need the bread and the jam in the same hands.');
+  lose(k, 'bread');
+  lose(k, 'jam');
+  Sound.play('squeak');
+  gain(k, 'sandwiches');
+  return say(k, { alma: 'Three jam sandwiches. Cut into triangles. Because I am not an animal.', omer: 'Jam sandwiches! Some jam went on the bread. Most went on me.', yanai: 'I made sandwiches! I licked the spoon. It is the chef\'s right.' }[k]);
+}
+
+async function packLunches(k) {
+  if (!has(k, 'sandwiches')) return say(k, 'The lunchboxes need something in them. Sandwiches, ideally.');
+  if (!has(k, 'lunches')) return say(k, 'I need to hold the lunchboxes too.');
+  lose(k, 'sandwiches');
+  lose(k, 'lunches');
+  gain(k, 'packedLunches');
+  Sound.play('pick');
+  return say(k, 'Lunches: packed. For real this time. Mom would be proud. Dad will be surprised.');
+}
+
+async function unlockFrontDoor(k) {
+  if (S.doorUnlocked) return say(k, 'It is unlocked. Freedom is one push away.');
+  if (!has(k, 'keys')) return say(k, "Locked. Dad locks it every night. The house key is on Dad's keyring.");
+  Sound.play('clink');
+  S.doorUnlocked = true;
+  return say(k, 'Click. The house key! The door is unlocked.');
 }
 
 async function feedCheerios(k) {
@@ -1051,6 +1186,11 @@ async function feedCheerios(k) {
 }
 
 async function giveBottle(k) {
+  if (!S.milkWarm) {
+    Sound.play('nope');
+    await say('negev', 'COLD! BLEH!');
+    return say(k, 'He only drinks it warm. The kettle has hot water.');
+  }
   active().pose = 'reach';
   await wait(400);
   lose(k, 'milkBottle');
@@ -1131,6 +1271,10 @@ async function tryLeave(k) {
   if (list.length) {
     await say(k, { alma: 'We cannot leave yet. Something is missing. I can feel it.', omer: 'If we leave now, Dad will ask questions. Dad questions.', yanai: 'Bye! ...Wait. I think we forgot something.' }[k]);
     return say('dad', list[0]);
+  }
+  if (!S.doorUnlocked) {
+    if (!has(k, 'keys')) return say(k, "Locked! Dad locks it every night. The house key is on Dad's keyring.");
+    await unlockFrontDoor(k);
   }
   return cutscene(ending2);
 }
@@ -1292,6 +1436,7 @@ SPOTS.push(
       }
       if (S.pantryLit) return say(k, 'It is open. I can smell the chocolate.');
       if (has(k, 'flashlight')) return lightPantry(k);
+      if (S.flashlightOn) return say(k, "Still pitch dark. Whoever has Negev's flashlight should shine it in here.");
       return say(k, { alma: 'It is pitch dark in there. The light bulb is dead. I need a light.', omer: 'It is SO dark. Something in there could be looking at me. I need a light.', yanai: 'It is too dark! I am not going in without a light. Monsters love pantries.' }[k]);
     },
     useWith: { flashlight: k => lightPantry(k) },
@@ -1310,6 +1455,22 @@ SPOTS.push(
       await say(k, k === 'yanai' ? 'It rattles! Like a maraca made of fish.' : 'Got the cat food. Every cat in the street can hear it.');
     },
   }, { when: () => S.pantryLit && S.catFood === 'pantry' }),
+  kitchenSpot('bread', 'bread', [54, 168, 50, 30], [92, 368, -1], 'pickup', {
+    look: { all: 'A loaf of bread. Sliced. Ready for sandwiches.' },
+    pickup: async k => {
+      S.bread = 'taken';
+      gain(k, 'bread');
+      await say(k, 'Bread! Now we need something to put on it.');
+    },
+  }, { when: () => S.pantryLit && S.bread === 'pantry' }),
+  kitchenSpot('jam', 'strawberry jam', [310, 270, 40, 52], [362, 370], 'pickup', {
+    look: { all: 'Strawberry jam. The good one. Not the one with bits.' },
+    pickup: async k => {
+      S.jam = 'taken';
+      gain(k, 'jam');
+      await say(k, 'Jam! Bread would like to meet it.');
+    },
+  }, { when: () => S.fridge && S.jam === 'fridge' }),
   kitchenSpot('chuteOut', 'laundry chute', [186, 172, 80, 94], [228, 364], 'look', {
     look: { all: 'The bottom of the laundry chute. Everything lands here. Socks, towels, Yanai.' },
     use: { all: 'It only goes down. Even Yanai cannot climb up it.' },
@@ -1362,19 +1523,24 @@ SPOTS.push(
     },
   }, { when: () => S.fridge && S.milk === 'fridge' }),
   kitchenSpot('lunches', 'lunchboxes', [354, 120, 66, 56], [362, 370], 'pickup', {
-    look: { all: 'Three lunchboxes. Packed by Dad last night, after the bucket thing.' },
+    look: { all: 'Three lunchboxes. Dad was supposed to pack them last night. After the bucket thing.' },
     pickup: async k => {
       S.lunches = 'taken';
       gain(k, 'lunches');
-      await say(k, 'Lunches: packed. Mom would be so proud. Dad would be so surprised.');
+      await say(k, 'Got the lunchboxes. They feel... light. Very light.|They are EMPTY! Dad forgot to fill them.');
     },
   }, { when: () => S.fridge && S.lunches === 'fridge' }),
   kitchenSpot('kitchenWindow', 'window', [540, 52, 152, 148], [616, 364], 'look', { look: { all: 'Sunny! The bus stop is right outside.' } }),
   kitchenSpot('sink', 'sink', [560, 224, 100, 30], [610, 366], 'look', {
     look: { all: 'Dishes from last night. Nobody saw anything.' },
+    useWith: { bottle: washBottle, milkBottle: { all: 'It is already full. Washing it now would be a very wet mistake.' }, any: { all: 'That does not need washing. Probably.' } },
     use: { alma: 'Hands: washed.', omer: 'I washed one hand. The other one is resting.', yanai: 'I washed my face! ...And the floor.' },
   }),
-  kitchenSpot('kettle', 'kettle', [700, 186, 52, 52], [722, 366], 'look', { look: { all: "Dad's coffee kettle. Without it, he is just a man in pyjamas." } }),
+  kitchenSpot('kettle', 'kettle', [700, 186, 52, 52], [722, 366], 'look', {
+    look: { all: "Dad's coffee kettle. Still hot. Without it, he is just a man in pyjamas." },
+    use: { all: 'Hot water. Good for coffee. And for warming a bottle of milk.' },
+    useWith: { milkBottle: warmBottle, milk: { all: 'Warm it in the bottle, not in the carton.' }, bottle: { all: 'Milk first. Then warm.' }, any: { all: 'That does not need warming.' } },
+  }),
   kitchenSpot('negev', 'Negev', [812, 108, 136, 240], [790, 378, 1], 'talk', {
     look: k => say(k, S.holder && actors[S.holder].spinning ? 'He is hypnotised. It is the quietest he has ever been.' : S.negevShoes && S.negevFed && S.negevBottle ? 'Fed, watered and shoed. Our work here is done.' : 'Negev, in his high chair. He has the face of someone planning something.'),
     talk: negevTalk,
@@ -1404,7 +1570,12 @@ SPOTS.push(
     },
     useWith: { spinner: hypnotise, negevShoes: putNegevShoes, cheerios: feedCheerios, milkBottle: giveBottle },
   }),
-  kitchenSpot('clock', 'kitchen clock', [974, 64, 72, 72], [1010, 364], 'look', { look: { all: 'Ten past seven. The bus comes at seven thirty. Dad says it every morning like it is news.' } }),
+  kitchenSpot('clock', 'kitchen clock', [974, 64, 72, 72], [1010, 364], 'look', {
+    look: k => say(k, S.batteries === 'clock' ? 'Ten past seven. The bus comes at seven thirty. The clock runs on batteries. Like Negev.' : 'Stopped at ten past seven. Technically, we are not late.'),
+    pickup: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'No more batteries in there.')),
+    open: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'Empty. Like time itself.')),
+    useWith: { stool: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'No more batteries in there.')) },
+  }),
   kitchenSpot('bags', 'school bags', [1056, 110, 132, 126], [1122, 366], 'look', {
     look: { all: 'Our school bags. Packed since yesterday. By Alma. Because Alma.' },
     pickup: { all: 'We grab them on the way out.' },
@@ -1459,6 +1630,13 @@ function hintText2() {
     if (food) return ['The cat only moves for breakfast.', `${NAMES[food]} should USE the cat food with the cat's bowl in the hall.`];
     if (S.pantryLit) return ['The cat food is in the pantry.', 'PICK UP the cat food in the kitchen pantry.'];
     const light = someone('flashlight');
+    if (light && !S.flashlightOn) {
+      const batteries = someone('batteries');
+      if (batteries && batteries === light) return ['Batteries and a flashlight. Hmm.', `${NAMES[light]} should USE the batteries with the flashlight.`];
+      if (batteries) return ['The batteries and the flashlight need to be together.', `GIVE the batteries to ${NAMES[light]}, then USE them with the flashlight.`];
+      if (S.stool === 'basket' || (someone('stool') && actors[someone('stool')].room !== 'kitchen')) return ['The kitchen clock runs on batteries. It is up high.', 'Get the stool to the kitchen first.'];
+      return ['The flashlight needs batteries. What else in this house runs on batteries? Tick tock.', 'Take the batteries from the kitchen clock. You need the stool to reach it.'];
+    }
     if (light) return ['The pantry bulb is dead. Bring a light.', `${NAMES[light]} should USE the flashlight with the pantry in the kitchen.`];
     if (S.toybox) return ['Negev keeps a flashlight in the toy box.', "PICK UP Negev's flashlight from the toy box."];
     return ['The fridge has a baby lock. The key is on my keyring. The cat had it. The cat sleeps on bags. The cat wakes for food. The food is in the dark pantry.', 'Start by OPENING the toy box in your room. There is a flashlight in it.'];
@@ -1468,9 +1646,11 @@ function hintText2() {
   }
   if (!S.negevBottle) {
     const full = someone('milkBottle');
+    if (full && !S.milkWarm) return ['Negev only drinks it warm.', `${NAMES[full]} should USE the bottle of milk with the kettle.`];
     if (full) return ['Negev needs his bottle!', `${NAMES[full]} should GIVE the bottle of milk to Negev.`];
     const bottle = someone('bottle');
     const milk = someone('milk');
+    if (bottle && !S.bottleClean) return ['That bottle spent the night in the socks.', `${NAMES[bottle]} should USE the bottle with the kitchen sink.`];
     if (bottle && bottle === milk) return ['A bottle and some milk. Hmm.', `${NAMES[bottle]} should USE the milk with the bottle.`];
     if (bottle && milk) return ['The milk and the bottle need to be together.', `GIVE the milk to ${NAMES[bottle]}, then USE it with the bottle.`];
     if (S.bottle === 'basket') return ['Negev throws things down the laundry chute. Where does it come out?', 'PICK UP the bottle from the laundry basket in the kitchen.'];
@@ -1516,9 +1696,24 @@ function hintText2() {
       if (S.slip === 'counter') return ["Alma's zoo trip slip needs my signature. It is in the kitchen.", 'PICK UP the slip on the kitchen counter.'];
     }
   }
-  if (!someone('lunches')) {
-    if (S.fridge) return ['Your lunchboxes are in the fridge!', 'PICK UP the lunchboxes.'];
-    return ['Make sure you do not forget anything! Lunch!', 'OPEN the fridge in the kitchen.'];
+  if (!someone('packedLunches')) {
+    const boxes = someone('lunches');
+    const sandwiches = someone('sandwiches');
+    if (boxes && sandwiches && boxes === sandwiches) return ['Sandwiches, meet lunchboxes.', `${NAMES[boxes]} should USE the sandwiches with the lunchboxes.`];
+    if (boxes && sandwiches) return ['The sandwiches and the lunchboxes need to be together.', `GIVE the sandwiches to ${NAMES[boxes]}, then USE them with the lunchboxes.`];
+    if (!boxes && S.lunches === 'fridge') return ['Your lunchboxes are in the fridge!', S.fridge ? 'PICK UP the lunchboxes.' : 'OPEN the fridge in the kitchen.'];
+    if (!sandwiches) {
+      const bread = someone('bread');
+      const jam = someone('jam');
+      if (bread && bread === jam) return ['Bread. Jam. You know what to do.', `${NAMES[bread]} should USE the bread with the jam.`];
+      if (bread && jam) return ['The bread and the jam need to be together.', `GIVE the jam to ${NAMES[bread]}, then USE it with the bread.`];
+      if (!jam && S.jam === 'fridge') return ['I ran out of time to fill the lunchboxes. Jam sandwiches?', S.fridge ? 'PICK UP the jam from the fridge.' : 'OPEN the fridge in the kitchen. The jam is in there.'];
+      if (!bread && S.bread === 'pantry') return ['The bread is in the pantry.', 'PICK UP the bread in the pantry.'];
+    }
+  }
+  if (!S.doorUnlocked) {
+    const keys = someone('keys');
+    if (keys) return ['Everything is done! The door is locked, though.', `${NAMES[keys]} should USE the keys with the front door in the hall.`];
   }
   return ['Everything is done! The bus!', 'OPEN the front door in the hall.'];
 }
@@ -1675,6 +1870,7 @@ Object.assign(ROOMS, {
             for (const y of [118, 182, 254]) line(c, [298, y, 426, y - 1], '#9fbcd6', 4);
             if (S.lunches === 'fridge') at(c, 386, 154, () => drawItem(c, 'lunches'), 1.05);
             if (S.milk === 'fridge') at(c, 324, 228, () => drawItem(c, 'milk'), 0.95);
+            if (S.jam === 'fridge') at(c, 330, 298, () => drawItem(c, 'jam'), 0.95);
             at(c, 398, 232, () => oval(c, 0, 0, 14, 10, '#9fd06a', INK, 2));
             poly(c, [432, 40, 474, 56, 474, 320, 434, 330], lin(c, 432, 0, 474, 0, '#f6faff', '#cfdcea'), INK, 3);
           } else {
@@ -2038,8 +2234,9 @@ Object.assign(ITEM_INFO, {
   flashlight: {
     name: "Negev's flashlight",
     on: {
-      look: { all: "Negev's flashlight. For finding monsters. And chocolate." },
-      use: { all: 'Click. Click. Very bright. I need somewhere dark.' },
+      look: k => say(k, S.flashlightOn ? "Negev's flashlight. Batteries in. For finding monsters. And chocolate." : "Negev's flashlight. No batteries. Negev took them out to see what they taste like."),
+      use: k => say(k, S.flashlightOn ? 'Click. Very bright. I need somewhere dark.' : 'Click. Click. Nothing. It needs batteries.'),
+      useWith: { batteries: k => loadFlashlight(k) },
     },
   },
   keys: {
@@ -2191,10 +2388,14 @@ async function giveGlasses(k) {
 
 async function lightPantry(k) {
   if (S.pantryLit) return say(k, 'It is already lit. The chocolate is glowing.');
+  if (!S.flashlightOn) {
+    Sound.play('click');
+    return say(k, 'Click. Click. Nothing. The flashlight has no batteries. Negev took them out to see what they taste like.');
+  }
   S.pantry = true;
   S.pantryLit = true;
   Sound.play('click');
-  return say(k, S.catFood === 'pantry' ? 'Light! Rice, pasta, a secret chocolate stash... and the cat food!' : 'Light! Rice, pasta, and chocolate.');
+  return say(k, 'Light! Rice, pasta, bread, a secret chocolate stash... and the cat food!');
 }
 
 async function unlockFridge(k) {
@@ -2332,6 +2533,7 @@ SPOTS.push(
   hallSpot('frontDoor', 'front door', [1076, 52, 156, 274], [1140, 368, 1], 'open', {
     look: { all: 'The front door. On the other side: the bus, school, and freedom.' },
     open: tryLeave, use: tryLeave, walk: tryLeave, push: tryLeave,
+    useWith: { keys: unlockFrontDoor },
   }),
 );
 
@@ -2376,6 +2578,7 @@ ROOMS.kitchen.props.push(
         for (const y of [140, 200, 262]) poly(c, [32, y, 122, y - 1, 122, y + 6, 32, y + 7], '#c98a52', INK, 1.6);
         for (const [x, y, col] of [[46, 138, '#fff6dc'], [70, 138, '#e2503f'], [100, 138, '#ffd23e'], [52, 260, '#7fcf6a'], [102, 260, '#b48cff']]) poly(c, [x - 9, y, x + 9, y, x + 8, y - 26, x - 8, y - 26], col, INK, 1.4);
         if (S.catFood === 'pantry') at(c, 74, 226, () => drawItem(c, 'catFood'), 1.1);
+        if (S.bread === 'pantry') at(c, 80, 186, () => drawItem(c, 'bread'), 0.9);
         poly(c, [125, 324, 119, 81, 156, 92, 160, 316], lin(c, 119, 0, 160, 0, '#c98a52', '#7a4a2a'), INK, 3);
       }
       if (S.slip === 'counter') at(c, 500, 226, () => drawItem(c, 'slip'), 0.85, 0.85, -0.12);
