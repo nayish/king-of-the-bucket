@@ -118,7 +118,7 @@ function drawActor(c, a) {
   }
   if (a.id === 'mom') {
     const k = depth(a.y);
-    oval(c, a.x, a.y + 2, 34, 7, 'rgba(30,5,30,.4)', null);
+    oval(c, a.x, a.y + 2, 26, 6, 'rgba(30,5,30,.4)', null);
     at(c, a.x, a.y, () => drawMom(c, stateOf(a, G.t)), k * a.face, k);
     return;
   }

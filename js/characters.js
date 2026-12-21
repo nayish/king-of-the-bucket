@@ -574,29 +574,28 @@ function drawMomHead(c, s) {
 
 function drawMom(c, s) {
   const bob = s.walk == null ? Math.sin(s.t * 2) * 0.8 : -Math.abs(Math.cos(s.walk)) * 3.5;
-  const foot = feet(s, 22);
-  for (const [key, hx] of [['b', 9], ['a', -9]]) {
+  const foot = feet(s, 20);
+  for (const [key, hx] of [['b', 6], ['a', -6]]) {
     const [fx, fy, rot] = foot[key];
-    limb(c, [hx, -92 + bob, (hx + fx) / 2 + 3, -48, fx, fy - 9], 19, SCRUBS);
-    drawShoe(c, fx, fy, '#1f2536', rot);
+    limb(c, [hx, -92 + bob, (hx + fx) / 2 + 2, -48, fx * 0.8, fy - 9], 11, SCRUBS);
+    drawShoe(c, fx * 0.8, fy, '#1f2536', rot);
   }
   c.save();
   c.translate(0, bob);
   const wave = s.talk ? Math.sin(s.t * 6) * 6 : 0;
-  drawArm(c, 22, -152, s.talk ? 50 : 40, s.talk ? -176 + wave : -100, 7, SCRUBS);
-  limb(c, [2, -162, 2, -176], 12, SKIN_DARK);
-  path(c, 'M-17,-166 C-29,-164 -31,-152 -31,-142 L-30,-80 C-10,-74 12,-74 31,-80 L30,-142 C30,-154 27,-164 17,-166 L2,-146Z', lin(c, -30, 0, 30, 0, SCRUBS_DARK, SCRUBS, '#b4d4d8'));
-  path(c, 'M-9,-166 L2,-146 L11,-166Z', SKIN, INK, 2);
-  line(c, [-24, -104, -10, -104, -10, -92], SCRUBS_DARK, 2);
-  line(c, [12, -104, 26, -104, 26, -92], SCRUBS_DARK, 2);
-  line(c, [12, -142, 24, -142], SCRUBS_DARK, 2);
-  oval(c, 14, -146, 4, 4, '#2f5fd0', INK, 1.6);
-  line(c, [14, -142, 14, -136], '#9aa', 1.4);
-  path(c, 'M8,-136 L22,-136 L22,-118 L8,-118Z', '#fffdf6', INK, 1.6);
-  path(c, 'M8,-136 L22,-136 L22,-131 L8,-131Z', '#ff9b3d', null);
-  oval(c, 12, -124, 2.6, 3, '#c9a07c', null);
+  drawArm(c, 15, -154, s.talk ? 42 : 30, s.talk ? -178 + wave : -102, 6, SCRUBS);
+  limb(c, [2, -162, 2, -176], 8, SKIN_DARK);
+  path(c, 'M-12,-166 C-20,-164 -22,-154 -22,-146 C-21,-128 -17,-116 -18,-102 L-20,-80 C-8,-75 10,-75 22,-80 L20,-102 C19,-116 23,-128 23,-146 C23,-155 21,-164 14,-166 L2,-148Z', lin(c, -22, 0, 22, 0, SCRUBS_DARK, SCRUBS, '#b4d4d8'));
+  path(c, 'M-7,-166 L2,-148 L10,-166Z', SKIN, INK, 2);
+  line(c, [-16, -100, -6, -100, -6, -90], SCRUBS_DARK, 2);
+  line(c, [8, -100, 18, -100, 18, -90], SCRUBS_DARK, 2);
+  oval(c, 11, -146, 3.4, 3.4, '#2f5fd0', INK, 1.6);
+  line(c, [11, -142, 11, -137], '#9aa', 1.4);
+  path(c, 'M5,-137 L17,-137 L17,-121 L5,-121Z', '#fffdf6', INK, 1.6);
+  path(c, 'M5,-137 L17,-137 L17,-133 L5,-133Z', '#ff9b3d', null);
+  oval(c, 9, -127, 2.2, 2.6, '#c9a07c', null);
   at(c, 2, -200, () => drawMomHead(c, s), 1.06);
-  drawArm(c, -22, -150, -36, -98, -8, SCRUBS);
+  drawArm(c, -15, -152, -27, -100, -6, SCRUBS);
   c.restore();
 }
 
