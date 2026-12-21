@@ -92,7 +92,7 @@ const DEFAULTS = {
     yanai: ['I never close anything. Ask the fridge.'],
   },
   pickup: {
-    alma: ['My skirt has no pockets. This is a crime.', 'No. I would have to carry it.'],
+    alma: ['That will never fit in my bag. I checked.', 'I can not take that with me. It belongs here.'],
     omer: ['Too heavy. And I had a big lunch.', 'If I touch it, it becomes my job to tidy it.'],
     yanai: ['I am small but I am not a truck.', 'Hnnnngh! ...It lives here now.'],
   },
