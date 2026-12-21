@@ -132,6 +132,8 @@ function drawDadBack(c, t) {
   line(c, [0, -160, 2, -128, 0, -96], 'rgba(40,20,60,.25)', 3);
   if (S.wings) at(c, 0, -142, () => drawFairyWings(c, Math.sin(t * 3) * 0.06));
   limb(c, [2, -166, 2, -180], 16, DAD_SKIN);
+  at(c, 26, -200 + stroke * 4, () => drawShaver(c, t), 0.9, 0.9, 0.15);
+  drawArm(c, 26, -158, 22, -194 + stroke * 4, 34, DAD_TEE);
   at(c, 2, -204, () => {
     for (const f of [-1, 1]) oval(c, f * 30, 4, 6, 9, '#dda074', INK, 2.4);
     path(c, 'M-14,22 C-8,34 12,34 18,22 L16,40 L-12,40Z', DAD_SKIN, null);
@@ -139,8 +141,6 @@ function drawDadBack(c, t) {
     line(c, [-20, -30, -14, -10, -16, 10], '#8d8790', 2);
     line(c, [18, -30, 14, -6, 18, 12], '#8d8790', 1.8);
   }, 1.08);
-  drawArm(c, 26, -158, 30, -200 + stroke * 5, 30, DAD_TEE);
-  at(c, 36, -214 + stroke * 5, () => drawShaver(c, t), 0.9, 0.9, -0.5);
   for (let i = 0; i < 18; i++) {
     const q = (t * 0.75 + i / 18) % 1;
     const side = i % 2 ? 1 : -1;
@@ -1381,7 +1381,7 @@ Object.assign(ROOMS, {
           at(c, 458, 168, () => {
             drawDadHead(c, { t, mouth: mouthOf('dad'), talk: isTalking('dad'), alarm: false, awake: true });
             drawHalfBeard(c);
-            at(c, -30, 16 + Math.sin(t * 7) * 4, () => drawShaver(c, t), 1, 1, 0.3);
+            at(c, -14, 20 + Math.sin(t * 7) * 4, () => drawShaver(c, t), 1, 1, 0.15);
           }, -1, 1);
           line(c, [430, 120, 480, 60], 'rgba(255,255,255,.6)', 10);
           line(c, [580, 190, 626, 120], 'rgba(255,255,255,.5)', 6);
