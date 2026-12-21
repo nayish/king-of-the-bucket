@@ -44,6 +44,9 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 #settingsMenu button:disabled { opacity: .4; cursor: default; }
 #settingsMenu .menu-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
 #settingsMenu .menu-buttons button { padding: 12px 10px; font-size: 18px; }
+#settingsMenu .menu-buttons.two { grid-template-columns: 1fr 1fr; }
+#settingsMenu #resumeGo { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
+#settingsMenu #resumeInfo { color: #ffeec2; font-weight: 700; }
 #settingsMenu .note { text-align: center; color: #c9b3e8; margin: -4px 0 10px; }
 #settingsMenu .save-slot-list { display: flex; flex-direction: column; gap: 6px; }
 #settingsMenu .save-slot { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 7px 14px 8px; }

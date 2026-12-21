@@ -822,7 +822,14 @@ const SAVE_SLOTS = [1, 2, 3, 4, 5];
 const ROOM_LABELS = { living: 'living room', bath: 'bathroom', kids: "kids' room", dadbath: "Dad's bathroom", kitchen: 'kitchen', landing: 'landing', hall: 'hall' };
 const slotKey = n => `king-of-the-bucket-slot-${n}`;
 const readSlot = n => JSON.parse(localStorage.getItem(slotKey(n)) || 'null');
+const AUTOSAVE_KEY = 'king-of-the-bucket-autosave';
 const menu = { page: 'settings', fromTitle: false, slot: null };
+const readAutosave = () => JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
+
+function autosave() {
+  if (G.mode !== 'play' || G.busy) return;
+  localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ name: 'Autosave', S, actors, time: Date.now() }));
+}
 
 function describeSlot(saved) {
   const kid = saved.actors[saved.S.active];
@@ -867,6 +874,8 @@ function renderMenu() {
   $('settingsPage').hidden = menu.page !== 'settings';
   $('savePage').hidden = menu.page !== 'save';
   $('loadPage').hidden = menu.page !== 'load';
+  $('resumePage').hidden = menu.page !== 'resume';
+  if (menu.page === 'resume') $('resumeInfo').textContent = describeSlot(readAutosave());
   if (menu.page === 'settings') {
     $('openSave').disabled = G.mode !== 'play' || G.busy;
     $('openLoad').disabled = !SAVE_SLOTS.some(readSlot) || (G.busy && G.mode !== 'title');
@@ -917,7 +926,10 @@ function saveGame(n, name) {
 }
 
 function loadGame(n) {
-  const saved = readSlot(n);
+  restoreGame(readSlot(n));
+}
+
+function restoreGame(saved) {
   if (!saved) return;
   closeSettings();
   startGame(false, saved.S.chapter);
@@ -938,6 +950,7 @@ function newGame() {
   }
   closeSettings();
   Voice.stop();
+  localStorage.removeItem(AUTOSAVE_KEY);
   Object.assign(G, { mode: 'title', busy: false, cutscene: false, outro: null, zoom: null, flying: null, viewRoom: null, speech: null, fade: 0, verb: null, item: null, camTarget: null });
   $('panel').hidden = true;
   $('tools').hidden = true;
@@ -955,6 +968,14 @@ function boot() {
   $('newGame').onclick = newGame;
   $('continue').onclick = () => showMenu('load', true);
   $('openSave').onclick = () => showMenu('save');
+  $('resumeGo').onclick = () => restoreGame(readAutosave());
+  $('resumeNew').onclick = () => {
+    localStorage.removeItem(AUTOSAVE_KEY);
+    closeSettings();
+  };
+  setInterval(autosave, 2000);
+  addEventListener('pagehide', autosave);
+  if (readAutosave()) showMenu('resume', true);
   $('openLoad').onclick = () => showMenu('load');
   for (const b of document.querySelectorAll('#settingsMenu .back')) b.onclick = menuBack;
   const submitSave = () => {
