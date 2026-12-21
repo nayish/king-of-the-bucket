@@ -2927,19 +2927,332 @@ function reachableRooms(k) {
   return seen;
 }
 
+const MAP_W = 672;
+const MAP_H = 400;
+const MAP_ROOMS_DRAWN = {
+  kids: { rect: [86, 128, 170, 112], label: "Kids' room", wall: '#c4e4ff' },
+  dadbath: { rect: [256, 128, 140, 112], label: "Dad's bathroom", wall: '#c6f0e2' },
+  landing: { rect: [396, 128, 190, 112], label: 'Landing', wall: '#d9efd2' },
+  kitchen: { rect: [86, 248, 250, 114], label: 'Kitchen', wall: '#fff0c4' },
+  hall: { rect: [336, 248, 250, 114], label: 'Hall', wall: '#ffd8cf' },
+};
+const map = { hover: null, running: false };
+
+function mapRoomAt(x, y) {
+  return Object.keys(MAP_ROOMS_DRAWN).find(room => {
+    const [rx, ry, w, h] = MAP_ROOMS_DRAWN[room].rect;
+    return x >= rx && x <= rx + w && y >= ry && y <= ry + h;
+  }) || null;
+}
+
+function mapCloud(c, x, y, s) {
+  const puffs = [[0, 0, 22, 14], [20, -8, 18, 14], [38, 2, 18, 12], [-18, 4, 14, 10]];
+  at(c, x, y, () => {
+    for (const [px, py, rx, ry] of puffs) oval(c, px, py, rx, ry, INK, INK, 5);
+    for (const [px, py, rx, ry] of puffs) oval(c, px, py, rx, ry, '#fff', null);
+  }, s);
+}
+
+function drawMapScenery(c, t) {
+  c.fillStyle = lin(c, 0, 0, 0, MAP_H, '#6fc0ff', '#bfe6ff', '#ffe3b8');
+  c.fillRect(0, 0, MAP_W, MAP_H);
+  glow(c, 606, 58, 80, '#fff2a8', 0.9);
+  at(c, 606, 58, () => {
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12 + t * 0.25;
+      line(c, [Math.cos(a) * 32, Math.sin(a) * 32, Math.cos(a) * 42, Math.sin(a) * 42], '#ffb13d', 3);
+    }
+    oval(c, 0, 0, 25, 25, '#ffd23e', INK, 2.5);
+    oval(c, -8, -4, 2.4, 3, INK, null);
+    oval(c, 8, -4, 2.4, 3, INK, null);
+    path(c, 'M-8,6 Q0,13 8,6', null, INK, 2.2);
+  });
+  mapCloud(c, ((70 + t * 7) % (MAP_W + 160)) - 80, 54, 0.9);
+  mapCloud(c, ((380 + t * 4) % (MAP_W + 160)) - 80, 30, 0.7);
+  path(c, `M0,330 C120,300 220,318 330,330 C450,300 560,310 ${MAP_W},322 L${MAP_W},${MAP_H} L0,${MAP_H}Z`, '#a5df86', null);
+  poly(c, [0, 362, MAP_W, 362, MAP_W, MAP_H, 0, MAP_H], lin(c, 0, 362, 0, MAP_H, '#7fcf6a', '#5aa94c'), INK, 2.5);
+  path(c, 'M572,362 C590,374 600,382 640,390', null, '#e9d3a3', 9);
+  line(c, [40, 364, 40, 300], '#8a5a3a', 8);
+  for (const [x, y, r] of [[40, 286, 26], [22, 300, 18], [58, 300, 18]]) oval(c, x, y, r, r, INK, INK, 5);
+  for (const [x, y, r] of [[40, 286, 26], [22, 300, 18], [58, 300, 18]]) oval(c, x, y, r, r, '#5fbf5a', null);
+  oval(c, 32, 278, 8, 6, 'rgba(255,255,255,.35)', null);
+  line(c, [636, 388, 636, 312], INK, 5);
+  line(c, [636, 388, 636, 312], '#c9ccd6', 2.5);
+  oval(c, 636, 302, 17, 17, '#ffd23e', INK, 2.5);
+  c.font = `bold 11px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = INK;
+  c.fillText('BUS', 636, 306);
+  poly(c, [614, 328, 658, 328, 658, 350, 614, 350], '#2a1440', INK, 2);
+  c.font = `bold 14px ${FONT}`;
+  c.fillStyle = S.minute >= 26 ? '#ff8a8a' : '#9df0dc';
+  c.fillText(clockTime(S.minute), 636, 344);
+}
+
+function drawMapRoof(c, t) {
+  poly(c, [470, 52, 502, 52, 502, 102, 470, 102], lin(c, 470, 0, 502, 0, '#c9564a', '#9c3a30'), INK, 2.5);
+  poly(c, [466, 46, 506, 46, 506, 54, 466, 54], '#8a2f28', INK, 2.5);
+  for (let i = 0; i < 3; i++) {
+    const p = (t * 0.35 + i / 3) % 1;
+    oval(c, 486 + Math.sin(p * 6 + i) * 6 + p * 18, 38 - p * 40, 6 + p * 9, 5 + p * 7, `rgba(255,255,255,${0.85 * (1 - p)})`, null);
+  }
+  poly(c, [62, 132, 336, 22, 610, 132], lin(c, 0, 22, 0, 132, '#ff7a62', '#c43a2e'), INK, 3);
+  const slope = 274 / 110;
+  for (const y of [56, 82, 108]) line(c, [62 + (132 - y) * slope + 6, y, 610 - (132 - y) * slope - 6, y], 'rgba(42,20,48,.3)', 2);
+  oval(c, 336, 84, 16, 16, '#fff3c4', INK, 3);
+  line(c, [336, 68, 336, 100], INK, 2);
+  line(c, [320, 84, 352, 84], INK, 2);
+}
+
+function drawMapKids(c, x, y, w, h) {
+  for (const [sx, sy] of [[30, 16], [96, 30], [150, 18], [124, 60]]) oval(c, x + sx, y + sy, 1.6, 1.6, '#fff', null);
+  line(c, [x + 14, y + 24, x + 14, y + h - 12], '#8a5a3a', 4);
+  line(c, [x + 70, y + 24, x + 70, y + h - 12], '#8a5a3a', 4);
+  poly(c, [x + 14, y + 40, x + 70, y + 40, x + 70, y + 50, x + 14, y + 50], '#ff8fc4', INK, 2);
+  poly(c, [x + 14, y + 78, x + 70, y + 78, x + 70, y + 88, x + 14, y + 88], '#5b8cff', INK, 2);
+  oval(c, x + 22, y + 37, 6, 4, '#fff', INK, 1.5);
+  oval(c, x + 22, y + 75, 6, 4, '#fff', INK, 1.5);
+  poly(c, [x + 96, y + 20, x + 132, y + 20, x + 132, y + 50, x + 96, y + 50], '#fff', INK, 2);
+  path(c, `M${x + 102},${y + 44} C${x + 104},${y + 30} ${x + 118},${y + 26} ${x + 124},${y + 34} L${x + 126},${y + 44}Z`, '#5fbf5a', INK, 1.5);
+  poly(c, [x + 140, y + 70, x + 162, y + 70, x + 162, y + h - 12, x + 140, y + h - 12], '#e2503f', INK, 2);
+  oval(c, x + 112, y + h - 10, 30, 5, '#ffd23e', INK, 1.5);
+}
+
+function drawMapDadBath(c, x, y, w, h) {
+  for (let gx = x + 14; gx < x + w; gx += 14) line(c, [gx, y, gx, y + h - 12], 'rgba(42,20,48,.08)', 1);
+  for (let gy = y + 14; gy < y + h - 12; gy += 14) line(c, [x, gy, x + w, gy], 'rgba(42,20,48,.08)', 1);
+  poly(c, [x + 30, y + 22, x + 84, y + 22, x + 84, y + 62, x + 30, y + 62], '#eef6f8', INK, 2.5);
+  for (let i = 0; i < 5; i++) oval(c, x + 34 + i * 11, y + 18, 3, 3, '#fff6b0', INK, 1.2);
+  oval(c, x + 57, y + 42, 14, 9, 'rgba(255,255,255,.8)', null);
+  for (let i = 0; i < 4; i++) poly(c, [x + 98 + i * 9, y + 18, x + 107 + i * 9, y + 18, x + 107 + i * 9, y + h - 12, x + 98 + i * 9, y + h - 12], i % 2 ? '#fff' : '#ffd23e', INK, 1.2);
+  path(c, `M${x + 42},${y + h - 12} C${x + 42},${y + 78} ${x + 72},${y + 78} ${x + 72},${y + h - 12}Z`, '#8d97a8', INK, 2);
+  oval(c, x + 57, y + 72, 12, 13, '#3a2418', INK, 2);
+  c.font = `bold 11px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = '#5c2f86';
+  c.fillText('bzzz', x + 82 + Math.sin(G.t * 9) * 2, y + 74);
+}
+
+function drawMapLanding(c, x, y, w, h) {
+  poly(c, [x + 14, y + 24, x + 60, y + 24, x + 60, y + h - 12, x + 14, y + h - 12], S.bookcase ? '#2a1440' : '#8a5a3a', INK, 2.5);
+  if (S.bookcase) {
+    for (let ry = y + 34; ry < y + h - 14; ry += 10) line(c, [x + 26, ry, x + 48, ry], '#c98a52', 2.5);
+    line(c, [x + 26, y + 28, x + 26, y + h - 12], '#c98a52', 2.5);
+    line(c, [x + 48, y + 28, x + 48, y + h - 12], '#c98a52', 2.5);
+  } else {
+    const books = ['#e2503f', '#49b4e8', '#ffd23e', '#7fcf6a', '#ff8fc4', '#b48cff'];
+    for (const sy of [30, 52, 74]) {
+      line(c, [x + 14, y + sy + 18, x + 60, y + sy + 18], INK, 2);
+      for (let i = 0; i < 6; i++) poly(c, [x + 18 + i * 7, y + sy, x + 23 + i * 7, y + sy, x + 23 + i * 7, y + sy + 17, x + 18 + i * 7, y + sy + 17], books[(i + sy) % 6], null);
+    }
+  }
+  poly(c, [x + 76, y + 22, x + 118, y + 22, x + 118, y + 56, x + 76, y + 56], lin(c, 0, y + 22, 0, y + 56, '#9fe0ff', '#d9f6ff'), INK, 2.5);
+  line(c, [x + 97, y + 22, x + 97, y + 56], INK, 2);
+  poly(c, [x + 120, y + h - 12, x + w, y + h - 12, x + w, y + 14, x + 130, y + 14], '#3a2350', INK, 2);
+  for (let i = 0; i < 6; i++) line(c, [x + 128 + i * 10, y + 26 + i * 14, x + 140 + i * 10, y + 26 + i * 14], '#7a5aa0', 2.5);
+  for (let i = 0; i < 4; i++) {
+    const sx = x + 134 + i * 10;
+    const sy = y + 26 + i * 14 + 14;
+    poly(c, [sx, sy - 8, sx + 10, sy - 8, sx + 10, sy, sx, sy], ['#ff8fc4', '#49b4e8', '#ffd23e', '#7fcf6a'][i], INK, 1.2);
+  }
+  c.font = `bold 10px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = '#ffd8f0';
+  c.fillText('LAUNDRY!', x + 160, y + 92);
+}
+
+function drawMapKitchen(c, x, y, w, h) {
+  for (let i = 0; i * 12 < w; i++) poly(c, [x + i * 12, y + h - 12, x + i * 12 + 12, y + h - 12, x + i * 12 + 12, y + h, x + i * 12, y + h], i % 2 ? '#f3f0e6' : '#2f8f8a', null);
+  poly(c, [x + 16, y + 20, x + 54, y + 20, x + 54, y + h - 12, x + 16, y + h - 12], '#f6f8fb', INK, 2.5);
+  line(c, [x + 16, y + 52, x + 54, y + 52], INK, 2);
+  line(c, [x + 48, y + 30, x + 48, y + 44], INK, 3);
+  poly(c, [x + 86, y + 18, x + 130, y + 18, x + 130, y + 48, x + 86, y + 48], lin(c, 0, y + 18, 0, y + 48, '#9fe0ff', '#d9f6ff'), INK, 2.5);
+  poly(c, [x + 70, y + 64, x + 168, y + 64, x + 168, y + h - 12, x + 70, y + h - 12], '#3fa59e', INK, 2.5);
+  poly(c, [x + 66, y + 60, x + 172, y + 60, x + 172, y + 66, x + 66, y + 66], '#fff6dc', INK, 2);
+  path(c, `M${x + 146},${y + 60} C${x + 144},${y + 46} ${x + 160},${y + 46} ${x + 158},${y + 60}Z`, '#e2503f', INK, 1.8);
+  line(c, [x + 196, y + 64, x + 188, y + h - 12], '#fff', 3);
+  line(c, [x + 220, y + 64, x + 228, y + h - 12], '#fff', 3);
+  poly(c, [x + 186, y + 60, x + 230, y + 60, x + 230, y + 66, x + 186, y + 66], '#fff', INK, 2);
+  if (actors.negev.room === 'kitchen') at(c, x + 208, y + 44, () => HEADS.negev(c, { t: G.t, lookX: 0.2 }), 0.24);
+}
+
+function drawMapHall(c, x, y, w, h) {
+  for (let sx = x + 8; sx < x + w; sx += 16) poly(c, [sx, y, sx + 7, y, sx + 7, y + h - 12, sx, y + h - 12], 'rgba(255,255,255,.35)', null);
+  poly(c, [x, y + h - 12, x + w, y + h - 12, x + w, y + h, x, y + h], '#b8743e', null);
+  line(c, [x + 24, y + 28, x + 84, y + 28], '#8a5a3a', 3);
+  for (const [i, col] of [[0, '#3f5fc0'], [1, '#ff8fc4'], [2, '#ffd23e']]) path(c, `M${x + 32 + i * 18},${y + 30} L${x + 26 + i * 18},${y + 74} L${x + 42 + i * 18},${y + 74}Z`, col, INK, 1.8);
+  path(c, `M${x + 110},${y + h - 12} L${x + 200},${y + 2} L${x + 200},${y + h - 12}Z`, '#a8683a', INK, 2.5);
+  for (let i = 1; i < 8; i++) line(c, [x + 110 + i * 11.25, y + h - 12 - i * 12.5, x + 110 + i * 11.25 + 11, y + h - 12 - i * 12.5], INK, 1.6);
+  path(c, `M${x + 150},${y + h - 12} L${x + 150},${y + 82} Q${x + 164},${y + 70} ${x + 178},${y + 82} L${x + 178},${y + h - 12}Z`, S.bookcase ? '#2a1440' : '#7a4a2a', INK, 2);
+  oval(c, x + 92, y + h - 20, 11, 7, '#ff9f45', INK, 2);
+  oval(c, x + 84, y + h - 26, 6, 5, '#ff9f45', INK, 2);
+  poly(c, [x + 214, y + 24, x + 244, y + 24, x + 244, y + h - 12, x + 214, y + h - 12], '#e2503f', INK, 2.5);
+  poly(c, [x + 220, y + 30, x + 238, y + 30, x + 238, y + 48, x + 220, y + 48], '#bfe6ff', INK, 1.6);
+  oval(c, x + 238, y + 76, 2.5, 2.5, '#ffd23e', INK, 1.2);
+}
+
+const MAP_ROOM_ART = { kids: drawMapKids, dadbath: drawMapDadBath, landing: drawMapLanding, kitchen: drawMapKitchen, hall: drawMapHall };
+
+function drawMapRoutes(c, t) {
+  c.save();
+  c.setLineDash([7, 6]);
+  c.lineDashOffset = -t * 20;
+  if (S.bookcase) {
+    line(c, [433, 222, 433, 250, 500, 330], 'rgba(20,7,31,.6)', 7);
+    line(c, [433, 222, 433, 250, 500, 330], '#ffd23e', 3.5);
+  }
+  if (S.usedChute) {
+    line(c, [240, 168, 300, 240, 128, 336], 'rgba(20,7,31,.6)', 7);
+    line(c, [240, 168, 300, 240, 128, 336], '#9df0dc', 3.5);
+  }
+  c.restore();
+}
+
+function drawMapToken(c, x, y, who, active, t) {
+  if (active) {
+    glow(c, x, y, 34, '#ffd23e', 0.7);
+    const bob = Math.sin(t * 5) * 3;
+    poly(c, [x - 7, y - 36 + bob, x + 7, y - 36 + bob, x, y - 27 + bob], '#ffd23e', INK, 2);
+  }
+  oval(c, x, y, 19, 19, VOICE[who], active ? '#ffd23e' : INK, active ? 4 : 2.5);
+  c.save();
+  c.beginPath();
+  c.ellipse(x, y, 17.5, 17.5, 0, 0, TAU);
+  c.clip();
+  at(c, x, y + 9, () => HEADS[who](c, { t: 1, lookX: 0.2 }), 0.42);
+  c.restore();
+  oval(c, x, y, 19, 19, null, active ? '#ffd23e' : INK, active ? 3 : 2);
+}
+
+function drawMapPlaque(c, x, y, text, dim) {
+  c.font = `bold 13px ${FONT}`;
+  const w = c.measureText(text).width + 16;
+  c.beginPath();
+  c.roundRect(x, y, w, 20, 7);
+  paint(c, dim ? '#cdbfe0' : '#fff6dc', INK, 2);
+  c.fillStyle = INK;
+  c.textAlign = 'left';
+  c.fillText(text, x + 8, y + 15);
+}
+
+function drawPadlock(c, x, y) {
+  path(c, `M${x - 8},${y - 4} L${x - 8},${y - 12} C${x - 8},${y - 24} ${x + 8},${y - 24} ${x + 8},${y - 12} L${x + 8},${y - 4}`, null, '#c9ccd6', 4.5);
+  c.beginPath();
+  c.roundRect(x - 13, y - 5, 26, 20, 5);
+  paint(c, '#ffd23e', INK, 2.5);
+  oval(c, x, y + 4, 3, 3, INK, null);
+}
+
+function drawMap(c, t) {
+  const k = S.active;
+  const here = actors[k].room;
+  const reach = reachableRooms(k);
+  drawMapScenery(c, t);
+  drawMapRoof(c, t);
+  poly(c, [80, 124, 592, 124, 592, 366, 80, 366], '#8a5a3a', INK, 3);
+  for (const [room, { rect, wall }] of Object.entries(MAP_ROOMS_DRAWN)) {
+    const [x, y, w, h] = rect;
+    c.save();
+    c.beginPath();
+    c.rect(x, y, w, h);
+    c.clip();
+    c.fillStyle = lin(c, 0, y, 0, y + h, wall, '#ffffff');
+    c.fillRect(x, y, w, h);
+    poly(c, [x, y + h - 12, x + w, y + h - 12, x + w, y + h, x, y + h], '#c98a52', null);
+    MAP_ROOM_ART[room](c, x, y, w, h);
+    c.restore();
+  }
+  for (const x of [256, 396]) poly(c, [x - 3, 128, x + 3, 128, x + 3, 240, x - 3, 240], '#8a5a3a', INK, 1.5);
+  poly(c, [333, 248, 339, 248, 339, 362, 333, 362], '#8a5a3a', INK, 1.5);
+  poly(c, [80, 240, 592, 240, 592, 248, 80, 248], '#8a5a3a', INK, 1.5);
+  drawMapRoutes(c, t);
+  for (const [room, { rect, label }] of Object.entries(MAP_ROOMS_DRAWN)) {
+    const [x, y, w, h] = rect;
+    const locked = !reach.has(room);
+    const hovered = map.hover === room && !locked && room !== here;
+    if (locked) {
+      c.fillStyle = 'rgba(24,10,40,.7)';
+      c.fillRect(x, y, w, h);
+      drawPadlock(c, x + w / 2, y + h / 2);
+    }
+    if (hovered) {
+      c.fillStyle = 'rgba(255,255,255,.22)';
+      c.fillRect(x, y, w, h);
+    }
+    if (room === here || hovered) {
+      c.save();
+      c.shadowColor = room === here ? '#ffd23e' : '#9df0dc';
+      c.shadowBlur = 14;
+      c.strokeStyle = room === here ? '#ffd23e' : '#9df0dc';
+      c.lineWidth = room === here ? 4 + Math.sin(t * 4) : 4;
+      c.strokeRect(x + 2, y + 2, w - 4, h - 4);
+      c.restore();
+    }
+    drawMapPlaque(c, x + 6, y + 6, label, locked);
+    const people = KIDS.filter(q => actors[q].room === room);
+    people.forEach((q, i) => drawMapToken(c, x + w / 2 + (i - (people.length - 1) / 2) * 44, y + h - 32, q, q === k, t));
+  }
+}
+
+function mapLoop() {
+  if ($('settingsMenu').hidden || $('mapPage').hidden || S.chapter !== 2) {
+    map.running = false;
+    return;
+  }
+  const cv = $('mapCanvas');
+  const c = cv.getContext('2d');
+  c.setTransform(cv.width / MAP_W, 0, 0, cv.height / MAP_H, 0, 0);
+  drawMap(c, performance.now() / 1000);
+  requestAnimationFrame(mapLoop);
+}
+
+function mapKeyText() {
+  const k = S.active;
+  const room = map.hover;
+  if (!room) return 'Click a room to go there.';
+  const name = MAP_ROOMS_DRAWN[room].label;
+  if (room === actors[k].room) return `${NAMES[k]} is in the ${name.toLowerCase()}.`;
+  if (!reachableRooms(k).has(room)) return `${NAMES[k]} has no way to the ${name.toLowerCase()} yet.`;
+  return `Go to the ${name.toLowerCase()}!`;
+}
+
 function renderMap() {
   const k = S.active;
   const here = actors[k].room;
   const reach = reachableRooms(k);
-  $('mapNote').textContent = `Where should ${NAMES[k]} go?`;
-  for (const b of document.querySelectorAll('#mapPage [data-room]')) {
-    const room = b.dataset.room;
-    const kids = KIDS.filter(q => actors[q].room === room).map(q => NAMES[q]);
-    b.classList.toggle('here', room === here);
-    b.disabled = room === here || !reach.has(room);
-    b.querySelector('small').textContent = room === here ? `${NAMES[k]} is here` : !reach.has(room) ? 'No way there yet' : kids.join(', ');
+  $('mapTitle').textContent = `Where should ${NAMES[k]} go?`;
+  map.hover = null;
+  $('mapKey').textContent = mapKeyText();
+  for (const b of document.querySelectorAll('#mapPage [data-room]')) b.disabled = b.dataset.room === here || !reach.has(b.dataset.room);
+  const cv = $('mapCanvas');
+  cv.width = MAP_W * 2;
+  cv.height = MAP_H * 2;
+  if (!map.running) {
+    map.running = true;
+    requestAnimationFrame(mapLoop);
   }
 }
+
+function mapPoint(e) {
+  const r = $('mapCanvas').getBoundingClientRect();
+  return [((e.clientX - r.left) * MAP_W) / r.width, ((e.clientY - r.top) * MAP_H) / r.height];
+}
+
+$('mapCanvas').onmousemove = e => {
+  map.hover = mapRoomAt(...mapPoint(e));
+  const k = S.active;
+  const canGo = map.hover && map.hover !== actors[k].room && reachableRooms(k).has(map.hover);
+  $('mapCanvas').style.cursor = canGo ? 'pointer' : 'default';
+  $('mapKey').textContent = mapKeyText();
+};
+$('mapCanvas').onmouseleave = () => {
+  map.hover = null;
+  $('mapKey').textContent = mapKeyText();
+};
+$('mapCanvas').onclick = e => {
+  const room = mapRoomAt(...mapPoint(e));
+  if (room) mapTravel(room);
+};
 
 function openMap() {
   if (G.mode !== 'play' || G.busy || S.chapter !== 2) return;

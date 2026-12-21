@@ -53,22 +53,17 @@
       </div>
     </div>
     <div class="sheet" id="mapPage" role="dialog" aria-label="House map" hidden>
-      <h2>The house</h2>
-      <p class="note" id="mapNote"></p>
-      <div class="house">
-        <div class="roof"></div>
-        <div class="storey">
-          <button type="button" data-room="kids">Kids' room<small></small></button>
-          <button type="button" data-room="dadbath">Dad's bathroom<small></small></button>
-          <button type="button" data-room="landing">Landing<small></small></button>
-        </div>
-        <div class="storey two">
-          <button type="button" data-room="kitchen">Kitchen<small></small></button>
-          <button type="button" data-room="hall">Hall<small></small></button>
-        </div>
+      <h2 id="mapTitle"></h2>
+      <canvas id="mapCanvas" aria-label="Map of the house"></canvas>
+      <div id="mapRooms" class="visually-hidden">
+        <button type="button" data-room="kids">Kids' room</button>
+        <button type="button" data-room="dadbath">Dad's bathroom</button>
+        <button type="button" data-room="landing">Landing</button>
+        <button type="button" data-room="kitchen">Kitchen</button>
+        <button type="button" data-room="hall">Hall</button>
       </div>
       <div class="actions">
-        <span></span>
+        <p id="mapKey"></p>
         <button class="back" type="button">Close</button>
       </div>
     </div>
