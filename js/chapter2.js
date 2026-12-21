@@ -394,7 +394,7 @@ function kidsBack(c) {
   oval(c, 700, 387, 190, 16, '#ff7a9c', null);
   oval(c, 700, 387, 120, 10, '#fff3c4', null);
 
-  sideDoor(c, "DAD", '#b5733f');
+  sideDoor(c, 'LANDING', '#b5733f');
   poly(c, [152, 140, 184, 139, 185, 194, 153, 195], '#fffdf6', INK, 2.2);
   poly(c, [162, 152, 175, 152, 175, 182, 162, 182], '#e8e2f2', INK, 1.6);
   poly(c, [164, 154, 173, 154, 173, 166, 164, 166], '#fff', INK, 1.4);
@@ -471,7 +471,12 @@ function kidsBack(c) {
   c.fillStyle = '#2b5fc0';
   c.fillText('LAUNDRY', 1157, 147);
 
-  at(c, 1184, 0, () => sideDoor(c, 'LANDING', '#b5733f'), 0.85, 1);
+  poly(c, [1198, 326, 1200, 52, 1300, 48, 1300, 326], lin(c, 1198, 0, 1300, 0, '#c98a52', '#e8b178'), INK, 3);
+  line(c, [1250, 60, 1250, 318], INK, 2.5);
+  for (const x of [1240, 1260]) oval(c, x, 190, 4, 6, '#ffd15c', INK, 1.6);
+  poly(c, [1204, 52, 1300, 48, 1300, 38, 1204, 42], '#b5733f', INK, 2);
+  path(c, 'M1226,326 C1222,310 1234,300 1244,306 L1248,326Z', '#ff9ccf', INK, 2);
+  path(c, 'M1262,326 C1266,304 1286,306 1290,326Z', '#49b4e8', INK, 2);
 
   c.save();
   c.globalCompositeOperation = 'lighter';
@@ -488,7 +493,7 @@ function dadBathBack(c) {
   poly(c, [0, 196, 960, 194, 960, 206, 0, 208], '#2f8a8c', INK, 2);
   checkerFloor(c, 960, '#3f6f9c', '#e8f2fa');
   skirting(c, 960, '#f6efe2');
-  sideDoor(c, 'KIDS', '#b5733f');
+  sideDoor(c, 'LANDING', '#b5733f');
 
   poly(c, [180, 60, 320, 58, 322, 184, 182, 186], '#fff6e8', INK, 3);
   morningView(c, 190, 68, 122, 108, 9);
@@ -1092,16 +1097,16 @@ const kidsSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'kids', name
 const dadSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'dadbath', name, rect, walk, def, on, extra);
 const kitchenSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'kitchen', name, rect, walk, def, on, extra);
 const toDadBath = () => enterRoom(active(), 'dadbath', 92, 374, 1);
-const toKidsFromBath = () => enterRoom(active(), 'kids', 92, 374, 1);
+const toLandingFromBath = () => enterRoom(active(), 'landing', 236, 374, 1);
 const toLanding = () => enterRoom(active(), 'landing', 92, 374, 1);
-const toKidsFromLanding = () => enterRoom(active(), 'kids', 1150, 372, -1);
+const toKidsFromLanding = () => enterRoom(active(), 'kids', 92, 374, 1);
 const toHallFromKitchen = () => enterRoom(active(), 'hall', 110, 376, 1);
 const toKitchenFromHall = () => enterRoom(active(), 'kitchen', 1280, 372, -1);
 
 SPOTS.push(
-  kidsSpot('toDadBath', "Dad's bathroom", [14, 66, 124, 258], [80, 362, -1], 'open', {
-    walk: toDadBath, open: toDadBath, use: toDadBath, push: toDadBath,
-    look: { all: 'The buzzing is his shaver. The singing is also him.' },
+  kidsSpot('toLanding', 'door to the landing', [14, 66, 124, 258], [80, 362, -1], 'open', {
+    walk: toLanding, open: toLanding, use: toLanding, push: toLanding,
+    look: { all: "The landing. Mom and Dad's room, the stairs, and the way to breakfast." },
   }),
   kidsSpot('switch', 'light switch', [148, 134, 42, 66], [196, 364, -1], 'use', {
     look: k => say(k, S.toothUnder ? 'The light switch. The tooth fairy needs it to be dark...' : 'The light switch. On is for mornings. Off is for fairies.'),
@@ -1173,14 +1178,15 @@ SPOTS.push(
     look: { yanai: 'The laundry chute! It goes all the way down to the kitchen. It is my secret slide.', all: 'The laundry chute. Only Yanai is still small enough to fit.' },
     use: slideChute, open: slideChute, walk: k => (k === 'yanai' ? slideChute(k) : undefined),
   }),
-  kidsSpot('toLanding', 'door to the landing', [1196, 66, 104, 258], [1236, 364, 1], 'open', {
-    walk: toLanding, open: toLanding, use: toLanding, push: toLanding,
-    look: { all: 'The landing. And the stairs down. And breakfast. And Negev.' },
+  kidsSpot('wardrobe', 'wardrobe', [1198, 40, 102, 286], [1180, 368, 1], 'look', {
+    look: { alma: 'Our wardrobe. My side is organised by colour. Omer\'s side is organised by smell.', omer: 'Our wardrobe. My side is a volcano. It is a system.', yanai: 'The wardrobe! I hid in there for a whole hour once. Nobody noticed.' },
+    open: { all: 'Clothes, more clothes, and one sock that is not ours. Nothing we need.' },
+    close: { all: 'It is closed. Mostly. Something is sticking out. A sleeve.' },
   }),
 
-  dadSpot('toKids', 'our room', [14, 66, 124, 258], [80, 362, -1], 'open', {
-    walk: toKidsFromBath, open: toKidsFromBath, use: toKidsFromBath, push: toKidsFromBath,
-    look: { all: 'Back to our room.' },
+  dadSpot('toLandingFromBath', 'landing', [14, 66, 124, 258], [80, 362, -1], 'open', {
+    walk: toLandingFromBath, open: toLandingFromBath, use: toLandingFromBath, push: toLandingFromBath,
+    look: { all: 'Back to the landing.' },
   }),
   dadSpot('bathWindow', 'window', [180, 58, 142, 128], [250, 362], 'look', { look: { all: 'Sunny. The bus stop is out there, waiting for us.' } }),
   dadSpot('mirror', 'mirror', [404, 38, 236, 180], [400, 368, 1], 'look', {
@@ -1377,7 +1383,7 @@ function hintText2() {
   if (!someone('signedSlip')) {
     const slip = someone('slip');
     const pen = someone('pen');
-    if (slip && slip === pen) return ['Bring me the slip! I am in the bathroom!', `${NAMES[slip]} should GIVE the slip to Dad in the bathroom.`];
+    if (slip && slip === pen) return ['Bring me the slip! I am in the bathroom!', `${NAMES[slip]} should GIVE the slip to Dad. His bathroom is through the PARENTS door on the landing.`];
     if (slip && pen) return ['The slip and the pen should be in the same hands.', `GIVE the pen to ${NAMES[slip]}. Then GIVE the slip to Dad.`];
     if (!slip && S.slip === 'counter') return ["Alma's zoo trip slip needs my signature. It is in the kitchen.", 'PICK UP the slip on the kitchen counter.'];
     if (S.pen === 'floor') return ['My pen!', 'PICK UP the pen on the landing.'];
@@ -1995,11 +2001,11 @@ const hallSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'hall', name
 SPOTS.push(
   landingSpot('toKidsRoom', 'our room', [14, 66, 124, 258], [80, 364, -1], 'open', {
     walk: toKidsFromLanding, open: toKidsFromLanding, use: toKidsFromLanding, push: toKidsFromLanding,
-    look: { all: 'Our room. And Dad\'s bathroom through it.' },
+    look: { all: 'Our room.' },
   }),
-  landingSpot('parents', "Mom and Dad's room", [174, 66, 124, 258], [236, 364, -1], 'open', {
-    look: { all: "Mom and Dad's room. The bed is made. Mom left at five." },
-    open: { alma: 'We are not allowed in there in the morning. It is where the presents hide.', omer: 'Locked. Dad says it is to keep the cat out. It is to keep ME out.', yanai: 'It is locked! There are presents in there. I can smell them.' },
+  landingSpot('parents', "Dad's bathroom", [174, 66, 124, 258], [236, 364, -1], 'open', {
+    look: { all: "Mom and Dad's room. Dad is in the bathroom in there. The buzzing is his shaver. The singing is also him." },
+    walk: toDadBath, open: toDadBath, use: toDadBath, push: toDadBath,
   }),
   landingSpot('bookcase', 'bookcase', [348, 60, 204, 262], [450, 368], 'look', {
     look: { all: 'Lots of books. One red book is sticking out further than all the others.' },
