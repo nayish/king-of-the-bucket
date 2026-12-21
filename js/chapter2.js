@@ -8,7 +8,7 @@ const freshState2 = () => ({
   cat: 'bag', catFood: 'pantry', pantry: false, laundry: 'stairs', laundryFly: 0, sock: false,
   stool: 'bath', flashlight: 'toybox', pantryLit: false, keys: 'cat', fridgeLocked: true,
   umbrella: 'stand', string: 'snapped', glasses: 'none', dadPen: false, dadGlasses: false,
-  batteries: 'clock', flashlightOn: false, bottleClean: false, milkWarm: false, bread: 'pantry', jam: 'fridge', doorUnlocked: false,
+  jamOpen: false, batteries: 'clock', flashlightOn: false, bottleClean: false, milkWarm: false, bread: 'pantry', jam: 'fridge', doorUnlocked: false,
 });
 
 const freshActors2 = () => ({
@@ -787,8 +787,8 @@ Object.assign(ITEM_INFO, {
   jam: {
     name: 'strawberry jam',
     on: {
-      look: { all: 'Strawberry jam. Omer once ate a whole jar. With a fork.' },
-      open: { all: 'It will get everywhere. It needs to go on bread.' },
+      look: k => say(k, S.jamOpen ? 'Strawberry jam. Open. It smells like summer.' : 'Strawberry jam. The lid is stuck. Omer once ate a whole jar. With a fork.'),
+      open: k => openJam(k),
       useWith: { bread: k => makeSandwiches(k) },
     },
   },
@@ -848,7 +848,7 @@ const DAD_SHOUTS = [
   () => 'Seven thirty! The bus does not wait!',
   () => !S.negevFed && 'Did somebody feed Negev?',
   () => !S.usedPassage && 'And do NOT touch the laundry on the stairs! I folded it all!',
-  () => S.pen === 'vacuum' && 'Has anybody seen my pen? I had it yesterday.',
+  () => S.pen === 'vacuum' && 'Has anybody seen my pen? The robot vacuum ate it. Omer, you are fast!',
   () => S.fridgeLocked && 'If you need the fridge, the baby lock key is on my keyring!',
   () => S.string === 'snapped' && 'Who snapped the fan string? Omer? OMER?',
 ];
@@ -1145,8 +1145,22 @@ async function loadFlashlight(k) {
   return say(k, 'Batteries in. Click! It works! Let there be light.');
 }
 
+async function openJam(k) {
+  if (S.jamOpen) return say(k, 'It is open. It needs to go on bread.');
+  if (k !== 'omer') {
+    Sound.play('strain');
+    return say(k, k === 'alma' ? 'Hnnngh... It is stuck. Omer opens every jar in this house. He trains on pickles.' : 'It is stuck! Omer is the jar opener. He has jar muscles.');
+  }
+  Sound.play('strain');
+  await wait(500);
+  Sound.play('pop');
+  S.jamOpen = true;
+  return say(k, 'Hnnngh... POP! Pickle training pays off.');
+}
+
 async function makeSandwiches(k) {
   if (!has(k, 'bread') || !has(k, 'jam')) return say(k, 'I need the bread and the jam in the same hands.');
+  if (!S.jamOpen) return say(k, k === 'omer' ? 'I need to OPEN the jam first.' : 'The jam lid is stuck. Only Omer can open it.');
   lose(k, 'bread');
   lose(k, 'jam');
   Sound.play('squeak');
@@ -1206,6 +1220,11 @@ async function hypnotise(k) {
     await spinSpinner(k);
     return say('negev', 'SPIN! SHOES LIGHT UP! BEST DAY!');
   }
+  if (k !== 'omer') {
+    await spinSpinner(k);
+    await say('negev', '...Meh.');
+    return say(k, k === 'alma' ? 'It just wobbles. Omer does the triple-spin. Only Omer can do the triple-spin.' : 'He did not even look! Omer has a special trick. The triple-spin.');
+  }
   if (S.holder === k) return say(k, 'I am already spinning! Somebody ELSE has to put his shoes on!');
   if (S.holder) dropHold(S.holder);
   const a = active();
@@ -1213,6 +1232,7 @@ async function hypnotise(k) {
   a.spinning = true;
   a.face = actors.negev.x > a.x ? 1 : -1;
   Sound.play('whirr');
+  await say(k, 'The triple-spin. Behold.');
   await say('negev', 'OOOOH. SPIN.');
   return say(k, 'He is hypnotised! Quick, somebody else put his shoes on!');
 }
@@ -1662,7 +1682,8 @@ function hintText2() {
     if (shoes) {
       if (S.holder && actors[S.holder].spinning) return ['He is hypnotised! Quick!', `Switch to another kid in the kitchen and GIVE Negev his shoes.`];
       const spinner = someone('spinner');
-      if (spinner) return ['Negev hates shoes. Distract him with something spinny.', `${NAMES[spinner]} should USE the spinner with Negev, then another kid GIVES him his shoes.`];
+      if (spinner && spinner !== 'omer') return ['Only Omer can do the triple-spin.', `GIVE the spinner to Omer. He should USE it with Negev, then another kid GIVES Negev his shoes.`];
+      if (spinner) return ['Negev hates shoes. Distract him with something spinny.', 'Omer should USE the spinner with Negev, then another kid GIVES him his shoes.'];
       if (S.toybox) return ['A spinner would distract him!', 'PICK UP the fidget spinner from the toy box.'];
       return ['Negev hates shoes. He needs a distraction. Check the toy box.', 'OPEN the toy box in your room.'];
     }
@@ -1688,7 +1709,7 @@ function hintText2() {
       const pen = someone('pen');
       if (pen) return ['My pen!', `${NAMES[pen]} should GIVE the pen to Dad. ${bath}`];
       if (S.pen === 'floor') return ['My pen!', 'PICK UP the pen on the landing.'];
-      if (S.pen === 'vacuum') return ['I need a pen. Last time I saw it, it was near that robot vacuum.', 'PUSH the robot vacuum on the landing.'];
+      if (S.pen === 'vacuum') return ['I need a pen. That robot vacuum ran off with it. It is fast.', 'Omer is the fastest. Omer should PICK UP the robot vacuum on the landing.'];
     }
     if (S.dadPen && S.dadGlasses) {
       const slip = someone('slip');
@@ -1705,6 +1726,7 @@ function hintText2() {
     if (!sandwiches) {
       const bread = someone('bread');
       const jam = someone('jam');
+      if (jam && !S.jamOpen) return ['That lid is stuck. Who opens the jars in this house?', jam === 'omer' ? 'Omer should OPEN the jam.' : `GIVE the jam to Omer. Then Omer should OPEN it.`];
       if (bread && bread === jam) return ['Bread. Jam. You know what to do.', `${NAMES[bread]} should USE the bread with the jam.`];
       if (bread && jam) return ['The bread and the jam need to be together.', `GIVE the jam to ${NAMES[bread]}, then USE it with the bread.`];
       if (!jam && S.jam === 'fridge') return ['I ran out of time to fill the lunchboxes. Jam sandwiches?', S.fridge ? 'PICK UP the jam from the fridge.' : 'OPEN the fridge in the kitchen. The jam is in there.'];
@@ -1998,23 +2020,33 @@ function drawSecretBookcase(c, t) {
   }
 }
 
+function vacuumX(t) {
+  return S.pen === 'vacuum' ? 770 + Math.sin(t * 1.6) * 120 : 886;
+}
+
 function drawVacuum(c, t) {
-  const stuck = S.pen === 'vacuum';
-  const x = stuck ? 792 + Math.abs(Math.sin(t * 4)) * 4 : 760 + Math.sin(t * 0.7) * 60;
+  const zooming = S.pen === 'vacuum';
+  const x = vacuumX(t);
   at(c, x, 340, () => {
     oval(c, 0, 4, 30, 7, 'rgba(30,5,30,.3)', null);
+    if (zooming) for (const d of [34, 44, 54]) line(c, [-d, -6 + d / 10, -d - 8, -6 + d / 10], 'rgba(255,255,255,.5)', 2);
     path(c, 'M-28,0 C-28,-14 28,-14 28,0 C28,6 -28,6 -28,0Z', lin(c, 0, -14, 0, 6, '#5a6070', '#2a2e38'), INK, 2.2);
     oval(c, 0, -8, 14, 4, '#3a3f4a', INK, 1.4);
-    oval(c, 10, -6, 2.5, 2.5, stuck ? (Math.sin(t * 8) > 0 ? '#ff5f5f' : '#5a1010') : '#58d060', null);
-    if (stuck) {
+    oval(c, 10, -6, 2.5, 2.5, zooming ? (Math.sin(t * 8) > 0 ? '#ff5f5f' : '#5a1010') : '#58d060', null);
+    if (zooming) {
       line(c, [18, -4, 40, -10], INK, 4.5);
       line(c, [18, -4, 40, -10], '#2b5fc0', 2.6);
       c.font = `bold 11px ${FONT}`;
       c.textAlign = 'center';
       c.fillStyle = '#ff5f5f';
       if (Math.sin(t * 5) > 0) c.fillText('BEEP!', 0, -22);
+    } else {
+      c.font = `bold 11px ${FONT}`;
+      c.textAlign = 'center';
+      c.fillStyle = '#9fd6ff';
+      c.fillText('z', 18, -20 - (t * 8) % 8);
     }
-  }, stuck ? 1 : Math.sign(Math.cos(t * 0.7)) || 1, 1);
+  }, zooming ? Math.sign(Math.cos(t * 1.6)) || 1 : 1, 1);
 }
 
 function drawPenOnFloor(c) {
@@ -2342,14 +2374,25 @@ async function cupboardUp(k) {
 }
 
 async function freePen(k) {
-  if (S.pen !== 'vacuum') return say(k, 'It is free now. It is cleaning the same spot over and over. Like Omer brushing his teeth.');
+  if (S.pen !== 'vacuum') return say(k, 'It is asleep in the corner. It had a big morning.');
+  if (k !== 'omer') {
+    active().pose = 'reach';
+    Sound.play('whirr');
+    await wait(300);
+    active().pose = null;
+    await say(k, { alma: 'I reach for it... ZOOM! It ran off. With the pen.', yanai: 'Got it! ...No. It zoomed away. It is faster than me.' }[k]);
+    return say(k, k === 'alma' ? 'It is too fast. Omer is the fastest kid in his class. He reminds us every day.' : 'Omer is the fastest. He says so. A lot.');
+  }
+  await say(k, 'Fastest kid in my class. Watch this.');
   active().pose = 'reach';
-  await wait(300);
-  active().pose = null;
   Sound.play('whirr');
-  S.pen = 'floor';
+  await wait(400);
   Sound.play('thud');
-  await say(k, 'It spat out a pen! It is free! Run, little robot, run!');
+  active().pose = null;
+  S.pen = 'taken';
+  gain(k, 'pen');
+  await say(k, 'GOTCHA! Dad\'s pen was jammed in its wheel.');
+  return say(k, 'You are free, little robot. Go to sleep.');
 }
 
 async function takePen(k) {
@@ -2463,10 +2506,9 @@ SPOTS.push(
   landingSpot('photos', 'family photos', [756, 62, 120, 108], [810, 364], 'look', {
     look: { alma: 'Family photos. In all of them I look great. Omer is blinking.', omer: 'Family photos. I am blinking in all of them. On purpose.', yanai: 'There I am! The tiny one. ...Oh wait, that is Negev.' },
   }),
-  landingSpot('vacuum', 'robot vacuum', () => (S.pen === 'vacuum' ? [764, 316, 80, 36] : [700 + Math.sin(G.t * 0.7) * 60, 316, 80, 36]), [780, 382], 'look', {
-    look: k => say(k, S.pen === 'vacuum' ? 'The robot vacuum. It is stuck against the wall, beeping. Something is jammed in it. A pen?' : 'The robot vacuum. Free at last. It is very proud.'),
-    push: freePen, pull: freePen, use: freePen,
-    pickup: { all: 'It is heavier than it looks. And it is angry.' },
+  landingSpot('vacuum', 'robot vacuum', () => [vacuumX(G.t) - 40, 312, 80, 40], [780, 382], 'pickup', {
+    look: k => say(k, S.pen === 'vacuum' ? "The robot vacuum. It is zooming around, beeping. Dad's pen is jammed in it. It is SO fast." : 'The robot vacuum. Asleep in the corner. Dreaming of socks.'),
+    push: freePen, pull: freePen, use: freePen, pickup: freePen,
     talk: { all: 'You are a good robot. ...It beeped at me. I think that was rude.' },
   }),
   landingSpot('pen', "Dad's pen", [724, 334, 40, 22], [740, 384], 'pickup', {
@@ -2621,6 +2663,8 @@ async function intro2() {
   await say('alma', 'And Dad has to sign my zoo slip.');
   await say('dad', 'And Omer! Do not forget your shoes this time!');
   await say('omer', 'Where ARE my shoes?');
+  await say('omer', 'I am the fastest kid in my class. And I open all the jars. And I can do the triple-spin.');
+  await say('alma', 'He tells everyone. Every day.');
   await say('yanai', 'The tooth fairy did not come! My tooth is still here!');
   await say('alma', 'Because you never put it under your pillow.');
   await say('yanai', '...Oh.');
