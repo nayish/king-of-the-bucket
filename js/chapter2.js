@@ -153,6 +153,74 @@ function drawDadBack(c, t) {
   }
 }
 
+function drawFoggedMirror(c, t) {
+  c.save();
+  c.beginPath();
+  c.rect(414, 48, 216, 160);
+  c.clip();
+  c.fillStyle = lin(c, 0, 48, 0, 208, '#eef6f8', '#dce9ee', '#e8f1f4');
+  c.fillRect(414, 48, 216, 160);
+  for (let i = 0; i < 7; i++) {
+    const x = 426 + ((i * 53) % 196);
+    const y = 60 + ((i * 37) % 120);
+    glow(c, x, y + Math.sin(t * 0.5 + i) * 4, 46, 'rgba(255,255,255,.75)');
+  }
+  for (const [x, y, len] of [[440, 92, 44], [598, 70, 70], [522, 132, 52], [470, 150, 40]]) {
+    line(c, [x, y, x + 1, y + len], 'rgba(150,180,195,.45)', 2.4);
+    oval(c, x + 1, y + len, 2.4, 3, 'rgba(150,180,195,.6)', null);
+  }
+  at(c, 560, 108, () => {
+    oval(c, 0, 0, 22, 22, null, 'rgba(120,160,180,.55)', 3);
+    oval(c, -7, -6, 2.5, 2.5, 'rgba(120,160,180,.6)', null);
+    oval(c, 7, -6, 2.5, 2.5, 'rgba(120,160,180,.6)', null);
+    path(c, 'M-11,6 C-6,14 6,14 11,6', null, 'rgba(120,160,180,.55)', 3);
+  }, 1, 1, -0.08);
+  c.restore();
+  poly(c, [414, 48, 630, 48, 630, 208, 414, 208], null, INK, 2.5);
+}
+
+const MUTTERS = [
+  () => 'Hmm hmm hmmm... la la laaa...',
+  () => 'I hope they are ready in there...',
+  () => 'Missed a spot. Classic.',
+  () => 'Who fogged up the mirror? ...Oh. Me.',
+  () => 'Seven thirty. Seven thirty. Seven thirty...',
+  () => 'Ow. Ow. Okay, that one was my fault.',
+  () => S.wings && 'Why is my back so... floaty today?',
+  () => 'Note to self: buy a new shaver. And a new face.',
+  () => !S.omerShoes && 'I bet Omer cannot find his shoes again...',
+  () => S.wings && 'Why do my pyjamas smell like glitter?',
+  () => 'Is this a beard or a mustache now? Hard to tell.',
+  () => 'Nobody be on the phone in the morning...',
+];
+
+function drawMutter(c, t) {
+  if (G.speech || G.cutscene || S.dark || G.mode !== 'play') return;
+  const phase = t % 6.5;
+  if (phase > 3.2) return;
+  const lines = MUTTERS.map(m => m()).filter(Boolean);
+  const text = lines[Math.floor(t / 6.5) % lines.length];
+  c.save();
+  c.font = `italic bold 17px ${FONT}`;
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.globalAlpha = Math.min(1, phase * 4, (3.2 - phase) * 4);
+  c.lineWidth = 6;
+  c.strokeStyle = '#14071f';
+  const rows = wrap(c, text, 280);
+  rows.forEach((r, i) => {
+    const y = 100 - (rows.length - 1 - i) * 21;
+    c.strokeText(r, 520, y);
+    c.fillStyle = VOICE.dad;
+    c.fillText(r, 520, y);
+  });
+  c.restore();
+  if (phase < 2.4 && t - (G.mutterBlip || 0) > 0.13) {
+    G.mutterBlip = t;
+    Sound.play('blip', 'dad');
+  }
+}
+
 function drawHighChair(c, a) {
   const s = {
     ...stateOf(a, G.t), bare: true, cloth: '#6fb7ff',
@@ -1094,7 +1162,7 @@ SPOTS.push(
   }),
   dadSpot('bathWindow', 'window', [180, 58, 142, 128], [250, 362], 'look', { look: { all: 'Sunny. The bus stop is out there, waiting for us.' } }),
   dadSpot('mirror', 'mirror', [404, 38, 236, 180], [400, 368, 1], 'look', {
-    look: k => say(k, S.wings ? "Dad's face in the mirror. Half beard, half not. He has not noticed the wings." : "Dad's face in the mirror. Half beard, half not. He calls it 'in progress'."),
+    look: k => say(k, S.wings ? 'The mirror is all fogged up. That is why he has not noticed the wings.' : 'The mirror is all fogged up. Dad shaves by feel. It shows.'),
   }),
   dadSpot('dad', 'Dad', [468, 126, 112, 250], [404, 372, 1], 'talk', {
     look: k => say(k, S.wings ? 'Dad, shaving. Still wearing the tooth fairy wings. He has no idea.' : "Dad. He has been shaving for twenty minutes. The shaver buzzes and the hairs fly everywhere. Like a tiny brown snowstorm."),
@@ -1367,28 +1435,7 @@ Object.assign(ROOMS, {
     maxX: 900,
     back: dadBathBack,
     props: [
-      {
-        y: 1,
-        draw(c, t) {
-          c.save();
-          c.beginPath();
-          c.rect(414, 48, 216, 160);
-          c.clip();
-          c.fillStyle = lin(c, 414, 48, 630, 208, '#d8f4ff', '#a8dcef', '#d8f4ff');
-          c.fillRect(414, 48, 216, 160);
-          if (S.wings) at(c, 458, 236, () => drawFairyWings(c, Math.sin(t * 3) * 0.06), 0.8, 0.8);
-          path(c, 'M398,250 C400,214 430,204 458,204 C486,204 516,214 518,250Z', DAD_TEE, INK, 2.5);
-          at(c, 458, 168, () => {
-            drawDadHead(c, { t, mouth: mouthOf('dad'), talk: isTalking('dad'), alarm: false, awake: true });
-            drawHalfBeard(c);
-            at(c, -14, 20 + Math.sin(t * 7) * 4, () => drawShaver(c, t), 1, 1, 0.15);
-          }, -1, 1);
-          line(c, [430, 120, 480, 60], 'rgba(255,255,255,.6)', 10);
-          line(c, [580, 190, 626, 120], 'rgba(255,255,255,.5)', 6);
-          c.restore();
-          poly(c, [414, 48, 630, 48, 630, 208, 414, 208], null, INK, 2.5);
-        },
-      },
+      { y: 1, draw: drawFoggedMirror },
       {
         y: 372,
         draw(c, t) {
@@ -1398,6 +1445,7 @@ Object.assign(ROOMS, {
       },
     ],
     light(c, t) {
+      drawMutter(c, t);
       for (let i = 0; i < 6; i++) {
         const q = (t * 0.08 + i / 6) % 1;
         c.save();
