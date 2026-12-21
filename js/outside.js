@@ -220,7 +220,7 @@ function drawBathGlass(c, t, lit, p) {
     });
     at(c, x - 9, y + 11 - nod, () => {
       path(c, 'M-6,14 L-5,2 C-7,-2 -5,-7 0,-7 C5,-7 7,-2 5,2 L6,14Z', shade, null);
-      path(c, 'M-6,-3 C-9,-12 -5,-20 1,-20 C7,-20 9,-12 6,-3Z', 'rgba(44,53,96,.85)', null);
+      path(c, 'M-6,-3 C-9,-12 -5,-20 1,-20 C7,-20 9,-12 6,-3Z', 'rgba(170,44,54,.85)', null);
     });
     for (const dx of [-3, 2, 15]) oval(c, x + dx - 1, y + 19 + Math.sin(t * 6 + dx) * 0.8, 3.4, 3.6, shade, null);
     c.restore();
