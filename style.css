@@ -18,17 +18,31 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 #scene.retro { image-rendering: pixelated; }
 #text { height: 420px; pointer-events: none; }
 
-#tools { position: absolute; left: 0; right: 0; top: 0; height: 34px; padding: 0 8px; display: flex; gap: 6px; align-items: center; justify-content: flex-end; background: #1f0c36; border-bottom: 3px solid #ffb13d; }
-#tools #save { margin-left: 14px; }
-#stage.play { height: 634px; }
-#stage.play #scene, #stage.play #text, #stage.play #ending { top: 34px; }
-#tools button:disabled { opacity: .4; cursor: default; }
-#stage.play #panel { top: 454px; }
-#tools button {
-  padding: 3px 10px 4px; border-radius: 9px; font-size: 13px; font-weight: 700; color: #ffeec2;
-  background: rgba(30, 10, 50, .72); border: 2px solid rgba(255, 220, 140, .35);
+#tools { position: absolute; right: 12px; top: 423px; display: flex; gap: 6px; z-index: 2; }
+#tools button { width: 34px; height: 34px; padding: 4px; border-radius: 9px; background: #341652; border: 2px solid #5c2f86; }
+#tools button:hover { background: #4d2176; border-color: #ffd23e; transform: rotate(-6deg); }
+#tools svg { width: 100%; height: 100%; display: block; }
+
+#settingsMenu { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(12, 4, 24, .72); }
+#settingsMenu .sheet {
+  width: 640px; padding: 18px 24px 20px; border-radius: 20px 26px 18px 28px; color: #ffeec2;
+  background: linear-gradient(#3c1a5c, #1f0c36); border: 4px solid #ffb13d; box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
 }
-#tools button:hover, #tools button.on { background: #ffd23e; color: #2a1430; border-color: #2a1430; }
+#settingsMenu h2 { font-size: 28px; color: #ffd23e; text-align: center; margin-bottom: 12px; }
+#settingsMenu h3 { font-size: 18px; color: #9df0dc; margin: 16px 0 8px; }
+#settingsMenu .toggles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#settingsMenu button {
+  padding: 6px 10px; border-radius: 10px; font-size: 15px; font-weight: 700; color: #ffeec2;
+  background: #341652; border: 2px solid #5c2f86; border-bottom-width: 4px;
+}
+#settingsMenu button:hover:not(:disabled), #settingsMenu button.on { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
+#settingsMenu button:disabled { opacity: .4; cursor: default; }
+.slot-row { display: grid; grid-template-columns: 1fr 74px 74px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.slot-row span { font-size: 15px; padding: 6px 10px; border-radius: 10px; background: rgba(0, 0, 0, .25); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot-row span.empty { color: #8b6fae; }
+#settingsMenu .actions { display: flex; justify-content: space-between; margin-top: 16px; }
+#settingsMenu #newGame { color: #ffb0b0; }
+#settingsMenu #closeSettings { padding: 6px 26px; background: #ffd23e; color: #2a1430; border-color: #b8651b; }
 
 #panel {
   position: absolute; left: 0; top: 420px; width: 960px; height: 180px; padding: 0 12px;
@@ -59,7 +73,7 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 .slot.on { border-color: #ffd23e; background: radial-gradient(circle, #8a4bc8, #3b1a5e); }
 .slot canvas { width: 62px; height: 58px; pointer-events: none; }
 
-#kids { position: absolute; right: 12px; top: 37px; width: 272px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+#kids { position: absolute; right: 12px; top: 43px; width: 272px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .kid {
   position: relative; height: 134px; border-radius: 16px; overflow: hidden; border: 3px solid #5c2f86;
   background: radial-gradient(circle at 50% 42%, #6a3ba0, #260f42); filter: saturate(.55) brightness(.72); transition: transform .12s;

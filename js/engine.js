@@ -57,7 +57,7 @@ function stateOf(a, t) {
 }
 
 function resize() {
-  const s = Math.min(innerWidth / 960, innerHeight / (G.mode === 'title' ? 600 : 634));
+  const s = Math.min(innerWidth / 960, innerHeight / 600);
   $('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
   G.cssScale = s;
   const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -743,6 +743,10 @@ function setUpUi() {
   };
   labelVoices();
   addEventListener('keydown', e => {
+    if (!$('settingsMenu').hidden) {
+      if (e.key === 'Escape') closeSettings();
+      return;
+    }
     if (G.mode !== 'play' || e.metaKey || e.ctrlKey) return;
     const key = e.key.toLowerCase();
     if (key === 'escape') {
@@ -782,7 +786,6 @@ function startGame(withIntro, chapter = 1) {
   S = chapter === 2 ? freshState2() : freshState();
   actors = chapter === 2 ? freshActors2() : freshActors();
   Object.assign(G, { mode: 'play', cam: 0, fade: 0, zoom: null, outro: null, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
-  $('stage').classList.add('play');
   $('title').hidden = true;
   $('ending').hidden = true;
   $('ending').className = '';
@@ -797,36 +800,70 @@ function startGame(withIntro, chapter = 1) {
   return cutscene(chapter === 2 ? intro2 : intro);
 }
 
-const SAVE_KEY = 'king-of-the-bucket-save';
+const SAVE_SLOTS = [1, 2, 3];
+const ROOM_LABELS = { living: 'living room', bath: 'bathroom', kids: "kids' room", dadbath: "Dad's bathroom", kitchen: 'kitchen', landing: 'landing', hall: 'hall' };
+const slotKey = n => `king-of-the-bucket-slot-${n}`;
+const readSlot = n => JSON.parse(localStorage.getItem(slotKey(n)) || 'null');
 
-function flashTool(id, text) {
-  const b = $(id);
-  clearTimeout(b.flash);
-  b.textContent = text;
-  b.flash = setTimeout(() => {
-    b.textContent = b.dataset.label;
-  }, 1300);
+function describeSlot(saved) {
+  const kid = saved.actors[saved.S.active];
+  const when = new Date(saved.time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return `Chapter ${saved.S.chapter} · ${NAMES[saved.S.active]} · ${ROOM_LABELS[kid.room] || kid.room} · ${when}`;
+}
+
+function renderSlots() {
+  const canSave = G.mode === 'play' && !G.busy;
+  $('slots').replaceChildren(...SAVE_SLOTS.map(n => {
+    const saved = readSlot(n);
+    const row = document.createElement('div');
+    row.className = 'slot-row';
+    const label = document.createElement('span');
+    label.textContent = saved ? `${n}. ${describeSlot(saved)}` : `${n}. Empty`;
+    label.classList.toggle('empty', !saved);
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.textContent = 'Save';
+    save.disabled = !canSave;
+    save.onclick = () => saveGame(n);
+    const load = document.createElement('button');
+    load.type = 'button';
+    load.textContent = 'Load';
+    load.disabled = !saved || (G.busy && G.mode === 'play');
+    load.onclick = () => loadGame(n);
+    row.append(label, save, load);
+    return row;
+  }));
+  $('newGame').hidden = G.mode === 'title';
+  $('newGame').disabled = G.busy;
+  $('newGame').textContent = 'New game';
+  $('newGame').dataset.armed = '';
 }
 
 function showSaveButtons() {
-  const saved = !!localStorage.getItem(SAVE_KEY);
-  $('load').disabled = !saved;
-  $('continue').hidden = !saved;
+  $('continue').hidden = !SAVE_SLOTS.some(readSlot);
 }
 
-function saveGame() {
-  if (G.mode !== 'play' || G.busy) return flashTool('save', 'Not now');
-  localStorage.setItem(SAVE_KEY, JSON.stringify({ S, actors }));
-  showSaveButtons();
+function openSettings() {
+  renderSlots();
+  $('settingsMenu').hidden = false;
+}
+
+function closeSettings() {
+  $('settingsMenu').hidden = true;
+}
+
+function saveGame(n) {
+  if (G.mode !== 'play' || G.busy) return undefined;
+  localStorage.setItem(slotKey(n), JSON.stringify({ S, actors, time: Date.now() }));
   Sound.play('pick');
-  return flashTool('save', 'Saved!');
+  showSaveButtons();
+  return renderSlots();
 }
 
-function loadGame() {
-  const raw = localStorage.getItem(SAVE_KEY);
-  if (!raw) return undefined;
-  if (G.busy || (G.mode !== 'play' && G.mode !== 'title')) return flashTool('load', 'Not now');
-  const saved = JSON.parse(raw);
+function loadGame(n) {
+  const saved = readSlot(n);
+  if (!saved) return;
+  closeSettings();
   startGame(false, saved.S.chapter);
   S = saved.S;
   actors = saved.actors;
@@ -834,15 +871,33 @@ function loadGame() {
   renderInventory();
   updateUi();
   snapCam();
-  return flashTool('load', 'Loaded!');
+}
+
+function newGame() {
+  const b = $('newGame');
+  if (!b.dataset.armed) {
+    b.dataset.armed = 'yes';
+    b.textContent = 'Sure? Unsaved progress is lost';
+    return;
+  }
+  closeSettings();
+  Voice.stop();
+  Object.assign(G, { mode: 'title', busy: false, cutscene: false, outro: null, zoom: null, flying: null, viewRoom: null, speech: null, fade: 0, verb: null, item: null, camTarget: null });
+  $('panel').hidden = true;
+  $('tools').hidden = true;
+  $('ending').hidden = true;
+  $('title').hidden = false;
+  showSaveButtons();
+  resize();
 }
 
 function boot() {
   setUpUi();
-  for (const id of ['save', 'load']) $(id).dataset.label = $(id).textContent;
-  $('save').onclick = saveGame;
-  $('load').onclick = loadGame;
-  $('continue').onclick = loadGame;
+  $('settings').onclick = openSettings;
+  $('closeSettings').onclick = closeSettings;
+  $('newGame').onclick = newGame;
+  $('continue').onclick = openSettings;
+  $('settingsMenu').onclick = e => e.target === $('settingsMenu') && closeSettings();
   showSaveButtons();
   resize();
   $('start').onclick = () => startGame(true);
