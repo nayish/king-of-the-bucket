@@ -672,14 +672,31 @@ function hintText() {
   return ['Everybody can do something special. Who is small enough to fit under the couch?', 'Yanai should PICK UP the round thing under the couch.'];
 }
 
+const HINT_ROOMS = [
+  ["Dad's bathroom", "Dad's bathroom"], ['PARENTS', "Dad's bathroom"], ["kids' room", "the kids' room"], ['landing', 'the landing'],
+  ['hall', 'the hall'], ['kitchen', 'the kitchen'], ['pantry', 'the kitchen'], ['fridge', 'the kitchen'],
+  ['bathroom', 'the bathroom'], ['living room', 'the living room'],
+];
+
+function hintWhoAndWhere(clear) {
+  const who = KIDS.filter(k => new RegExp(`\\b${NAMES[k]}\\b(?!'s)`).test(clear));
+  const room = HINT_ROOMS.find(([word]) => clear.includes(word));
+  const parts = [];
+  if (who.length === 1) parts.push(`This one is a job for ${NAMES[who[0]]}.`);
+  if (who.length > 1) parts.push(`${who.map(k => NAMES[k]).join(' and ')} have to work together.`);
+  if (room) parts.push(`Look in ${room[1]}.`);
+  return parts.join(' ') || null;
+}
+
 async function giveHint() {
   if (G.mode !== 'play' || G.busy) return skipLine();
   const [soft, clear] = S.chapter === 2 ? hintText2() : hintText();
-  const second = S.lastHint === clear;
+  const steps = [soft, hintWhoAndWhere(clear), clear].filter(Boolean);
+  S.hintStep = S.lastHint === clear ? Math.min((S.hintStep || 0) + 1, steps.length - 1) : 0;
   S.lastHint = clear;
   G.busy = true;
   updateUi();
-  await say(S.chapter === 2 ? 'dad' : S.active, second ? clear : soft);
+  await say(S.chapter === 2 ? 'dad' : S.active, steps[S.hintStep]);
   G.busy = false;
   return setVerb(null);
 }

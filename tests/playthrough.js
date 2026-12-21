@@ -1,0 +1,109 @@
+const CHAPTER_1 = [
+  ['yanai', 'pickup', 'under'],
+  ['yanai', 'give', 'kid:omer', 'ball'],
+  ['omer', 'use', 'snackShelf', 'ball'],
+  ['alma', 'use', 'dad', 'phone'],
+  ['alma', 'pickup', 'snackFloor'],
+  ['alma', 'walk', 'toBath'],
+  ['alma', 'give', 'negev', 'snack'],
+  ['alma', 'push', 'cabinet'],
+  ['omer', 'walk', 'toBath'],
+  ['omer', 'pull', 'cabinet'],
+  ['omer', 'pickup', 'shampoo'],
+  ['omer', 'use', 'bucket', 'shampoo'],
+  ['omer', 'pull', 'bucket'],
+];
+
+const CHAPTER_2 = [
+  ['yanai', 'use', 'pillow', 'tooth'], ['yanai', 'use', 'switch'], ['alma', 'pickup', 'coin'], ['alma', 'pickup', 'glasses'],
+  ['alma', 'use', 'gumball', 'coin'], ['alma', 'open', 'toybox'], ['alma', 'pickup', 'flashlight'], ['omer', 'pickup', 'spinner'],
+  ['alma', 'walk', 'toLanding'], ['alma', 'open', 'parents'], ['alma', 'pickup', 'stool'], ['alma', 'give', 'dad', 'glasses'],
+  ['alma', 'walk', 'toLandingFromBath'], ['alma', 'pull', 'redBook'], ['alma', 'walk', 'toKidsRoom'], ['alma', 'use', 'chute', 'stool'],
+  ['omer', 'walk', 'toLanding'], ['omer', 'pickup', 'vacuum'], ['omer', 'open', 'parents'], ['omer', 'give', 'dad', 'pen'], ['omer', 'walk', 'toLandingFromBath'],
+  ['alma', 'walk', 'toLanding'], ['alma', 'walk', 'passage'], ['alma', 'pickup', 'umbrella'], ['alma', 'open', 'cupboard'], ['alma', 'walk', 'toKidsRoom'],
+  ['alma', 'pull', 'fanCord'], ['omer', 'walk', 'toKidsRoom'], ['omer', 'pickup', 'shoesFloor'],
+  ['alma', 'map', 'kitchen'],
+  ['alma', 'pickup', 'stoolBasket'], ['alma', 'use', 'fridge', 'stool'], ['alma', 'pickup', 'clock'], ['alma', 'use', 'item:flashlight', 'batteries'],
+  ['alma', 'use', 'pantry', 'flashlight'], ['alma', 'pickup', 'catFood'], ['alma', 'pickup', 'bread'], ['alma', 'pickup', 'slip'], ['alma', 'pickup', 'basket'],
+  ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'item:phone'], ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'sink', 'bottle'],
+  ['alma', 'walk', 'toHall'], ['alma', 'use', 'bowl', 'catFood'], ['alma', 'pickup', 'keys'], ['alma', 'pickup', 'daycareBag'], ['alma', 'walk', 'toKitchenArch'],
+  ['alma', 'open', 'fridge'], ['alma', 'pickup', 'milk'], ['alma', 'pickup', 'lunches'], ['alma', 'pickup', 'jam'],
+  ['alma', 'use', 'item:milk', 'bottle'], ['alma', 'use', 'kettle', 'milkBottle'], ['alma', 'give', 'negev', 'milkBottle'],
+  ['omer', 'map', 'kitchen'], ['alma', 'give', 'kid:omer', 'jam'], ['omer', 'open', 'item:jam'], ['omer', 'give', 'kid:alma', 'jam'],
+  ['alma', 'use', 'item:bread', 'jam'], ['alma', 'use', 'item:lunches', 'sandwiches'],
+  ['omer', 'use', 'negev', 'spinner'], ['alma', 'give', 'negev', 'negevShoes'],
+  ['alma', 'map', 'dadbath'], ['alma', 'give', 'dad', 'slip'], ['alma', 'map', 'hall'], ['alma', 'open', 'frontDoor'],
+];
+
+async function playInGame(chapters) {
+  const errors = [];
+  const log = [];
+  addEventListener('error', e => errors.push(`${e.message} (line ${e.lineno})`));
+  addEventListener('unhandledrejection', e => errors.push(String((e.reason && e.reason.stack) || e.reason)));
+  if (!Sound.toggle()) Sound.toggle();
+  const fast = setInterval(() => {
+    if (G.busy) G.fast = true;
+    frame(50);
+  }, 4);
+  const findSpot = (kid, id) => {
+    if (id.startsWith('item:')) return itemSpot(id.slice(5));
+    if (id.startsWith('kid:')) return kidSpot(id.slice(4));
+    return SPOTS.find(s => s.id === id && s.room === actors[kid].room && (!s.when || s.when()));
+  };
+  const idle = async () => {
+    while (G.busy) await new Promise(r => setTimeout(r, 5));
+  };
+  const results = [];
+  try {
+    for (const { chapter, steps, done } of chapters) {
+      closeSettings();
+      G.fast = true;
+      await startGame(true, chapter);
+      let failed = null;
+      for (const [kid, verb, id, item] of steps) {
+        await idle();
+        if (S.active !== kid) await switchKid(kid);
+        G.fast = true;
+        if (verb === 'map') {
+          await mapTravel(id);
+        } else {
+          const spot = findSpot(kid, id);
+          if (!spot) {
+            failed = `Chapter ${chapter}: nothing called "${id}" for ${kid} in the ${actors[kid].room}`;
+            break;
+          }
+          await act(verb, spot, item);
+        }
+        await idle();
+        log.push(`ch${chapter} ${kid}@${actors[kid].room} ${verb} ${id}${item ? ` + ${item}` : ''}`);
+      }
+      results.push({ chapter, ok: !failed && done(), why: failed || (done() ? '' : `Chapter ${chapter} did not reach its ending`) });
+    }
+  } catch (e) {
+    errors.push(String(e.stack || e));
+  } finally {
+    clearInterval(fast);
+  }
+  return { results, errors, log };
+}
+
+const frame = document.getElementById('game');
+frame.addEventListener('load', async () => {
+  const w = frame.contentWindow;
+  const chapters = [
+    { chapter: 1, steps: CHAPTER_1, done: "() => G.mode === 'end' && S.chapter === 1" },
+    { chapter: 2, steps: CHAPTER_2, done: "() => G.mode === 'end' && $('ending').className === 'done2'" },
+  ];
+  const code = `(${playInGame})([${chapters.map(c => `{chapter: ${c.chapter}, steps: ${JSON.stringify(c.steps)}, done: ${c.done}}`).join(',')}])`;
+  const { results, errors, log } = await w.eval(code);
+  const ok = !errors.length && results.length === chapters.length && results.every(r => r.ok);
+  const status = document.getElementById('status');
+  status.textContent = ok ? 'PASS: both chapters reach their ending' : 'FAIL';
+  status.className = ok ? 'pass' : 'fail';
+  document.getElementById('summary').textContent = [
+    ...results.map(r => `Chapter ${r.chapter}: ${r.ok ? 'ok' : `FAILED. ${r.why}`}`),
+    ...errors.map(e => `Error: ${e}`),
+  ].join('\n');
+  document.getElementById('log').textContent = log.join('\n');
+  document.title = ok ? 'PASS' : 'FAIL';
+});

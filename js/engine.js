@@ -182,6 +182,7 @@ function render() {
     sc.fillStyle = `rgba(12,4,24,${G.fade})`;
     sc.fillRect(0, 0, 960, VIEW_H);
   }
+  if (G.timeCard) drawTimeCard(sc);
   if (G.outro) drawOutro(sc, G.t, G.outro);
   if (G.retro) ditherScene();
   renderText();
@@ -436,6 +437,7 @@ function updateUi() {
   $('panel').classList.toggle('busy', G.busy);
   for (const b of document.querySelectorAll('.kid')) b.classList.toggle('on', b.dataset.kid === S.active);
   for (const b of document.querySelectorAll('.slot')) b.classList.toggle('on', Boolean(G.item) && b.dataset.item === G.item);
+  $('map').hidden = S.chapter !== 2;
 }
 
 function paintCanvas(cv, draw) {
@@ -551,6 +553,7 @@ async function act(verb, spot, item) {
     setVerb(null);
     renderInventory();
   }
+  if (S.chapter === 2 && G.mode === 'play' && !G.cutscene) await tickClock();
 }
 
 function skipLine() {
@@ -780,6 +783,7 @@ function setUpUi() {
     if (v) setVerb(v[0]);
     if (['1', '2', '3'].includes(key)) switchKid(KIDS[key - 1]);
     if (key === 'h') giveHint();
+    if (key === 'm') openMap();
   });
   addEventListener('resize', resize);
 }
@@ -826,8 +830,10 @@ const AUTOSAVE_KEY = 'king-of-the-bucket-autosave';
 const menu = { page: 'settings', fromTitle: false, slot: null };
 const readAutosave = () => JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
 
+const TEST = new URLSearchParams(location.search).has('test');
+
 function autosave() {
-  if (G.mode !== 'play' || G.busy) return;
+  if (TEST || G.mode !== 'play' || G.busy) return;
   localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ name: 'Autosave', S, actors, time: Date.now() }));
 }
 
@@ -875,6 +881,8 @@ function renderMenu() {
   $('savePage').hidden = menu.page !== 'save';
   $('loadPage').hidden = menu.page !== 'load';
   $('resumePage').hidden = menu.page !== 'resume';
+  $('mapPage').hidden = menu.page !== 'map';
+  if (menu.page === 'map') renderMap();
   if (menu.page === 'resume') $('resumeInfo').textContent = describeSlot(readAutosave());
   if (menu.page === 'settings') {
     $('openSave').disabled = G.mode !== 'play' || G.busy;
@@ -901,7 +909,7 @@ function showMenu(page, fromTitle = false) {
 }
 
 function menuBack() {
-  if (menu.fromTitle) return closeSettings();
+  if (menu.fromTitle || menu.page === 'map') return closeSettings();
   return showMenu('settings');
 }
 
@@ -933,7 +941,7 @@ function restoreGame(saved) {
   if (!saved) return;
   closeSettings();
   startGame(false, saved.S.chapter);
-  S = saved.S;
+  S = Object.assign(saved.S.chapter === 2 ? freshState2() : freshState(), saved.S);
   actors = saved.actors;
   for (const a of Object.values(actors)) Object.assign(a, { walk: null, target: null, spinning: false });
   renderInventory();
@@ -975,7 +983,7 @@ function boot() {
   };
   setInterval(autosave, 2000);
   addEventListener('pagehide', autosave);
-  if (readAutosave()) showMenu('resume', true);
+  if (!TEST && readAutosave()) showMenu('resume', true);
   $('openLoad').onclick = () => showMenu('load');
   for (const b of document.querySelectorAll('#settingsMenu .back')) b.onclick = menuBack;
   const submitSave = () => {

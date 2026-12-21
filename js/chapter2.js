@@ -8,6 +8,7 @@ const freshState2 = () => ({
   cat: 'bag', catFood: 'pantry', pantry: false, laundry: 'stairs', laundryFly: 0, sock: false,
   stool: 'bath', flashlight: 'toybox', pantryLit: false, keys: 'cat', fridgeLocked: true,
   umbrella: 'stand', string: 'snapped', glasses: 'none', dadPen: false, dadGlasses: false,
+  songAsked: false, knowsSong: false, minute: 8, tasksDone: 0, kitchenClock: null,
   jamOpen: false, batteries: 'clock', flashlightOn: false, bottleClean: false, milkWarm: false, bread: 'pantry', jam: 'fridge', doorUnlocked: false,
 });
 
@@ -584,16 +585,6 @@ function kitchenBack(c) {
     oval(c, 0, -44, 6, 3, INK, null);
   });
 
-  at(c, 1010, 100, () => {
-    oval(c, 0, 0, 34, 34, '#fffdf6', INK, 3);
-    for (let i = 0; i < 12; i++) {
-      const a = (i * TAU) / 12;
-      line(c, [Math.cos(a) * 26, Math.sin(a) * 26, Math.cos(a) * 30, Math.sin(a) * 30], INK, i % 3 ? 1.6 : 3);
-    }
-    line(c, [0, 0, Math.cos(-Math.PI / 2 + (7.17 / 12) * TAU) * 16, Math.sin(-Math.PI / 2 + (7.17 / 12) * TAU) * 16], INK, 4);
-    line(c, [0, 0, Math.cos(-Math.PI / 2 + (10 / 60) * TAU) * 24, Math.sin(-Math.PI / 2 + (10 / 60) * TAU) * 24], INK, 2.5);
-    oval(c, 0, 0, 3, 3, '#e2503f', null);
-  });
 
   line(c, [1056, 118, 1186, 116], INK, 7);
   line(c, [1056, 118, 1186, 116], '#a86a3a', 4);
@@ -829,7 +820,26 @@ Object.assign(ITEM_INFO, {
   },
 });
 
-ITEM_INFO.phone.on.use = k => (S.chapter === 2 ? phoneInTheMorning(k) : run(DEFAULTS.use, k));
+ITEM_INFO.phone.on.use = k => (S.chapter === 2 ? usePhone2(k) : run(DEFAULTS.use, k));
+
+async function usePhone2(k) {
+  if (S.songAsked && !S.knowsSong) return textMom(k);
+  return phoneInTheMorning(k);
+}
+
+async function textMom(k) {
+  active().hold = 'phone';
+  await say(k, 'Texting Mom: "Negev wants the Cheerios song. What are the words? HELP."');
+  await say('dad', 'ALMA! NO PHONE IN THE MORNING!');
+  await say(k, 'It is for MOM! It is an EMERGENCY!');
+  await say('dad', '...Fine. Say hi from me.');
+  Sound.play('chime');
+  await wait(500);
+  await say(k, 'Mom says: "Cheerio, cheerio, round and round they go. One for the tummy and one for the toe!"');
+  await say(k, 'And: "Tell Dad the lunchboxes are empty." ...A bit late, Mom.');
+  active().hold = null;
+  S.knowsSong = true;
+}
 ITEM_INFO.spinner.on.useWith = { any: { all: 'The spinner only spins. It does not do anything else. That is its beauty.' } };
 
 async function phoneInTheMorning(k) {
@@ -1131,6 +1141,7 @@ async function takeBatteries(k) {
   await say(k, S.stool === 'fridge' && !has(k, 'stool') ? 'I borrow the stool from the fridge for a second...' : 'Up on the stool...');
   Sound.play('click');
   S.batteries = 'taken';
+  S.kitchenClock = S.minute;
   active().pose = null;
   gain(k, 'batteries');
   await say(k, 'Two batteries! The clock stopped. Time is frozen. Nobody is late now.');
@@ -1187,7 +1198,18 @@ async function unlockFrontDoor(k) {
 }
 
 async function feedCheerios(k) {
-  await say(k, 'Breakfast is served, Your Highness.');
+  if (!S.knowsSong) {
+    S.songAsked = true;
+    await say(k, 'Breakfast is served, Your Highness.');
+    Sound.play('nope');
+    await say('negev', 'NO! SONG! MAMA SONG!');
+    return say(k, {
+      alma: 'The Cheerios song. Mom sings it every morning. I never listened to the words.|But I have a phone. And Mom has answers.',
+      omer: 'Mom sings him a Cheerios song. Nobody knows the words. Alma could text Mom. She has the only phone.',
+      yanai: 'He wants Mom\'s song! I only know the tune. Alma has a phone. She can ask Mom!',
+    }[k]);
+  }
+  await say(k, 'Cheerio, cheerio, round and round they go...|One for the tummy and one for the toe!');
   active().pose = 'reach';
   await wait(400);
   lose(k, 'cheerios');
@@ -1591,7 +1613,7 @@ SPOTS.push(
     useWith: { spinner: hypnotise, negevShoes: putNegevShoes, cheerios: feedCheerios, milkBottle: giveBottle },
   }),
   kitchenSpot('clock', 'kitchen clock', [974, 64, 72, 72], [1010, 364], 'look', {
-    look: k => say(k, S.batteries === 'clock' ? 'Ten past seven. The bus comes at seven thirty. The clock runs on batteries. Like Negev.' : 'Stopped at ten past seven. Technically, we are not late.'),
+    look: k => say(k, S.batteries === 'clock' ? `${clockTime(S.minute)}. The bus comes at 7:30. The clock runs on batteries. Like Negev.` : `Stopped at ${clockTime(S.kitchenClock)}. In here, we are never late. The other clocks disagree.`),
     pickup: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'No more batteries in there.')),
     open: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'Empty. Like time itself.')),
     useWith: { stool: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'No more batteries in there.')) },
@@ -1624,6 +1646,7 @@ function hintText2() {
   }
   if (!S.negevFed) {
     const s = someone('cheerios');
+    if (s && S.songAsked && !S.knowsSong) return ['Only Mom knows the Cheerios song. Who can reach Mom?', 'Alma should USE her phone to text Mom.'];
     if (s) return ['Negev is starving!', `${NAMES[s]} should GIVE the Cheerios to Negev.`];
     if (S.stool === 'fridge') return ['The Cheerios are up high.', 'PICK UP the Cheerios from the top of the fridge.'];
     const stool = someone('stool');
@@ -2765,5 +2788,184 @@ async function busLeaves() {
   $('ending').hidden = false;
   $('ending').className = 'done2';
 }
+
+const CLOCKS = {
+  kids: [1050, 100, 26, '#49b4e8'],
+  landing: [815, 224, 24, '#c98a52'],
+  hall: [520, 92, 26, '#e2503f'],
+  kitchen: [1010, 100, 30, '#fffdf6'],
+};
+
+const clockTime = minute => `7:${String(Math.round(minute)).padStart(2, '0')}`;
+
+function drawWallClock(c, x, y, r, minute, rim) {
+  at(c, x, y, () => {
+    oval(c, 0, 0, r + 5, r + 5, rim, INK, 3);
+    oval(c, 0, 0, r, r, '#fffdf6', INK, 2);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12;
+      line(c, [Math.cos(a) * r * 0.78, Math.sin(a) * r * 0.78, Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9], INK, i % 3 ? 1.4 : 2.6);
+    }
+    const hour = -Math.PI / 2 + ((7 + minute / 60) / 12) * TAU;
+    const hand = -Math.PI / 2 + (minute / 60) * TAU;
+    line(c, [0, 0, Math.cos(hour) * r * 0.48, Math.sin(hour) * r * 0.48], INK, 3.6);
+    line(c, [0, 0, Math.cos(hand) * r * 0.74, Math.sin(hand) * r * 0.74], INK, 2.4);
+    oval(c, 0, 0, 2.6, 2.6, '#e2503f', null);
+  });
+}
+
+function drawRoomClock(c, room) {
+  const [x, y, r, rim] = CLOCKS[room];
+  const stopped = room === 'kitchen' && S.kitchenClock != null;
+  drawWallClock(c, x, y, r, stopped ? S.kitchenClock : G.clockMinute ?? S.minute, rim);
+}
+
+for (const room of Object.keys(CLOCKS)) ROOMS[room].props.push({ y: 1, draw: c => drawRoomClock(c, room) });
+
+function drawTimeCard(c) {
+  const minute = G.timeCard.minute;
+  c.fillStyle = 'rgba(20,7,31,.78)';
+  c.beginPath();
+  c.roundRect(778, 20, 164, 200, 18);
+  c.fill();
+  drawWallClock(c, 860, 84, 50, minute, '#ffd23e');
+  c.font = `bold 34px ${FONT}`;
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.lineWidth = 7;
+  c.strokeStyle = '#14071f';
+  c.strokeText(clockTime(minute), 860, 182);
+  c.fillStyle = minute >= 26 ? '#ff7a7a' : '#ffd23e';
+  c.fillText(clockTime(minute), 860, 182);
+  c.font = `bold 16px ${FONT}`;
+  c.lineWidth = 5;
+  c.strokeText('BUS AT 7:30', 860, 206);
+  c.fillStyle = '#fff6dc';
+  c.fillText('BUS AT 7:30', 860, 206);
+}
+
+const TIME_CALLS = {
+  11: 'IT IS 7:11! The bus is at 7:30! Plenty of time! ...Is it plenty?',
+  14: '7:14! Why does shaving take longer every year?',
+  17: '7:17! We are halfway there! Halfway to what? HALFWAY!',
+  20: '7:20! TEN MINUTES! That is like... ten whole minutes!',
+  23: '7:23! Somebody check the bus is not early!',
+  26: '7:26! FOUR MINUTES! I can hear the bus thinking about coming!',
+  29: '7:29! EVERYBODY TO THE FRONT DOOR! NOW-ISH!',
+};
+
+async function timeCall(minute) {
+  const from = S.minute;
+  G.timeCard = { minute: from };
+  try {
+    Sound.play('ring');
+    await tween(900, q => {
+      G.timeCard.minute = from + (minute - from) * q;
+      G.clockMinute = G.timeCard.minute;
+    });
+    S.minute = minute;
+    G.clockMinute = null;
+    G.timeCard.minute = minute;
+    await say('dad', TIME_CALLS[minute] || `${clockTime(minute)}! The bus is at 7:30!`);
+  } finally {
+    S.minute = minute;
+    G.clockMinute = null;
+    G.timeCard = null;
+  }
+}
+
+async function tickClock() {
+  const done = 7 - missingTasks().length;
+  if (done <= S.tasksDone) return;
+  S.tasksDone = done;
+  await cutscene(() => timeCall(8 + done * 3));
+}
+
+const clockLook = k => say(k, `${clockTime(S.minute)}. The bus comes at 7:30. ${S.minute >= 26 ? 'RUN!' : 'Plenty of time. Probably.'}`);
+
+SPOTS.push(
+  kidsSpot('kidsClock', 'clock', [1020, 70, 60, 60], [1050, 366], 'look', { look: clockLook }),
+  landingSpot('landingClock', 'clock', [787, 196, 56, 56], [815, 366], 'look', { look: clockLook }),
+  hallSpot('hallClock', 'clock', [490, 62, 60, 60], [520, 368], 'look', { look: clockLook }),
+);
+
+const UPSTAIRS = new Set(['kids', 'landing', 'dadbath']);
+const MAP_ROOMS = {
+  kids: [92, 374, 1],
+  landing: [600, 374, 1],
+  dadbath: [92, 374, 1],
+  hall: [640, 376, 1],
+  kitchen: [1280, 372, -1],
+};
+
+function mapLinks(k) {
+  const free = !has(k, 'stool');
+  const both = (a, b, open) => (open ? [[a, b], [b, a]] : []);
+  return [
+    ...both('kids', 'landing', true),
+    ...both('landing', 'dadbath', true),
+    ...both('landing', 'hall', S.bookcase && free),
+    ...both('hall', 'kitchen', true),
+    ...(k === 'yanai' && free ? [['kids', 'kitchen']] : []),
+  ];
+}
+
+function reachableRooms(k) {
+  const links = mapLinks(k);
+  const seen = new Set([actors[k].room]);
+  const queue = [actors[k].room];
+  while (queue.length) {
+    const room = queue.shift();
+    for (const [a, b] of links) {
+      if (a === room && !seen.has(b)) {
+        seen.add(b);
+        queue.push(b);
+      }
+    }
+  }
+  return seen;
+}
+
+function renderMap() {
+  const k = S.active;
+  const here = actors[k].room;
+  const reach = reachableRooms(k);
+  $('mapNote').textContent = `Where should ${NAMES[k]} go?`;
+  for (const b of document.querySelectorAll('#mapPage [data-room]')) {
+    const room = b.dataset.room;
+    const kids = KIDS.filter(q => actors[q].room === room).map(q => NAMES[q]);
+    b.classList.toggle('here', room === here);
+    b.disabled = room === here || !reach.has(room);
+    b.querySelector('small').textContent = room === here ? `${NAMES[k]} is here` : !reach.has(room) ? 'No way there yet' : kids.join(', ');
+  }
+}
+
+function openMap() {
+  if (G.mode !== 'play' || G.busy || S.chapter !== 2) return;
+  showMenu('map');
+}
+
+async function mapTravel(room) {
+  closeSettings();
+  const k = S.active;
+  const from = actors[k].room;
+  if (G.mode !== 'play' || G.busy || room === from || !reachableRooms(k).has(room)) return;
+  G.action++;
+  G.busy = true;
+  updateUi();
+  try {
+    dropHold(k);
+    const [x, y, face] = MAP_ROOMS[room];
+    if (S.bookcase && UPSTAIRS.has(from) !== UPSTAIRS.has(room)) S.usedPassage = true;
+    await enterRoom(active(), room, x, y, face);
+  } finally {
+    G.busy = false;
+    setVerb(null);
+    renderInventory();
+  }
+}
+
+for (const b of document.querySelectorAll('#mapPage [data-room]')) b.onclick = () => mapTravel(b.dataset.room);
+$('map').onclick = openMap;
 
 boot();

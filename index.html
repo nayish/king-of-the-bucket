@@ -13,6 +13,7 @@
   <canvas id="text" aria-hidden="true"></canvas>
   <button id="skip" type="button" hidden>Skip ▶▶</button>
   <nav id="tools" hidden>
+    <button id="map" type="button" title="House map (M)" aria-label="House map" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 5.5l6-2.5 7 2.5 6-2.5v15.5l-6 2.5-7-2.5-6 2.5z" fill="#9df0dc" stroke="#2a1430" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 3v15.5M15.5 5.5V21" stroke="#2a1430" stroke-width="1.6"/><path d="M11 10.5l1.6 1.6M12.6 10.5L11 12.1" stroke="#e2503f" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <button id="hint" type="button" title="Hint (H)" aria-label="Hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.7.5 1.1 1.3 1.1 2.1v.6h5.4v-.6c0-.8.4-1.6 1.1-2.1A6.5 6.5 0 0 0 12 2.5z" fill="#ffd23e" stroke="#2a1430" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.6 19.5h4.8M10.4 22h3.2" stroke="#2a1430" stroke-width="2" stroke-linecap="round"/><path d="M9.5 7.5a3 3 0 0 1 2.5-1.6" stroke="#fff6c4" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg></button>
     <button id="settings" type="button" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" fill="#c9ccd6" stroke="#2a1430" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.2" fill="#5c2f86" stroke="#2a1430" stroke-width="1.6"/></svg></button>
   </nav>
@@ -49,6 +50,26 @@
       <div class="actions">
         <button class="back" type="button">Back</button>
         <span></span>
+      </div>
+    </div>
+    <div class="sheet" id="mapPage" role="dialog" aria-label="House map" hidden>
+      <h2>The house</h2>
+      <p class="note" id="mapNote"></p>
+      <div class="house">
+        <div class="roof"></div>
+        <div class="storey">
+          <button type="button" data-room="kids">Kids' room<small></small></button>
+          <button type="button" data-room="dadbath">Dad's bathroom<small></small></button>
+          <button type="button" data-room="landing">Landing<small></small></button>
+        </div>
+        <div class="storey two">
+          <button type="button" data-room="kitchen">Kitchen<small></small></button>
+          <button type="button" data-room="hall">Hall<small></small></button>
+        </div>
+      </div>
+      <div class="actions">
+        <span></span>
+        <button class="back" type="button">Close</button>
       </div>
     </div>
     <div class="sheet" id="resumePage" role="dialog" aria-label="Welcome back" hidden>

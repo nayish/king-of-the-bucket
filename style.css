@@ -64,6 +64,14 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 #settingsMenu form button[type=submit] { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
 #settingsMenu .actions { display: flex; justify-content: space-between; margin-top: 16px; }
 #settingsMenu #newGame { color: #ffb0b0; }
+#settingsMenu .house { display: flex; flex-direction: column; gap: 6px; padding: 0 10px 10px; background: #2a1440; border: 3px solid #5c2f86; border-top: 0; border-radius: 0 0 12px 12px; }
+#settingsMenu .roof { height: 46px; margin: 0 -13px; background: #e2503f; border: 3px solid #2a1430; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+#settingsMenu .storey { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#settingsMenu .storey.two { grid-template-columns: 1fr 1fr; }
+#settingsMenu .house button { min-height: 74px; display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 18px; }
+#settingsMenu .house small { font-size: 13px; font-weight: 400; opacity: .85; min-height: 1em; }
+#settingsMenu .house button.here { background: #9df0dc; color: #2a1430; border-color: #2a1430; opacity: 1; }
+#settingsMenu .house button:disabled:not(.here) { opacity: .45; }
 #settingsMenu #closeSettings { padding: 6px 26px; background: #ffd23e; color: #2a1430; border-color: #b8651b; }
 
 #panel {

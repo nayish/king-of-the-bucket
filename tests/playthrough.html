@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Playthrough test</title>
+  <style>
+    body { font: 14px/1.4 ui-monospace, monospace; background: #160a24; color: #e8dcff; margin: 16px; }
+    h1 { font-size: 22px; }
+    .pass { color: #7fe08a; }
+    .fail { color: #ff7a7a; }
+    iframe { width: 960px; height: 600px; border: 2px solid #5c2f86; display: block; margin: 12px 0; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1 id="status">Running…</h1>
+  <pre id="summary"></pre>
+  <iframe id="game" src="../index.html?test"></iframe>
+  <pre id="log"></pre>
+  <script src="playthrough.js"></script>
+</body>
+</html>
