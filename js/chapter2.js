@@ -1634,7 +1634,7 @@ function landingBack(c) {
   glow(c, 671, 130, 200, 'rgba(255,235,170,.35)');
 }
 
-function drawBookcase(c, t) {
+function drawSecretBookcase(c, t) {
   const q = S.bookcaseOpen;
   if (q > 0) {
     poly(c, [352, 322, 354, 64, 548, 62, 550, 322], '#1c1030', INK, 3);
@@ -2091,7 +2091,7 @@ Object.assign(ROOMS, {
     maxX: 1140,
     back: landingBack,
     props: [
-      { y: 1, draw: drawBookcase },
+      { y: 1, draw: drawSecretBookcase },
       { y: 330, draw: drawPenOnFloor },
       { y: 340, draw: drawVacuum },
     ],
