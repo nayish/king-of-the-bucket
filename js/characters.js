@@ -594,7 +594,7 @@ function drawMom(c, s) {
   path(c, 'M5,-137 L17,-137 L17,-121 L5,-121Z', '#fffdf6', INK, 1.6);
   path(c, 'M5,-137 L17,-137 L17,-133 L5,-133Z', '#ff9b3d', null);
   oval(c, 9, -127, 2.2, 2.6, '#c9a07c', null);
-  at(c, 2, -200, () => drawMomHead(c, s), 1.06);
+  at(c, 2, -200, () => drawMomHead(c, s), 0.97, 1.06);
   drawArm(c, -15, -152, -27, -100, -6, SCRUBS);
   c.restore();
 }
