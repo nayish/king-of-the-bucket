@@ -15,13 +15,16 @@ const anything = new Proxy(function stub() {}, {
 });
 
 const context = vm.createContext({
-  console, Math, Date, Promise, window: {}, document: anything, Path2D: anything, performance, Audio: anything, localStorage: anything, VOICE_CLIPS: {},
+  console, Math, Date, Promise, JSON, URLSearchParams, location: { search: '' }, window: {}, document: anything, Path2D: anything, performance, Audio: anything, localStorage: anything, VOICE_CLIPS: {},
   innerWidth: 960, innerHeight: 600, devicePixelRatio: 1,
   requestAnimationFrame: () => 0, addEventListener: () => 0, setTimeout, setInterval: () => 0,
 });
 for (const file of ['draw', 'characters', 'rooms', 'outside', 'audio', 'engine', 'story', 'chapter2']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'js', `${file}.js`), 'utf8'), context, { filename: `${file}.js` });
 }
+
+const testSource = fs.readFileSync(path.join(root, 'tests', 'playthrough.js'), 'utf8');
+const chapter2Steps = testSource.slice(testSource.indexOf('const CHAPTER_2 = ') + 'const CHAPTER_2 = '.length, testSource.indexOf('];', testSource.indexOf('const CHAPTER_2 = ')) + 1);
 
 const sweep = `(async () => {
   const lines = new Map();
@@ -63,7 +66,11 @@ const sweep = `(async () => {
   for (const state of states) for (const k of KIDS) for (const owner of [null, ...KIDS]) for (const item of ['snack', 'ball', 'shampoo']) {
     setUp(state, k, 0);
     if (owner) actors[owner].inv.push(item);
-    for (const hint of hintText()) await say(k, hint);
+    const [soft, clear] = hintText();
+    await say(k, soft);
+    await say(k, clear);
+    const middle = hintWhoAndWhere(clear);
+    if (middle) await say(k, middle);
   }
   for (const k of KIDS) {
     for (const q of KIDS.filter(o => o !== k)) await say(k, inOtherRoom(q));
@@ -71,6 +78,105 @@ const sweep = `(async () => {
     await finale(k);
   }
   await intro();
+
+  enterRoom = async (a, room, x, y, face) => Object.assign(a, { room, x, y, face });
+  const ROOMS2 = ['kids', 'landing', 'dadbath', 'hall', 'kitchen'];
+  S = freshState2();
+  actors = freshActors2();
+  G.mode = 'play';
+  await intro2();
+  const snaps = [JSON.stringify({ S, actors })];
+  for (const [kid, verb, id, item] of ${chapter2Steps}) {
+    S.active = kid;
+    G.busy = false;
+    if (verb === 'map') await mapTravel(id);
+    else {
+      const spot = id.startsWith('item:') ? itemSpot(id.slice(5)) : id.startsWith('kid:') ? kidSpot(id.slice(4)) : SPOTS.find(s => s.id === id && s.room === actors[kid].room && (!s.when || s.when()));
+      if (!spot) throw new Error('Chapter 2 step not found: ' + kid + ' ' + verb + ' ' + id);
+      await act(verb, spot, item);
+    }
+    snaps.push(JSON.stringify({ S, actors }));
+  }
+  await ending2();
+  const restore = (snap, k, room, seen) => {
+    ({ S, actors } = JSON.parse(snap));
+    S.active = k;
+    if (room) actors[k].room = room;
+    if (seen != null) S.seen = new Proxy({}, { get: () => seen, set: () => true });
+    Object.assign(G, { busy: false, cutscene: false, mode: 'play' });
+  };
+  const spots2 = SPOTS.filter(s => ROOMS2.includes(s.room));
+  const deep = new Set([0, Math.floor(snaps.length / 2), snaps.length - 1]);
+  for (const [n, snap] of snaps.entries()) {
+    for (const k of KIDS) {
+      const seens = deep.has(n) ? [0, 1, 2, 3] : [0];
+      for (const seen of seens) {
+        for (const spot of spots2) {
+          restore(snap, k, spot.room, seen);
+          if (spot.when && !spot.when()) continue;
+          for (const [verb] of VERBS) {
+            restore(snap, k, spot.room, seen);
+            await run(spot.on[verb] ?? DEFAULTS[verb], k);
+          }
+          for (const way of ['give', 'useWith']) {
+            const on = spot.on[way] || {};
+            for (const item of [...Object.keys(on).filter(i => i !== 'any' && ITEM_INFO[i]), 'phone']) {
+              restore(snap, k, spot.room, seen);
+              if (!actors[k].inv.includes(item)) actors[k].inv.push(item);
+              await run(on[item] || on.any || DEFAULTS[way], k, item);
+            }
+          }
+        }
+        for (const item of Object.keys(ITEM_INFO)) {
+          for (const [verb] of VERBS) {
+            restore(snap, k, null, seen);
+            if (!actors[k].inv.includes(item)) actors[k].inv.push(item);
+            await run(itemSpot(item).on[verb] ?? DEFAULTS[verb], k);
+          }
+          const on = itemSpot(item).on.useWith || {};
+          for (const other of Object.keys(on).filter(i => i !== 'any' && ITEM_INFO[i])) {
+            restore(snap, k, null, seen);
+            for (const i of [item, other]) if (!actors[k].inv.includes(i)) actors[k].inv.push(i);
+            await run(on[other], k, other);
+          }
+        }
+        for (const q of KIDS.filter(o => o !== k)) {
+          for (const [verb] of VERBS) {
+            restore(snap, k, null, seen);
+            actors[q].room = actors[k].room;
+            await run(kidSpot(q).on[verb] ?? DEFAULTS[verb], k);
+          }
+          for (const item of Object.keys(ITEM_INFO)) {
+            restore(snap, k, null, seen);
+            actors[q].room = actors[k].room;
+            if (!actors[k].inv.includes(item)) actors[k].inv.push(item);
+            const on = kidSpot(q).on.give || {};
+            await run(on[item] || on.any || DEFAULTS.give, k, item);
+          }
+          await say(k, inOtherRoom(q));
+        }
+      }
+      restore(snap, k);
+      const all = KIDS.flatMap(q => actors[q].inv);
+      for (const q of KIDS) actors[q].inv = q === k ? all : [];
+      for (const owners of ['as is', 'one kid']) {
+        if (owners === 'as is') restore(snap, k);
+        const [soft, clear] = hintText2();
+        await say('dad', soft);
+        await say('dad', clear);
+        const middle = hintWhoAndWhere(clear);
+        if (middle) await say('dad', middle);
+        if (owners === 'as is') for (const q of KIDS) actors[q].inv = q === k ? all : [];
+      }
+    }
+    restore(snap, 'alma');
+    for (const m of [...MUTTERS, ...DAD_SHOUTS]) {
+      const line = m();
+      if (line) await say('dad', line);
+    }
+    for (const line of missingTasks()) await say('dad', line);
+  }
+  for (const line of Object.values(TIME_CALLS)) await say('dad', line);
   return [...lines.values()];
 })()`;
 

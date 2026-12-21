@@ -653,6 +653,6 @@ function drawTitle(c, t) {
     });
     c.textBaseline = 'alphabetic';
   };
-  word('KING OF THE', 58, 44, 1.04, 1);
-  word('BUCKET', 136, 104, 1.02, 3);
+  word('FAMILY', 66, 74, 1.04, 1);
+  word('MADNESS', 152, 96, 1.02, 3);
 }

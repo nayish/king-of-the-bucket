@@ -24,6 +24,7 @@ let heard;
 tts.tokenizer = (sounds, options) => {
   let out = [...MODEL_SPELLING, ...NAMES].reduce((text, [from, to]) => text.replace(from, to), sounds);
   if (/\bow\b/i.test(current.words)) out = out.replace(/ˈO(?![a-zɡɹʃ])/, 'ˈW');
+  out = out.replace(/Iəm(?=\s|$|[.!?,])/g, 'ˈI æm');
   if (SPEECH[current.who]) out = SPEECH[current.who](out);
   heard = out;
   return tokenizer(out, options);

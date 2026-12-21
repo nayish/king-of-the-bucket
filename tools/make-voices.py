@@ -1,8 +1,8 @@
 """Makes voice/*.m4a and js/voices.js from the game's lines with the Kokoro voice model.
 
 Set up once: cd tools/kokoro && npm install
-Run:         python3 tools/make-voices.py            all characters
-             python3 tools/make-voices.py omer dad   only these
+Run:         python3 tools/make-voices.py            every line that has no clip yet
+             python3 tools/make-voices.py omer dad   every line of these characters, again
 """
 import array
 import json
@@ -29,6 +29,7 @@ CAST = {
     'yanai': {'voice': 'af_bella', 'size': 1.36, 'tempo': 0.98},
     'negev': {'voice': 'af_aoede', 'size': 1.6, 'tempo': 0.9},
     'dad': {'voice': 'am_michael', 'size': 0.92, 'tempo': 0.78},
+    'mom': {'voice': 'af_bella', 'size': 1.1, 'tempo': 0.94},
 }
 
 SPOKEN = [
@@ -106,7 +107,7 @@ def finish(job, folder):
 
 
 def main():
-    chosen = sys.argv[1:] or list(CAST)
+    chosen = sys.argv[1:]
     listing = ROOT / 'js' / 'voices.js'
     (ROOT / 'voice').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -115,7 +116,9 @@ def main():
         lines = json.loads((folder / 'lines.json').read_text())
         wanted = {f"{l['id']}-{key_of(l['text'])}" for l in lines}
         clips = json.loads(listing.read_text().split('VOICE_CLIPS = ', 1)[1].rstrip().rstrip(';')) if listing.exists() else {}
-        jobs = [plan(l) for l in lines if l['id'] in chosen]
+        missing = lambda l: l['id'] in CAST and f"{l['id']}-{key_of(l['text'])}" not in clips
+        jobs = [plan(l) for l in lines if (l['id'] in chosen if chosen else missing(l))]
+        print(f'{len(jobs)} clips to make')
         (folder / 'jobs.json').write_text(json.dumps(jobs))
         subprocess.run(['node', str(ROOT / 'tools' / 'kokoro' / 'speak.mjs'), str(folder / 'jobs.json'), tmp], check=True)
         with ThreadPoolExecutor(6) as pool:

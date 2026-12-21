@@ -56,9 +56,20 @@ function stateOf(a, t) {
   };
 }
 
+const TALL_HEIGHT = 1206;
+
 function resize() {
-  const s = Math.min(innerWidth / 960, innerHeight / 600);
-  $('stage').style.transform = `translate(-50%,-50%) scale(${s})`;
+  const width = document.documentElement.clientWidth || innerWidth;
+  const height = window.visualViewport ? visualViewport.height : innerHeight;
+  G.layoutMode = G.mode;
+  const tall = G.mode === 'play' && height / width >= TALL_HEIGHT / 960;
+  const wasTall = $('stage').classList.contains('tall');
+  $('stage').classList.toggle('tall', tall);
+  document.body.classList.toggle('tall', tall);
+  if (tall !== wasTall && G.mode === 'play') renderInventory();
+  const stageHeight = tall ? TALL_HEIGHT : 600;
+  const s = Math.min(width / 960, height / stageHeight);
+  $('stage').style.transform = `translate(${(width - 960 * s) / 2}px,${(height - stageHeight * s) / 2}px) scale(${s})`;
   G.cssScale = s;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   const hi = clamp(s * dpr, 0.5, 2.5);
@@ -183,6 +194,7 @@ function render() {
     sc.fillRect(0, 0, 960, VIEW_H);
   }
   if (G.timeCard) drawTimeCard(sc);
+  if (G.chapterCard) drawChapterCard(sc);
   if (G.outro) drawOutro(sc, G.t, G.outro);
   if (G.retro) ditherScene();
   renderText();
@@ -453,7 +465,8 @@ function paintCanvas(cv, draw) {
 
 function renderInventory() {
   const inv = active().inv;
-  $('inventory').replaceChildren(...Array.from({ length: 6 }, (_, i) => {
+  const visible = $('stage').classList.contains('tall') ? 8 : 6;
+  $('inventory').replaceChildren(...Array.from({ length: Math.max(visible, Math.ceil(inv.length / 2) * 2) }, (_, i) => {
     const item = inv[i];
     const b = document.createElement('button');
     b.className = 'slot';
@@ -689,6 +702,7 @@ function frame(dt) {
 
 let lastTime = 0;
 function loop(now) {
+  if ((G.mode === 'play') !== (G.layoutMode === 'play')) resize();
   const dt = Math.min(50, now - lastTime);
   lastTime = now;
   frame(dt);
@@ -786,6 +800,7 @@ function setUpUi() {
     if (key === 'm') openMap();
   });
   addEventListener('resize', resize);
+  if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 }
 
 async function cutscene(fn) {
@@ -804,10 +819,48 @@ async function cutscene(fn) {
   }
 }
 
-function startGame(withIntro, chapter = 1) {
+const CHAPTER_NAMES = { 1: 'King of the Bucket', 2: 'The Morning' };
+
+async function showChapterCard(chapter) {
+  G.fade = 1;
+  G.chapterCard = { chapter, alpha: 0 };
+  try {
+    await tween(700, q => {
+      G.chapterCard.alpha = q;
+    });
+    await wait(1600);
+    await tween(600, q => {
+      G.chapterCard.alpha = 1 - q;
+    });
+  } finally {
+    G.chapterCard = null;
+  }
+}
+
+function drawChapterCard(c) {
+  const { chapter, alpha } = G.chapterCard;
+  c.save();
+  c.globalAlpha = alpha;
+  c.textAlign = 'center';
+  c.lineJoin = 'round';
+  c.font = `bold 30px ${FONT}`;
+  c.lineWidth = 7;
+  c.strokeStyle = INK;
+  c.strokeText(`Chapter ${chapter}`, 480, 190);
+  c.fillStyle = '#9df0dc';
+  c.fillText(`Chapter ${chapter}`, 480, 190);
+  c.font = '900 66px "Arial Black",Impact,sans-serif';
+  c.lineWidth = 12;
+  c.strokeText(CHAPTER_NAMES[chapter], 480, 268);
+  c.fillStyle = lin(c, 0, 230, 0, 270, '#fffbc0', '#ffd23e', '#ff7a2f', '#f0335e');
+  c.fillText(CHAPTER_NAMES[chapter], 480, 268);
+  c.restore();
+}
+
+function startGame(withIntro, chapter = 1, withCard = true) {
   S = chapter === 2 ? freshState2() : freshState();
   actors = chapter === 2 ? freshActors2() : freshActors();
-  Object.assign(G, { mode: 'play', cam: 0, fade: 0, zoom: null, outro: null, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
+  Object.assign(G, { mode: 'play', chapterCard: null, cam: 0, fade: 0, zoom: null, outro: null, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
   $('title').hidden = true;
   $('ending').hidden = true;
   $('ending').className = '';
@@ -819,7 +872,10 @@ function startGame(withIntro, chapter = 1) {
   Sound.start();
   Voice.unlock();
   if (!withIntro) return undefined;
-  return cutscene(chapter === 2 ? intro2 : intro);
+  return cutscene(async () => {
+    if (withCard) await showChapterCard(chapter);
+    await (chapter === 2 ? intro2 : intro)();
+  });
 }
 
 const SAVE_SLOTS = [1, 2, 3, 4, 5];
@@ -1003,7 +1059,7 @@ function boot() {
   resize();
   $('start').onclick = () => startGame(true);
   $('chapter2').onclick = () => startGame(true, 2);
-  $('next').onclick = () => startGame(true, 2);
+  $('next').onclick = () => startGame(true, 2, false);
   $('again').onclick = () => startGame(S.chapter === 2, S.chapter);
   requestAnimationFrame(loop);
 }
