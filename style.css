@@ -12,7 +12,11 @@ body.tall #turnPhone { display: none; }
 #stage.tall #tools button { width: 44px; height: 44px; }
 #stage.tall #verbs { left: 16px; right: 16px; width: auto; top: 60px; gap: 10px 12px; }
 #stage.tall .verb { height: 76px; font-size: 30px; }
-#stage.tall #inventory { left: 16px; right: 16px; width: auto; top: 322px; grid-template-rows: repeat(2, 112px); grid-auto-columns: calc((100% - 30px) / 4); gap: 10px; }
+#stage.tall #pocket { left: 16px; right: 16px; width: auto; top: 322px; height: 234px; }
+#stage.tall #inventory { grid-template-rows: repeat(2, 112px); grid-auto-columns: calc((100% - 30px) / 4); gap: 10px; }
+#stage.tall .pocket-arrow { width: 60px; height: 60px; margin-top: -30px; font-size: 48px; line-height: 44px; }
+#stage.tall #pocketPrev { left: -8px; }
+#stage.tall #pocketNext { right: -8px; }
 #stage.tall .slot { height: 112px; }
 #stage.tall .slot canvas { transform: scale(1.7); }
 #stage.tall #kids { left: 16px; right: 16px; width: auto; top: 572px; gap: 14px; }
@@ -110,10 +114,19 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 .verb.suggest { color: #ffe45c; border-color: #b07a2c; }
 .verb.on { color: #2a1430; background: #ffd23e; border-color: #b8651b; transform: translateY(2px); }
 
+#pocket { position: absolute; left: 416px; top: 37px; width: 246px; height: 134px; }
 #inventory {
-  position: absolute; left: 416px; top: 37px; width: 246px; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 64px);
-  grid-auto-columns: calc((100% - 12px) / 3); gap: 6px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: #5c2f86 transparent;
+  position: absolute; inset: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 64px);
+  grid-auto-columns: calc((100% - 12px) / 3); gap: 6px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none;
 }
+#inventory::-webkit-scrollbar { display: none; }
+.pocket-arrow {
+  position: absolute; top: 50%; z-index: 1; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%;
+  font-size: 26px; font-weight: 900; line-height: 22px; color: #2a1430; background: #ffd23e; border: 3px solid #2a1430; box-shadow: 0 3px 0 #2a1430;
+}
+.pocket-arrow:hover { background: #fff08a; transform: scale(1.1); }
+#pocketPrev { left: -14px; }
+#pocketNext { right: -14px; }
 .slot { scroll-snap-align: start; }
 .slot {
   height: 64px; display: grid; place-items: center; border-radius: 12px; border: 2px solid #5c2f86;
@@ -133,7 +146,7 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 .kid span { display: block; font-size: 17px; font-weight: 700; color: var(--voice); }
 .kid:hover { filter: none; }
 .kid.on { filter: none; border-color: var(--voice); transform: translateY(-4px); background: radial-gradient(circle at 50% 42%, #a866e0, #3f1b68); }
-#panel.busy #verbs, #panel.busy #inventory, #panel.busy #kids { opacity: .7; }
+#panel.busy #verbs, #panel.busy #pocket, #panel.busy #kids { opacity: .7; }
 
 #choices { position: absolute; inset: 12px 16px; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
 #choices button { padding: 4px 12px; text-align: left; font-size: 19px; font-weight: 700; color: var(--voice); border-radius: 10px; }

@@ -367,6 +367,7 @@ function gain(k, item) {
   actors[k].inv.push(item);
   Sound.play('pick');
   renderInventory();
+  if (k === S.active) $('inventory').scrollLeft = $('inventory').scrollWidth;
 }
 function lose(k, item) {
   actors[k].inv = actors[k].inv.filter(i => i !== item);
@@ -463,6 +464,18 @@ function paintCanvas(cv, draw) {
   draw(c, w, h);
 }
 
+function updatePocketArrows() {
+  const inv = $('inventory');
+  const end = inv.scrollWidth - inv.clientWidth;
+  $('pocketPrev').hidden = inv.scrollLeft <= 2;
+  $('pocketNext').hidden = inv.scrollLeft >= end - 2;
+}
+
+function scrollPocket(direction) {
+  const inv = $('inventory');
+  inv.scrollBy({ left: direction * inv.clientWidth });
+}
+
 function renderInventory() {
   const inv = active().inv;
   const visible = $('stage').classList.contains('tall') ? 8 : 6;
@@ -490,6 +503,7 @@ function renderInventory() {
     }
     return b;
   }));
+  updatePocketArrows();
 }
 
 function itemSpot(item) {
@@ -1027,6 +1041,9 @@ function newGame() {
 function boot() {
   setUpUi();
   $('settings').onclick = openSettings;
+  $('pocketPrev').onclick = () => scrollPocket(-1);
+  $('pocketNext').onclick = () => scrollPocket(1);
+  $('inventory').addEventListener('scroll', updatePocketArrows);
   $('skip').onclick = skipSequence;
   $('closeSettings').onclick = closeSettings;
   $('newGame').onclick = newGame;
