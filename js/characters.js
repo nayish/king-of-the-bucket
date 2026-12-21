@@ -318,6 +318,7 @@ function drawKid(c, id, s) {
     front = [-30, sh - 44, -6];
   }
   if (s.hold) back = [34, sh + 14 + talkLift, 6];
+  if (s.spin != null) back = [34, sh - 2, 4];
 
   drawArm(c, 15, sh + 9, back[0], back[1], back[2], b.shirt, s.hold);
   limb(c, [1, sh + 4, 2, sh - 8], 12, SKIN_DARK);
@@ -334,6 +335,7 @@ function drawKid(c, id, s) {
 
   at(c, 2, b.head - sh + sh + (s.talk ? Math.sin(s.t * 10) * 1 : 0), () => HEADS[id](c, s), 1, 1, (s.tilt || 0) + (s.talk ? Math.sin(s.t * 5) * 0.03 : 0));
   drawArm(c, -15, sh + 10, front[0], front[1], front[2], b.shirt);
+  if (s.spin != null) at(c, back[0] + 2, back[1] - 15, () => drawSpinner(c, s.spin, s.spinBlur), 0.95, 0.95);
   c.restore();
 }
 
@@ -506,7 +508,76 @@ function drawDadStanding(c, s) {
   c.restore();
 }
 
+const SCRUBS = '#9cc0c6';
+const SCRUBS_DARK = '#7a9fa7';
+const SCARF = '#2c3560';
+const SCARF_DOTS = [[-22, -36, '#f07aa6'], [-8, -52, '#b9c8ec'], [10, -60, '#f07aa6'], [24, -46, '#b9c8ec'], [-14, -64, '#fff3d6'], [4, -40, '#f07aa6'], [20, -66, '#b9c8ec'], [-26, -50, '#fff3d6'], [30, -30, '#f07aa6'], [-2, -72, '#f07aa6']];
+
+function drawMomHead(c, s) {
+  path(c, 'M-30,-10 C-46,-46 -28,-86 4,-88 C34,-90 50,-60 40,-24 C37,-14 33,-8 30,-6 L-28,-4Z', lin(c, -40, -80, 40, -10, '#3a4578', SCARF, '#232b50'));
+  drawFace(c);
+  path(c, 'M-28,4 C-31,-14 -26,-26 -14,-31 L-16,-22 C-22,-16 -24,-6 -24,4Z', HAIR);
+  path(c, 'M31,-2 C33,-14 29,-24 20,-30 L20,-22 C25,-16 27,-8 27,0Z', HAIR);
+  drawEar(c, -21, 4, 5, 7);
+  oval(c, -21, 18, 4.5, 6.5, null, '#8a5a12', 3.4);
+  oval(c, -21, 18, 4.5, 6.5, null, '#ffd15c', 1.8);
+  path(c, 'M-33,-14 C-34,-46 34,-50 35,-14 C26,-28 -20,-32 -33,-14Z', lin(c, -30, -40, 30, -14, '#465394', SCARF));
+  for (const [x, y, color] of SCARF_DOTS) oval(c, x, y, 3, 2.4, color, null);
+  path(c, 'M-6,-84 C-2,-98 18,-98 20,-86 C24,-78 10,-72 2,-76 C-4,-78 -8,-80 -6,-84Z', '#3a4578');
+  line(c, [-2, -86, 8, -92, 16, -86], '#f07aa6', 2);
+  drawBrows(c, -17, -5, 17, 1.5, 3);
+  drawEyes(c, s, { lash: true, rx: 6.6, ry: 7.4, rim: 1.4 });
+  drawNose(c);
+  drawMouth(c, { ...s, mouth: s.talk ? s.mouth : 0.25 }, { w: 13 });
+}
+
+function drawMom(c, s) {
+  const bob = s.walk == null ? Math.sin(s.t * 2) * 0.8 : -Math.abs(Math.cos(s.walk)) * 3.5;
+  const foot = feet(s, 22);
+  for (const [key, hx] of [['b', 9], ['a', -9]]) {
+    const [fx, fy, rot] = foot[key];
+    limb(c, [hx, -92 + bob, (hx + fx) / 2 + 3, -48, fx, fy - 9], 19, SCRUBS);
+    drawShoe(c, fx, fy, '#1f2536', rot);
+  }
+  c.save();
+  c.translate(0, bob);
+  const wave = s.talk ? Math.sin(s.t * 6) * 6 : 0;
+  drawArm(c, 22, -152, s.talk ? 50 : 40, s.talk ? -176 + wave : -100, 7, SCRUBS);
+  limb(c, [2, -162, 2, -176], 12, SKIN_DARK);
+  path(c, 'M-17,-166 C-29,-164 -31,-152 -31,-142 L-30,-80 C-10,-74 12,-74 31,-80 L30,-142 C30,-154 27,-164 17,-166 L2,-146Z', lin(c, -30, 0, 30, 0, SCRUBS_DARK, SCRUBS, '#b4d4d8'));
+  path(c, 'M-9,-166 L2,-146 L11,-166Z', SKIN, INK, 2);
+  line(c, [-24, -104, -10, -104, -10, -92], SCRUBS_DARK, 2);
+  line(c, [12, -104, 26, -104, 26, -92], SCRUBS_DARK, 2);
+  line(c, [12, -142, 24, -142], SCRUBS_DARK, 2);
+  oval(c, 14, -146, 4, 4, '#2f5fd0', INK, 1.6);
+  line(c, [14, -142, 14, -136], '#9aa', 1.4);
+  path(c, 'M8,-136 L22,-136 L22,-118 L8,-118Z', '#fffdf6', INK, 1.6);
+  path(c, 'M8,-136 L22,-136 L22,-131 L8,-131Z', '#ff9b3d', null);
+  oval(c, 12, -124, 2.6, 3, '#c9a07c', null);
+  at(c, 2, -200, () => drawMomHead(c, s), 1.06);
+  drawArm(c, -22, -150, -36, -98, -8, SCRUBS);
+  c.restore();
+}
+
+function drawSpinner(c, angle = 0, blur = 0) {
+  for (let i = 0; i < 3; i++) {
+    const a = angle + (i * TAU) / 3;
+    limb(c, [0, 0, Math.cos(a) * 14, Math.sin(a) * 14], 10, '#ff5fa2');
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = angle + (i * TAU) / 3;
+    oval(c, Math.cos(a) * 15, Math.sin(a) * 15, 8.5, 8.5, '#ff5fa2', INK, 2.2);
+    oval(c, Math.cos(a) * 15, Math.sin(a) * 15, 4.5, 4.5, '#ffe14d', INK, 1.4);
+  }
+  if (blur > 0) oval(c, 0, 0, 25, 25, `rgba(255,140,190,${blur * 0.55})`, null);
+  oval(c, 0, 0, 7, 7, '#e9e6f5', INK, 2);
+  oval(c, 0, 0, 2.6, 2.6, '#8a84a8', null);
+}
+
 const ITEMS = {
+  spinner(c) {
+    drawSpinner(c, 0.3);
+  },
   phone(c) {
     at(c, 0, 0, () => {
       path(c, 'M-12,-21 Q-12,-25 -8,-25 L8,-25 Q12,-25 12,-21 L12,21 Q12,25 8,25 L-8,25 Q-12,25 -12,21Z', '#f0b9a6');

@@ -77,6 +77,9 @@ const Sound = (() => {
       tone(base * (0.86 + Math.random() * 0.34), ac.currentTime, 0.055, id === 'dad' ? 'sawtooth' : 'triangle', 0.085);
     },
     pick: () => [72, 76, 79, 84].forEach((n, i) => tone(hz(n), ac.currentTime + i * 0.06, 0.14, 'square', 0.06)),
+    whirr: () => {
+      for (let i = 0; i < 16; i++) tone(560 - i * 16, ac.currentTime + i * 0.1 + i * i * 0.004, 0.05, 'triangle', 0.045);
+    },
     ui: () => tone(880, ac.currentTime, 0.04, 'square', 0.035),
     nope: () => tone(180, ac.currentTime, 0.2, 'sawtooth', 0.06, master, 0.6),
     swap: () => [67, 74].forEach((n, i) => tone(hz(n), ac.currentTime + i * 0.05, 0.09, 'triangle', 0.12)),

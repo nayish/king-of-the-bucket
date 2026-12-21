@@ -1,6 +1,6 @@
 const KIDS = ['alma', 'omer', 'yanai'];
-const NAMES = { alma: 'Alma', omer: 'Omer', yanai: 'Yanai', negev: 'Negev', dad: 'Dad' };
-const VOICE = { alma: '#ff9fd6', omer: '#8ccfff', yanai: '#ffe45c', negev: '#5ff5e4', dad: '#ffb98a' };
+const NAMES = { alma: 'Alma', omer: 'Omer', yanai: 'Yanai', negev: 'Negev', dad: 'Dad', mom: 'Mom' };
+const VOICE = { alma: '#ff9fd6', omer: '#8ccfff', yanai: '#ffe45c', negev: '#5ff5e4', dad: '#ffb98a', mom: '#a8f0d8' };
 const VERBS = [
   ['give', 'Give', 'q'], ['pickup', 'Pick up', 'w'], ['use', 'Use', 'e'],
   ['open', 'Open', 'a'], ['look', 'Look at', 's'], ['push', 'Push', 'd'],
@@ -10,7 +10,7 @@ const VERB_LABEL = Object.fromEntries(VERBS.map(([id, label]) => [id, label]));
 
 const newActor = (id, room, x, y, inv = []) => ({ id, room, x, y, face: 1, inv, walk: null, target: null, pose: null, hold: null, tilt: 0 });
 const freshState = () => ({
-  active: 'alma', snack: 'shelf', ball: 'couch', cabinet: false, shampoo: 'cabinet', holder: null,
+  active: 'alma', snack: 'shelf', spinner: 'floor', ball: 'couch', cabinet: false, shampoo: 'cabinet', holder: null,
   fed: false, foam: false, bare: false, dadAlarm: false, dadAway: false, ducks: 0, seen: {}, started: 0, ended: false,
 });
 const freshActors = () => ({
@@ -19,6 +19,7 @@ const freshActors = () => ({
   yanai: newActor('yanai', 'living', 470, 384, ['tooth']),
   negev: newActor('negev', 'bath', 712, 238),
   dad: newActor('dad', 'living', 540, 190),
+  mom: newActor('mom', 'away', 40, 386),
 });
 
 let S = freshState();
@@ -48,7 +49,7 @@ const depth = y => 0.86 + (y - 350) * 0.0026;
 function stateOf(a, t) {
   const seed = a.id.length * 1.37 + a.id.charCodeAt(0);
   return {
-    t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: a.tilt, face: a.face,
+    t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: a.tilt, face: a.face, spin: a.spin, spinBlur: a.spinBlur,
     talk: isTalking(a.id), mouth: mouthOf(a.id), blink: (t + seed) % 3.6 < 0.13,
     lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam,
   };
@@ -115,6 +116,12 @@ function drawActor(c, a) {
     at(c, a.x, a.y, () => drawDadStanding(c, stateOf(a, G.t)), k * a.face, k);
     return;
   }
+  if (a.id === 'mom') {
+    const k = depth(a.y);
+    oval(c, a.x, a.y + 2, 34, 7, 'rgba(30,5,30,.4)', null);
+    at(c, a.x, a.y, () => drawMom(c, stateOf(a, G.t)), k * a.face, k);
+    return;
+  }
   if (a.id === 'negev') {
     at(c, a.x, a.y, () => drawNegev(c, stateOf(a, G.t)), 1, 1, a.tilt);
     return;
@@ -174,6 +181,7 @@ const FONT = '"Chalkboard SE","Comic Neue","Comic Sans MS",cursive';
 
 function headY(a) {
   if (a.id === 'negev') return S.bare ? 92 : 68;
+  if (a.id === 'mom') return a.y - 316 * depth(a.y);
   if (a.id === 'dad') return S.dadAway ? a.y - 320 * depth(a.y) : S.dadAlarm ? 92 : 178;
   return a.y - (BUILD[a.id].height + 12) * depth(a.y);
 }

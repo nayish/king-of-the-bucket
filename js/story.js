@@ -1,4 +1,17 @@
 const ITEM_INFO = {
+  spinner: {
+    name: 'fidget spinner',
+    on: {
+      look: {
+        alma: 'A fidget spinner. Scientists say it helps you focus. I read that while spinning it.',
+        omer: 'The fastest spinner in the class. It has never lost a race.',
+        yanai: 'It is a tiny helicopter that does not fly. My favourite kind.',
+      },
+      use: k => spinSpinner(k),
+      open: { all: 'There is nothing inside. Just pure spinning.' },
+      talk: { all: 'It said "wheeeee". I think.' },
+    },
+  },
   phone: {
     name: "Alma's phone",
     on: {
@@ -110,6 +123,35 @@ const NOT_YOURS = {
   tooth: 'No! Grow your own!',
   sandwich: 'Nobody wants it. I have asked.',
 };
+
+const SPINS = {
+  alma: ['Spinning helps me think. Right now I am thinking: wheee.', 'Twelve seconds. A new personal record.'],
+  omer: ['Watch this. One finger. No look.', 'I could do this all day. Mom says I already do.'],
+  yanai: ['Round and round and round and round and round and round...', 'I made it go so fast it is invisible! ...Oh, there it is.'],
+};
+
+async function takeSpinner(k) {
+  S.spinner = 'taken';
+  gain(k, 'spinner');
+  await say(k, { alma: 'Mine now. For science.', omer: 'Yes! I thought I lost this in the sofa.', yanai: 'A spinner! In my pocket it goes!' }[k]);
+}
+
+async function spinSpinner(k) {
+  const a = actors[k];
+  Sound.play('whirr');
+  a.spin = 0;
+  a.spinBlur = 1;
+  await Promise.all([
+    tween(2600, q => {
+      a.spin = 46 * (1 - (1 - q) ** 2.4);
+      a.spinBlur = Math.max(0, 1 - q * 1.25);
+    }),
+    run(SPINS[k], k),
+  ]);
+  a.spin = null;
+  a.spinBlur = 0;
+  Sound.play('click');
+}
 
 async function handOver(to, k, item) {
   if (NOT_YOURS[item]) {
@@ -444,6 +486,11 @@ const SPOTS = [
     push: { all: 'On. Off. On. Off. Okay, I am done.' },
     use: { all: 'On. Off. On. Off. Okay, I am done.' },
   }),
+  homeSpot('spinner', 'fidget spinner', [818, 344, 48, 28], [800, 370, 1], 'pickup', {
+    look: { all: 'A fidget spinner on the floor. It is calling to me.' },
+    pickup: takeSpinner,
+    use: takeSpinner,
+  }, { when: () => S.spinner === 'floor' }),
   homeSpot('painting', "Grandma's painting", [594, 38, 136, 108], [660, 366], 'look', {
     look: { alma: "Grandma painted it. It is called 'Sir Pickle, Undefeated'.", omer: 'A pickle with a moustache. Best art in the world.', yanai: 'He looks like my teacher.' },
     talk: { all: 'Good evening, Sir Pickle. ...He is too important to answer.' },
@@ -595,6 +642,11 @@ const SPOTS = [
         await say(k, 'This one is for his wedding.');
       },
       ball: async k => throwDuck(k, 'NO FOOTBALL IN KASTLE!'),
+      spinner: async k => {
+        await spinSpinner(k);
+        await say('negev', 'OOOOH. SPIN.');
+        await say(k, 'He was quiet for one whole second. That is a world record.');
+      },
     },
     pickup: async k => throwDuck(k, 'NO CARRY KING!'),
     push: async k => throwDuck(k, 'NO PUSH KING!'),
@@ -679,6 +731,30 @@ async function intro() {
   await say('alma', 'No.');
 }
 
+async function momComesHome() {
+  const mom = actors.mom;
+  Object.assign(mom, { room: 'bath', x: 30, y: 390, face: 1 });
+  Sound.play('door');
+  for (const kid of KIDS) Object.assign(actors[kid], { pose: null, face: -1 });
+  await walkTo(mom, 120, 392);
+  await say('mom', 'I am home! Why is everybody in the bathroom?');
+  await say('mom', '...And why is your father wearing a bucket?');
+  actors.dad.face = -1;
+  await say('dad', 'Your Majesty! ...I mean, hi, honey.');
+  await say('negev', 'MAMA! BATH NOW!');
+  await say('mom', 'He WANTS a bath? Who are you, and what did you do with my son?');
+  await say('alma', 'It is a long story. There is a turnip in it.');
+  await say('mom', 'Negev, bath. Everybody else: teeth, pyjamas, bed. Go, go, go!');
+  await say('yanai', 'But we saved the king!');
+  await say('mom', 'I saved twelve people today. Bed.');
+  await say('mom', 'And you, Your Majesty. I have an early shift tomorrow, so the morning is all yours.');
+  actors.dad.face = 1;
+  await say('dad', 'All mine? Easy. How hard can one morning be?');
+  await say('mom', "Shoes. Lunch boxes. Negev's bottle. Cheerios. And the bus is at seven thirty.");
+  await say('dad', '...How hard can one morning be?');
+  await say('omer', 'We are doomed.');
+}
+
 async function finale(k) {
   const others = KIDS.filter(q => q !== k);
   const puller = active();
@@ -737,9 +813,10 @@ async function finale(k) {
   for (const kid of KIDS) actors[kid].pose = 'up';
   await say(k, 'NOT AGAIN!');
   await wait(500);
+  await momComesHome();
   await fadeTo(1);
   const mins = Math.max(1, Math.round((Date.now() - S.started) / 60000));
-  $('stats').textContent = `Kings rescued: 1. Kings created: 1.\nRubber ducks to the face: ${S.ducks}\nTime: ${mins} ${mins === 1 ? 'minute' : 'minutes'}. Dad is still "resting his eyes".`;
+  $('stats').textContent = `Kings rescued: 1. Kings created: 1.\nRubber ducks to the face: ${S.ducks}\nTime: ${mins} ${mins === 1 ? 'minute' : 'minutes'}.\nNext: Chapter 2, The Morning. Dad says it will be easy.`;
   $('ending').hidden = false;
   $('tools').hidden = true;
   G.mode = 'end';
