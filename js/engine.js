@@ -305,7 +305,7 @@ async function say(id, text) {
       if (clip && clip.loading && sp.patience > 0 && sp.left > 0) sp.patience -= dt;
       else sp.left -= dt;
       sp.blip -= dt;
-      if (sp.blip <= 0 && sp.left > 700 && !(clip && Voice.isPlaying(clip))) {
+      if (Voice.on && sp.blip <= 0 && sp.left > 700 && !(clip && Voice.isPlaying(clip))) {
         Sound.play('blip', id);
         sp.blip = 85 + Math.random() * 50;
       }
