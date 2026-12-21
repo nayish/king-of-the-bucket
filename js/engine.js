@@ -10,7 +10,7 @@ const VERB_LABEL = Object.fromEntries(VERBS.map(([id, label]) => [id, label]));
 
 const newActor = (id, room, x, y, inv = []) => ({ id, room, x, y, face: 1, inv, walk: null, target: null, pose: null, hold: null, tilt: 0 });
 const freshState = () => ({
-  active: 'alma', snack: 'shelf', spinner: 'floor', ball: 'couch', cabinet: false, shampoo: 'cabinet', holder: null,
+  chapter: 1, active: 'alma', snack: 'shelf', ball: 'couch', cabinet: false, shampoo: 'cabinet', holder: null,
   fed: false, foam: false, bare: false, dadAlarm: false, dadAway: false, ducks: 0, seen: {}, ended: false,
 });
 const freshActors = () => ({
@@ -49,9 +49,10 @@ const depth = y => 0.86 + (y - 350) * 0.0026;
 function stateOf(a, t) {
   const seed = a.id.length * 1.37 + a.id.charCodeAt(0);
   return {
-    t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: a.tilt, face: a.face, spin: a.spin, spinBlur: a.spinBlur,
+    t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: a.tilt, face: a.face,
+    spin: a.spinning ? t * 24 : a.spin, spinBlur: a.spinning ? 0.7 : a.spinBlur,
     talk: isTalking(a.id), mouth: mouthOf(a.id), blink: (t + seed) % 3.6 < 0.13,
-    lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam,
+    lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam, socks: a.id === 'omer' && S.chapter === 2 && !S.omerShoes,
   };
 }
 
@@ -109,6 +110,14 @@ function ditherScene() {
 }
 
 function drawActor(c, a) {
+  if (a.id === 'dad' && S.chapter === 2) {
+    if (S.fairy) drawFairyDad(c, a);
+    return;
+  }
+  if (a.id === 'negev' && S.chapter === 2) {
+    drawHighChair(c, a);
+    return;
+  }
   if (a.id === 'dad') {
     if (!S.dadAway || a.y < 340) return;
     const k = depth(a.y);
@@ -193,6 +202,8 @@ function wrap(c, text, max) {
 const FONT = '"Chalkboard SE","Comic Neue","Comic Sans MS",cursive';
 
 function headY(a) {
+  if (S.chapter === 2 && a.id === 'negev') return a.y - 250;
+  if (S.chapter === 2 && a.id === 'dad') return S.fairy ? a.y - 330 * depth(a.y) : 70;
   if (a.id === 'negev') return S.bare ? 92 : 68;
   if (a.id === 'mom') return a.y - 316 * depth(a.y);
   if (a.id === 'dad') return S.dadAway ? a.y - 320 * depth(a.y) : S.dadAlarm ? 92 : 178;
@@ -335,6 +346,7 @@ async function enterRoom(a, room, x, y, face) {
   a.face = face;
   snapCam();
   await fadeTo(0);
+  if (S.chapter === 2) await dadShouts();
 }
 
 const has = (k, item) => actors[k].inv.includes(item);
@@ -492,6 +504,7 @@ function dropHold(k) {
   if (S.holder === k) {
     S.holder = null;
     actors[k].pose = null;
+    actors[k].spinning = false;
     Sound.play('click');
   }
 }
@@ -760,9 +773,9 @@ async function cutscene(fn) {
   }
 }
 
-function startGame(withIntro) {
-  S = freshState();
-  actors = freshActors();
+function startGame(withIntro, chapter = 1) {
+  S = chapter === 2 ? freshState2() : freshState();
+  actors = chapter === 2 ? freshActors2() : freshActors();
   Object.assign(G, { mode: 'play', cam: 0, fade: 0, zoom: null, outro: null, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
   $('title').hidden = true;
   $('ending').hidden = true;
@@ -774,13 +787,16 @@ function startGame(withIntro) {
   updateUi();
   Sound.start();
   Voice.unlock();
-  return withIntro ? cutscene(intro) : undefined;
+  if (!withIntro) return undefined;
+  return cutscene(chapter === 2 ? intro2 : intro);
 }
 
 function boot() {
   setUpUi();
   resize();
   $('start').onclick = () => startGame(true);
-  $('again').onclick = () => startGame(false);
+  $('chapter2').onclick = () => startGame(true, 2);
+  $('next').onclick = () => startGame(true, 2);
+  $('again').onclick = () => startGame(S.chapter === 2, S.chapter);
   requestAnimationFrame(loop);
 }

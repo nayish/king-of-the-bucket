@@ -417,14 +417,6 @@ const ROOMS = {
     back: livingBack,
     props: [
       {
-        y: 358,
-        draw(c) {
-          if (S.spinner !== 'floor') return;
-          oval(c, 842, 366, 26, 6, 'rgba(30,5,30,.35)', null);
-          at(c, 842, 360, () => drawSpinner(c, 0.4), 0.85, 0.36);
-        },
-      },
-      {
         y: 2,
         draw(c, t) {
           const yan = actors[S.active].x;

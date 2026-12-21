@@ -154,6 +154,7 @@ async function spinSpinner(k) {
 }
 
 async function handOver(to, k, item) {
+  if (S.chapter === 2 && to === 'omer' && item === 'shoes') return wearShoes(k);
   if (NOT_YOURS[item]) {
     await say(k, NOT_YOURS[item]);
     if (item === 'sandwich') await say(to, 'It is growling at me!');
@@ -486,11 +487,6 @@ const SPOTS = [
     push: { all: 'On. Off. On. Off. Okay, I am done.' },
     use: { all: 'On. Off. On. Off. Okay, I am done.' },
   }),
-  homeSpot('spinner', 'fidget spinner', [818, 344, 48, 28], [800, 370, 1], 'pickup', {
-    look: { all: 'A fidget spinner on the floor. It is calling to me.' },
-    pickup: takeSpinner,
-    use: takeSpinner,
-  }, { when: () => S.spinner === 'floor' }),
   homeSpot('painting', "Grandma's painting", [594, 38, 136, 108], [660, 366], 'look', {
     look: { alma: "Grandma painted it. It is called 'Sir Pickle, Undefeated'.", omer: 'A pickle with a moustache. Best art in the world.', yanai: 'He looks like my teacher.' },
     talk: { all: 'Good evening, Sir Pickle. ...He is too important to answer.' },
@@ -642,11 +638,6 @@ const SPOTS = [
         await say(k, 'This one is for his wedding.');
       },
       ball: async k => throwDuck(k, 'NO FOOTBALL IN KASTLE!'),
-      spinner: async k => {
-        await spinSpinner(k);
-        await say('negev', 'OOOOH. SPIN.');
-        await say(k, 'He was quiet for one whole second. That is a world record.');
-      },
     },
     pickup: async k => throwDuck(k, 'NO CARRY KING!'),
     push: async k => throwDuck(k, 'NO PUSH KING!'),
@@ -683,12 +674,12 @@ function hintText() {
 
 async function giveHint() {
   if (G.mode !== 'play' || G.busy) return skipLine();
-  const [soft, clear] = hintText();
+  const [soft, clear] = S.chapter === 2 ? hintText2() : hintText();
   const second = S.lastHint === clear;
   S.lastHint = clear;
   G.busy = true;
   updateUi();
-  await say(S.active, second ? clear : soft);
+  await say(S.chapter === 2 ? 'dad' : S.active, second ? clear : soft);
   G.busy = false;
   return setVerb(null);
 }
@@ -844,4 +835,3 @@ async function nightPassesOutside() {
   $('ending').className = 'morning';
 }
 
-boot();

@@ -99,6 +99,17 @@ const BABY_FACE = 'M-38,-4 C-38,-31 -20,-43 1,-43 C22,-43 40,-31 40,-4 C45,8 43,
 function drawBabyEyes(c, s) {
   for (const x of [-17, 19]) {
     const y = 7;
+    if (s.hypno) {
+      oval(c, x, y, 8.4, 9.6, '#fff', INK, 1.8);
+      c.save();
+      c.translate(x, y);
+      c.rotate(s.t * 7 * (x < 0 ? 1 : -1));
+      c.beginPath();
+      for (let a = 0; a < 13; a += 0.25) c.lineTo(Math.cos(a) * a * 0.6, Math.sin(a) * a * 0.6);
+      paint(c, null, '#7a3fc0', 1.8);
+      c.restore();
+      continue;
+    }
     if (s.blink) {
       path(c, `M${x - 7},${y + 2} C${x - 4},${y - 5} ${x + 4},${y - 5} ${x + 7},${y + 2}`, null, '#3b2019', 3);
       continue;
@@ -290,7 +301,8 @@ function drawKid(c, id, s) {
       const kneeY = (hip + fy) / 2;
       limb(c, [hx, hip + bob, kneeX, kneeY, fx, fy - 6], 9, SKIN);
       limb(c, [fx, fy - 12, fx, fy - 8], 9, '#fff');
-      drawShoe(c, fx, fy, b.shoe, rot);
+      if (s.socks) path(c, `M${fx - 8},${fy} C${fx - 10},${fy - 12} ${fx + 2},${fy - 13} ${fx + 5},${fy - 8} C${fx + 12},${fy - 7} ${fx + 15},${fy - 3} ${fx + 13},${fy + 1}Z`, '#f4f0ff', INK, 2.4);
+      else drawShoe(c, fx, fy, b.shoe, rot);
       limb(c, [hx, hip + 2 + bob, (hx + kneeX) / 2, hip * 0.72, lerp(hx, kneeX, 0.85), hip * 0.48], 17, b.shorts);
     }
   } else {
@@ -395,19 +407,20 @@ function drawCrawl(c, b, s) {
 }
 
 function drawNegev(c, s) {
-  const wave = s.talk ? Math.sin(s.t * 11) * 12 : Math.sin(s.t * 1.8) * 3;
-  const cloth = '#ffd34e';
+  const wave = s.hypno ? 0 : s.talk ? Math.sin(s.t * 11) * 12 : Math.sin(s.t * 1.8) * 3;
+  const cloth = s.cloth || '#ffd34e';
   limb(c, [16, -28, 40, -14, 55, -30 - wave], 14, cloth);
   at(c, 57, -34 - wave, () => {
-    if (!s.bare) {
+    if (s.holding) at(c, 0, -14, () => drawItem(c, s.holding), 0.7, 0.7, -0.3);
+    else if (!s.bare) {
       limb(c, [0, 14, 2, -26], 3.5, '#f2f4f8');
       path(c, 'M-9,-50 C-7,-60 11,-60 12,-48 L11,-26 L-8,-26Z', '#fff', INK, 2.4);
       for (let i = 0; i < 3; i++) line(c, [-6, -46 + i * 7, 9, -45 + i * 7], '#8ed8ff', 3);
     }
     oval(c, 0, 1, 8, 7.5, BABY_SKIN);
   }, 1, 1, 0.14 + wave * 0.01);
-  path(c, 'M-27,28 C-36,8 -28,-26 -14,-40 L15,-40 C29,-26 37,8 28,28Z', lin(c, -28, 0, 28, 0, '#f0b238', cloth, '#ffe68c'));
-  for (const [x, y] of [[-18, -12], [19, -8], [-17, 10], [18, 13]]) {
+  path(c, 'M-27,28 C-36,8 -28,-26 -14,-40 L15,-40 C29,-26 37,8 28,28Z', lin(c, -28, 0, 28, 0, s.cloth ? '#3f7fc0' : '#f0b238', cloth, s.cloth ? '#9fd0ff' : '#ffe68c'));
+  for (const [x, y] of s.cloth ? [] : [[-18, -12], [19, -8], [-17, 10], [18, 13]]) {
     oval(c, x, y, 4.2, 3.2, '#fffbe8', null);
     oval(c, x + 3.2, y - 3.2, 2.6, 2.6, '#fffbe8', null);
     line(c, [x + 5.6, y - 3, x + 7.4, y - 2.6], '#ff9a3c', 1.8);
@@ -436,6 +449,11 @@ function drawDadHead(c, s) {
       oval(c, x + 1, -4, 2.6, 2.6, '#150a10', null);
       line(c, [x - 8, -10, x - 4, -8], '#e7786f', 1);
       line(c, [x + 8, 0, x + 4, -1], '#e7786f', 1);
+    }
+  } else if (s.awake) {
+    for (const x of [-4, 17]) {
+      oval(c, x, -3, 5.6, 6.8, '#fffdf6', INK, 2);
+      oval(c, x + 1.2, -2, 2.8, 3, '#150a10', null);
     }
   } else {
     line(c, [-12, -3, -4, 4, 4, -3], INK, 2.8);

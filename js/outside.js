@@ -417,6 +417,7 @@ function drawOutro(c, t, o) {
   c.scale(o.z, o.z);
   c.translate(-o.fx, -o.fy);
   drawOutside(c, t, o.p);
+  if (o.scene) o.scene(c, t, o);
   c.restore();
   if (o.iris != null && o.veil > 0) {
     c.save();

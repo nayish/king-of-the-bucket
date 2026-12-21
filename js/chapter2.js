@@ -1,0 +1,1580 @@
+const freshState2 = () => ({
+  chapter: 2, active: 'alma', bare: true, foam: false, seen: {}, ended: false, holder: null,
+  toothUnder: false, coin: 'none', dark: false, fairy: false, wings: false, dadDown: false,
+  gumball: 'shoes', crank: 0, spinner: 'toybox', toybox: false, fan: 'shoes', fanAngle: 0, fanSpeed: 0,
+  omerShoes: false, bottle: 'basket', fridge: false, milk: 'fridge', lunches: 'fridge', cheerios: 'top',
+  negevFed: false, negevBottle: false, negevShoes: false, rooms: 0, shouts: 0,
+});
+
+const freshActors2 = () => ({
+  alma: newActor('alma', 'kids', 300, 378, ['phone']),
+  omer: newActor('omer', 'kids', 410, 366),
+  yanai: newActor('yanai', 'kids', 760, 384, ['tooth']),
+  negev: newActor('negev', 'kitchen', 880, 372),
+  dad: newActor('dad', 'dadbath', 520, 372),
+  mom: newActor('mom', 'away', 0, 380),
+});
+
+const DAD_TEE = '#83808f';
+const DAD_SKIN = '#b87a54';
+const PAJAMAS = '#6a7fc4';
+function drawHalfBeard(c) {
+  c.save();
+  c.globalAlpha = 0.62;
+  path(c, 'M-26,6 C-18,12 -8,10 -2,12 L4,14 L4,39 C-4,40 -11,37 -15,33 C-21,26 -25,17 -26,6Z', '#2f2329', null);
+  c.restore();
+  for (const [x, y] of [[-20, 16], [-14, 22], [-8, 28], [-16, 12], [-6, 18], [-2, 34], [-22, 22], [-10, 34]]) oval(c, x, y, 1.1, 1.1, '#1a1216', null);
+}
+
+function drawShaver(c, buzz) {
+  at(c, Math.sin(buzz * 90) * 0.8, 0, () => {
+    path(c, 'M-6,-16 C-6,-22 6,-22 6,-16 L5,16 C5,20 -5,20 -5,16Z', lin(c, -6, 0, 6, 0, '#3a3f4a', '#6a7280', '#3a3f4a'), INK, 2);
+    path(c, 'M-9,-24 L9,-24 L8,-16 L-8,-16Z', '#cfd6e8', INK, 1.8);
+    for (const x of [-5, 0, 5]) line(c, [x, -23, x, -18], '#8a93a8', 1);
+    oval(c, 0, 2, 2.4, 2.4, '#58d060', null);
+  });
+  for (const f of [-1, 1]) line(c, [f * 12, -26, f * 16, -30, f * 13, -34], 'rgba(255,255,255,.8)', 1.6);
+}
+
+function drawFairyWings(c, flap) {
+  for (const f of [-1, 1]) {
+    at(c, 0, 0, () => {
+      oval(c, 42, -20, 38, 21, 'rgba(255,176,230,.78)', INK, 2.2, -0.45);
+      oval(c, 34, 22, 27, 15, 'rgba(196,176,255,.78)', INK, 2.2, 0.5);
+      line(c, [10, -4, 44, -22, 70, -30], 'rgba(255,255,255,.75)', 2);
+      line(c, [10, 6, 34, 20, 52, 26], 'rgba(255,255,255,.7)', 1.8);
+      for (const [x, y] of [[50, -28], [62, -14], [36, 26], [26, -14]]) oval(c, x, y, 1.8, 1.8, '#fff', null);
+    }, f, 1, f * flap);
+  }
+  oval(c, 0, 0, 7, 7, '#ff7ab8', INK, 2);
+}
+
+function drawTiara(c) {
+  poly(c, [-17, -44, -13, -62, -5, -51, 3, -67, 11, -51, 19, -62, 22, -44], '#ffd23e', INK, 2);
+  oval(c, 3, -51, 3.6, 3.6, '#ff5fa2', INK, 1.4);
+}
+
+function drawDadFairy(c, s) {
+  const bob = s.walk == null ? Math.sin(s.t * 2) : -Math.abs(Math.cos(s.walk)) * 4;
+  at(c, 0, -146 + bob, () => drawFairyWings(c, Math.sin(s.t * 10) * 0.12));
+  const foot = feet(s, 24);
+  for (const [key, hx] of [['b', 10], ['a', -10]]) {
+    const [fx, fy, rot] = foot[key];
+    limb(c, [hx, -96 + bob, (hx + fx) / 2 + 4, -50, fx, fy - 8], 18, PAJAMAS);
+    at(c, fx + 4, fy - 3, () => {
+      oval(c, 0, 0, 15, 7.5, '#ffb3d1', INK, 2.2);
+      oval(c, -9, -7, 3.5, 6, '#ffb3d1', INK, 1.8, -0.3);
+      oval(c, -3, -8, 3.5, 6, '#ffb3d1', INK, 1.8, 0.2);
+    }, 1, 1, rot);
+  }
+  c.save();
+  c.translate(0, bob);
+  const wave = Math.sin(s.t * 6) * 6;
+  if (s.full) {
+    drawArm(c, 24, -158, 54, -196 + wave, 8, DAD_TEE);
+    line(c, [58, -200 + wave, 74, -252 + wave], '#fff', 4);
+    line(c, [58, -200 + wave, 74, -252 + wave], INK, 1.4);
+    at(c, 76, -258 + wave, () => {
+      glow(c, 0, 0, 26, 'rgba(255,240,140,.7)');
+      poly(c, [0, -12, 3.5, -4, 12, -4, 5, 2, 8, 11, 0, 5, -8, 11, -5, 2, -12, -4, -3.5, -4], '#ffe14d', INK, 1.8);
+    }, 1, 1, s.t * 2);
+  } else {
+    drawArm(c, 24, -156, 40, -104, 8, DAD_TEE);
+  }
+  limb(c, [2, -166, 2, -178], 16, DAD_SKIN);
+  path(c, 'M-16,-170 C-30,-168 -32,-156 -32,-146 L-30,-92 C-10,-84 12,-84 32,-92 L31,-146 C31,-158 28,-168 16,-170 Q0,-160 -16,-170Z', DAD_TEE);
+  if (s.full) {
+    poly(c, [-36, -100, 36, -100, 58, -70, 46, -77, 36, -66, 24, -75, 12, -64, 0, -75, -12, -64, -24, -75, -36, -66, -46, -77, -58, -70], '#ff9ccf', INK, 2.2);
+    poly(c, [-32, -104, 32, -104, 46, -84, 34, -89, 22, -80, 10, -89, -2, -80, -14, -89, -26, -80, -38, -88, -46, -84], '#ffc9e6', INK, 2);
+  }
+  at(c, 2, -204, () => {
+    drawDadHead(c, { ...s, alarm: false, awake: true });
+    drawHalfBeard(c);
+    if (s.full) drawTiara(c);
+  }, 1.08);
+  const reach = s.pose === 'reach';
+  const hand = reach ? [46, -88] : [-40, -104];
+  drawArm(c, -24, -156, hand[0], hand[1], reach ? 6 : -8, DAD_TEE);
+  if (s.full && !reach) at(c, hand[0] - 2, hand[1] - 14, () => drawShaver(c, s.t), 0.9, 0.9, -0.2);
+  c.restore();
+}
+
+function drawFairyDad(c, a) {
+  const k = depth(a.y);
+  if (S.dark) glow(c, a.x, a.y - 150 * k, 210, 'rgba(255,170,230,.6)');
+  oval(c, a.x, a.y + 2, 36 * k, 7 * k, 'rgba(30,5,30,.4)', null);
+  at(c, a.x, a.y, () => drawDadFairy(c, { ...stateOf(a, G.t), full: S.fairy }), k * a.face, k);
+  if (S.fairy && S.dark) {
+    for (let i = 0; i < 9; i++) {
+      const q = (G.t * 0.6 + i / 9) % 1;
+      const x = a.x + Math.sin(i * 2.3 + G.t) * 70;
+      const y = a.y - 40 - q * 260;
+      c.save();
+      c.globalAlpha = Math.sin(q * Math.PI);
+      poly(c, [x, y - 6, x + 2, y - 2, x + 6, y, x + 2, y + 2, x, y + 6, x - 2, y + 2, x - 6, y, x - 2, y - 2], '#fff6b0', null);
+      c.restore();
+    }
+  }
+}
+
+function drawDadBack(c, t) {
+  const stroke = Math.sin(t * 7);
+  for (const f of [-1, 1]) {
+    limb(c, [f * 10, -96, f * 12, -50, f * 14, -6], 18, PAJAMAS);
+    oval(c, f * 14, -3, 13, 7, '#ffb3d1', INK, 2.2);
+  }
+  for (let y = -88; y < -10; y += 14) {
+    line(c, [-18, y, -4, y + 2], 'rgba(255,255,255,.35)', 2);
+    line(c, [4, y + 2, 20, y], 'rgba(255,255,255,.35)', 2);
+  }
+  drawArm(c, -26, -156, -50, -112, -6, DAD_TEE);
+  path(c, 'M-16,-170 C-30,-168 -32,-156 -32,-146 L-30,-92 C-10,-84 12,-84 32,-92 L31,-146 C31,-158 28,-168 16,-170 Q0,-174 -16,-170Z', DAD_TEE);
+  line(c, [0, -160, 2, -128, 0, -96], 'rgba(40,20,60,.25)', 3);
+  if (S.wings) at(c, 0, -142, () => drawFairyWings(c, Math.sin(t * 3) * 0.06));
+  limb(c, [2, -166, 2, -180], 16, DAD_SKIN);
+  at(c, 2, -204, () => {
+    for (const f of [-1, 1]) oval(c, f * 30, 4, 6, 9, '#dda074', INK, 2.4);
+    path(c, 'M-14,22 C-8,34 12,34 18,22 L16,40 L-12,40Z', DAD_SKIN, null);
+    path(c, 'M-29,-6 C-31,-46 31,-48 31,-6 C31,14 22,28 2,30 C-18,28 -29,14 -29,-6Z', '#2f2329');
+    line(c, [-20, -30, -14, -10, -16, 10], '#8d8790', 2);
+    line(c, [18, -30, 14, -6, 18, 12], '#8d8790', 1.8);
+  }, 1.08);
+  drawArm(c, 26, -158, 30, -200 + stroke * 5, 30, DAD_TEE);
+  at(c, 36, -214 + stroke * 5, () => drawShaver(c, t), 0.9, 0.9, -0.5);
+  for (let i = 0; i < 18; i++) {
+    const q = (t * 0.75 + i / 18) % 1;
+    const side = i % 2 ? 1 : -1;
+    const x = side * (32 + q * (54 + (i % 5) * 14));
+    const y = -186 - Math.sin(q * Math.PI) * (22 + (i % 3) * 10) + q * q * 150;
+    c.save();
+    c.globalAlpha = 1 - q * 0.5;
+    line(c, [x, y, x + side * 4, y + 2 + (i % 2) * 2], '#2f2329', 2.2);
+    c.restore();
+  }
+}
+
+function drawHighChair(c, a) {
+  const s = {
+    ...stateOf(a, G.t), bare: true, cloth: '#6fb7ff',
+    hypno: Boolean(S.holder && actors[S.holder].spinning && actors[S.holder].room === 'kitchen'),
+    holding: S.negevBottle ? 'milkBottle' : null,
+  };
+  if (s.hypno) s.blink = false;
+  oval(c, a.x, a.y + 2, 62, 9, 'rgba(30,5,30,.35)', null);
+  at(c, a.x, a.y, () => {
+    for (const f of [-1, 1]) limb(c, [f * 26, -96, f * 54, 0], 6, '#f4f6fb');
+    limb(c, [-42, -34, 42, -34], 5, '#f4f6fb');
+    path(c, 'M-44,-100 C-50,-172 -40,-228 0,-232 C40,-228 50,-172 44,-100Z', lin(c, -44, 0, 44, 0, '#7fd8c4', '#bff0e0', '#7fd8c4'), INK, 3);
+    for (const x of [-18, 0, 18]) oval(c, x, -200 + Math.abs(x) * 0.3, 4, 4, '#fff7c0', null);
+    at(c, 0, -134, () => drawNegev(c, s), 0.72, 0.72);
+    for (const f of [-1, 1]) {
+      limb(c, [f * 10, -98, f * 13, -62], 9, BABY_SKIN);
+      if (S.negevShoes) {
+        at(c, f * 15, -54, () => drawShoe(c, 0, 0, '#ff6fb0', 0), f * 0.75, 0.75);
+        oval(c, f * 18, -55, 2, 2, Math.sin(G.t * 8 + f) > 0 ? '#fff36b' : '#5ff5e4', null);
+      } else {
+        oval(c, f * 14, -57, 8, 6, BABY_SKIN, INK, 2);
+        for (let i = 0; i < 3; i++) oval(c, f * (9 + i * 4), -62, 1.8, 1.8, BABY_SKIN, INK, 1.1);
+      }
+    }
+    path(c, 'M-48,-112 L48,-112 L44,-94 L-44,-94Z', '#9fe3d2', INK, 2.5);
+    path(c, 'M-66,-110 C-66,-122 66,-122 66,-110 L60,-100 L-60,-100Z', lin(c, 0, -122, 0, -100, '#ffffff', '#dfe6f5'), INK, 2.5);
+    if (S.negevFed) {
+      for (const [x, y] of [[-40, -110], [-28, -114], [-12, -108], [20, -112], [36, -109], [48, -113], [8, -115]]) {
+        oval(c, x, y, 4, 2.6, '#f2c25c', INK, 1.2);
+        oval(c, x, y, 1.4, 0.9, '#8a5a12', null);
+      }
+    }
+  });
+}
+
+function planks(c, w, seed, top, mid, bottom) {
+  const r = rng(seed);
+  c.fillStyle = lin(c, 0, 318, 0, 420, top, mid, bottom);
+  c.fillRect(0, 318, w, 102);
+  const vp = w / 2;
+  for (let i = -8; i < w / 62 + 8; i++) {
+    const x = i * 62;
+    line(c, [x, 318, vp + (x - vp) * 1.45, 420], 'rgba(80,36,20,.55)', 2);
+    for (let j = 0; j < 2; j++) {
+      const q = r();
+      const px = lerp(x, vp + (x - vp) * 1.45, q);
+      line(c, [px, 318 + q * 102, px + 62 * (1 + q * 0.45), 318 + q * 102], 'rgba(80,36,20,.45)', 1.6);
+    }
+  }
+}
+
+function checkerFloor(c, w, dark, light) {
+  c.fillStyle = light;
+  c.fillRect(0, 318, w, 102);
+  const vp = x => w / 2 + (x - w / 2) * 1.6;
+  const rows = [318, 334, 356, 384, 420];
+  for (let j = 0; j < 4; j++) {
+    for (let i = -8; i < w / 56 + 8; i++) {
+      if ((i + j) % 2) continue;
+      const q = (x, y) => lerp(x, vp(x), (y - 318) / 102);
+      poly(c, [q(i * 56, rows[j]), rows[j], q(i * 56 + 56, rows[j]), rows[j], q(i * 56 + 56, rows[j + 1]), rows[j + 1], q(i * 56, rows[j + 1]), rows[j + 1]], dark, null);
+    }
+  }
+}
+
+function skirting(c, w, color) {
+  poly(c, [0, 306, w, 306, w, 322, 0, 322], color, INK, 2.5);
+}
+
+function morningView(c, x, y, w, h, seed) {
+  c.save();
+  c.beginPath();
+  c.rect(x, y, w, h);
+  c.clip();
+  c.fillStyle = lin(c, 0, y, 0, y + h, '#7cc6ff', '#bfe6ff', '#ffe7b0');
+  c.fillRect(x, y, w, h);
+  glow(c, x + w * 0.75, y + h * 0.35, h * 0.9, 'rgba(255,240,170,.8)');
+  oval(c, x + w * 0.75, y + h * 0.35, h * 0.13, h * 0.13, '#fff6b8', null);
+  const r = rng(seed);
+  for (let i = 0; i < 3; i++) {
+    const cx = x + r() * w;
+    const cy = y + 10 + r() * h * 0.3;
+    for (const [dx, dy, rr] of [[0, 0, 12], [12, -4, 10], [-12, 2, 9]]) oval(c, cx + dx, cy + dy, rr, rr * 0.7, 'rgba(255,255,255,.9)', null);
+  }
+  path(c, `M${x},${y + h * 0.75} C${x + w * 0.3},${y + h * 0.55} ${x + w * 0.6},${y + h * 0.65} ${x + w},${y + h * 0.6} L${x + w},${y + h} L${x},${y + h}Z`, '#7fcf6a', null);
+  path(c, `M${x},${y + h * 0.85} C${x + w * 0.4},${y + h * 0.75} ${x + w * 0.7},${y + h * 0.8} ${x + w},${y + h * 0.78} L${x + w},${y + h} L${x},${y + h}Z`, '#5cb35a', null);
+  c.restore();
+}
+
+function sideDoor(c, label, color) {
+  poly(c, [14, 326, 18, 72, 130, 66, 138, 326], '#f4e6c8', INK, 3);
+  poly(c, [28, 324, 31, 86, 119, 81, 125, 324], lin(c, 0, 80, 0, 324, color, '#7a4a2a'), INK, 3);
+  for (const [y0, y1] of [[100, 190], [208, 300]]) poly(c, [40, y1, 41, y0, 108, y0 - 3, 110, y1], null, 'rgba(40,10,20,.45)', 2);
+  oval(c, 108, 212, 5, 5, '#ffd15c', INK, 2);
+  at(c, 76, 132, () => {
+    poly(c, [-30, -14, 30, -16, 31, 14, -29, 15], '#fff6dc', INK, 2);
+    c.font = `bold 13px ${FONT}`;
+    c.textAlign = 'center';
+    c.fillStyle = '#2b5fc0';
+    c.fillText(label, 0, 5);
+  }, 1, 1, -0.04);
+}
+
+function kidsBack(c) {
+  const r = rng(55);
+  c.fillStyle = lin(c, 0, 0, 0, 320, '#86aee6', '#aecdf2', '#d3e5f7');
+  c.fillRect(0, 0, 1300, 330);
+  for (let i = 0; i < 80; i++) {
+    const x = r() * 1300;
+    const y = 20 + r() * 260;
+    if (r() > 0.5) {
+      for (const [dx, dy, rr] of [[0, 0, 9], [9, -3, 7], [-9, 1, 6]]) oval(c, x + dx, y + dy, rr, rr * 0.7, 'rgba(255,255,255,.32)', null);
+    } else {
+      poly(c, [x, y - 6, x + 2, y - 2, x + 6, y, x + 2, y + 2, x, y + 6, x - 2, y + 2, x - 6, y, x - 2, y - 2], 'rgba(255,240,160,.5)', null);
+    }
+  }
+  poly(c, [0, 0, 1300, 0, 1300, 12, 0, 16], '#4d6fae');
+  planks(c, 1300, 61, '#a8693e', '#cf9058', '#b8784a');
+  skirting(c, 1300, '#f6efe2');
+  oval(c, 700, 388, 250, 26, '#3b6fb8', INK, 3);
+  oval(c, 700, 387, 230, 21, '#ffd23e', null);
+  oval(c, 700, 387, 190, 16, '#ff7a9c', null);
+  oval(c, 700, 387, 120, 10, '#fff3c4', null);
+
+  sideDoor(c, "DAD", '#b5733f');
+  poly(c, [152, 140, 184, 139, 185, 194, 153, 195], '#fffdf6', INK, 2.2);
+  poly(c, [162, 152, 175, 152, 175, 182, 162, 182], '#e8e2f2', INK, 1.6);
+  poly(c, [164, 154, 173, 154, 173, 166, 164, 166], '#fff', INK, 1.4);
+
+  for (const x of [200, 426]) {
+    poly(c, [x - 7, 330, x - 7, 40, x + 7, 40, x + 7, 330], lin(c, x - 7, 0, x + 7, 0, '#c98a52', '#e8b178', '#b8763e'), INK, 2.5);
+  }
+  poly(c, [200, 300, 426, 300, 426, 318, 200, 318], '#b8763e', INK, 2.5);
+  path(c, 'M206,272 C260,262 360,262 420,272 L420,302 L206,302Z', '#fff', INK, 2.5);
+  path(c, 'M240,268 C300,256 380,258 420,270 L420,304 C360,300 300,302 240,304Z', lin(c, 0, 260, 0, 304, '#5d9de8', '#3f74c4'), INK, 2.5);
+  at(c, 330, 286, () => drawItem(c, 'ball'), 0.4);
+  oval(c, 222, 268, 20, 9, '#fff', INK, 2);
+  poly(c, [200, 140, 426, 140, 426, 156, 200, 156], '#b8763e', INK, 2.5);
+  path(c, 'M206,116 C260,106 360,106 420,116 L420,142 L206,142Z', '#fff', INK, 2.5);
+  path(c, 'M250,112 C310,100 380,102 420,114 L420,144 C360,140 300,142 250,144Z', lin(c, 0, 100, 0, 144, '#ff9ccf', '#e85a9a'), INK, 2.5);
+  for (const [x, y] of [[280, 126], [330, 120], [380, 128]]) path(c, `M${x},${y} C${x - 6},${y - 7} ${x - 12},${y + 1} ${x},${y + 8} C${x + 12},${y + 1} ${x + 6},${y - 7} ${x},${y}Z`, '#fff', null);
+  oval(c, 226, 112, 20, 9, '#fff', INK, 2);
+  for (let y = 170; y < 300; y += 26) limb(c, [396, y, 420, y], 4, '#e8b178');
+  poly(c, [394, 160, 400, 160, 400, 300, 394, 300], '#c98a52', INK, 1.8);
+  poly(c, [216, 40, 300, 34, 302, 96, 218, 100], '#fff6dc', INK, 2);
+  c.font = `bold 15px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = '#e2503f';
+  at(c, 259, 62, () => c.fillText('ALMA', 0, 0), 1, 1, -0.05);
+  c.fillStyle = '#2b5fc0';
+  at(c, 259, 86, () => c.fillText('& OMER', 0, 0), 1, 1, -0.05);
+
+  poly(c, [446, 46, 594, 44, 596, 236, 448, 238], '#fff6e8', INK, 3);
+  morningView(c, 458, 56, 126, 170, 3);
+  line(c, [436, 42, 606, 40], INK, 7);
+  line(c, [436, 42, 606, 40], '#d6a060', 3.5);
+  for (const [x0, x1] of [[440, 518], [522, 602]]) {
+    path(c, `M${x0},44 L${x1},44 C${x1 + 4},120 ${x1 - 6},190 ${x1 + 2},248 L${x0 - 2},250 C${x0 + 4},180 ${x0 - 6},110 ${x0},44Z`, lin(c, x0, 0, x1, 0, '#f6b23a', '#ffd76a', '#e89a2c'), INK, 2.5);
+    for (let y = 70; y < 240; y += 34) poly(c, [x0 + 24, y - 5, x0 + 26, y, x0 + 31, y + 1, x0 + 26, y + 3, x0 + 24, y + 8, x0 + 22, y + 3, x0 + 17, y + 1, x0 + 22, y], '#fff3c4', null);
+  }
+
+  at(c, 760, 118, () => {
+    poly(c, [-62, -52, 62, -54, 63, 52, -61, 54], '#fff6dc', INK, 2.5);
+    path(c, 'M-40,40 C-44,10 -30,-10 -6,-14 C-4,-36 26,-40 34,-22 C44,-20 46,-8 38,-4 C30,0 22,-2 14,-2 C18,14 14,30 10,40 L2,40 L0,22 L-14,24 L-18,40Z', '#5cb35a', INK, 2.2);
+    oval(c, 24, -24, 3, 3, INK, null);
+    line(c, [14, -8, 24, -4], INK, 2);
+    limb(c, [4, 4, 12, 10], 3, '#5cb35a');
+    c.font = `bold 12px ${FONT}`;
+    c.textAlign = 'center';
+    c.fillStyle = '#e2503f';
+    c.fillText('RAWR!', -32, -32);
+  }, 1, 1, 0.03);
+
+  poly(c, [612, 196, 640, 192, 642, 320, 614, 322], lin(c, 612, 0, 642, 0, '#5cb35a', '#7fcf6a'), INK, 2.5);
+  poly(c, [618, 300, 884, 300, 884, 322, 618, 322], '#4a8f4a', INK, 2.5);
+  path(c, 'M622,262 C700,254 820,254 882,262 L882,302 L622,302Z', '#fff', INK, 2.5);
+  path(c, 'M700,256 C760,248 840,250 882,260 L882,306 C830,300 760,302 700,306Z', lin(c, 0, 250, 0, 306, '#8fdc7a', '#4fae5a'), INK, 2.5);
+  for (let x = 714; x < 880; x += 22) poly(c, [x, 256, x + 8, 244, x + 16, 256], '#ffd23e', INK, 1.6);
+  poly(c, [866, 236, 888, 232, 890, 322, 868, 322], lin(c, 866, 0, 890, 0, '#5cb35a', '#7fcf6a'), INK, 2.5);
+
+  poly(c, [892, 232, 1012, 230, 1012, 242, 892, 244], '#e8b178', INK, 2.5);
+  for (const x of [898, 998]) poly(c, [x, 242, x + 10, 242, x + 10, 324, x, 324], '#c98a52', INK, 2);
+  poly(c, [912, 244, 990, 244, 990, 272, 912, 272], '#d89a5c', INK, 2);
+  oval(c, 951, 258, 5, 3, '#ffd15c', INK, 1.6);
+
+  poly(c, [1018, 278, 1114, 276, 1112, 336, 1020, 338], lin(c, 0, 276, 0, 338, '#e2503f', '#b8323a'), INK, 2.5);
+  for (const y of [292, 320]) line(c, [1018, y, 1114, y - 1], '#ffd23e', 3);
+  c.font = `bold 15px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = '#fff6dc';
+  c.fillText('TOYS', 1066, 312);
+
+  poly(c, [1124, 160, 1188, 158, 1190, 246, 1126, 248], '#c9ced9', INK, 2.5);
+  poly(c, [1132, 168, 1182, 166, 1183, 238, 1133, 240], lin(c, 1132, 0, 1182, 0, '#9aa3b8', '#dfe4ee', '#9aa3b8'), INK, 2);
+  line(c, [1170, 196, 1170, 212], INK, 5);
+  line(c, [1170, 196, 1170, 212], '#ffd15c', 2.5);
+  poly(c, [1128, 134, 1186, 132, 1186, 152, 1128, 154], '#fff6dc', INK, 2);
+  c.font = `bold 11px ${FONT}`;
+  c.fillStyle = '#2b5fc0';
+  c.fillText('LAUNDRY', 1157, 147);
+
+  poly(c, [1198, 322, 1200, 58, 1300, 54, 1300, 322], '#3a2a50', INK, 3);
+  for (let i = 0; i < 8; i++) {
+    const y = 120 + i * 26;
+    poly(c, [1204, y + 26, 1204 + i * 6, y, 1300, y, 1300, y + 26], i % 2 ? '#7a5a8c' : '#8f6aa0', 'rgba(30,10,40,.6)', 1.5);
+  }
+  line(c, [1206, 140, 1300, 300], INK, 9);
+  line(c, [1206, 140, 1300, 300], '#e8b178', 5);
+  for (let i = 0; i < 6; i++) line(c, [1214 + i * 16, 154 + i * 27, 1214 + i * 16, 230 + i * 18], '#e8b178', 3);
+  glow(c, 1250, 240, 120, 'rgba(255,220,150,.3)');
+
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  poly(c, [510, 238, 534, 238, 640, 420, 540, 420], lin(c, 0, 238, 0, 420, 'rgba(255,220,140,.4)', 'rgba(255,220,140,.03)'), null);
+  c.restore();
+  glow(c, 520, 140, 220, 'rgba(255,210,140,.35)');
+}
+
+function dadBathBack(c) {
+  c.fillStyle = lin(c, 0, 0, 0, 330, '#8fd6c8', '#b4e8dc', '#d4f4ec');
+  c.fillRect(0, 0, 960, 330);
+  for (let y = 4; y < 330; y += 36) line(c, [0, y, 960, y], 'rgba(40,120,110,.3)', 2);
+  for (let x = 0; x < 960; x += 36) line(c, [x, 0, x, 330], 'rgba(40,120,110,.3)', 2);
+  poly(c, [0, 196, 960, 194, 960, 206, 0, 208], '#2f8a8c', INK, 2);
+  checkerFloor(c, 960, '#3f6f9c', '#e8f2fa');
+  skirting(c, 960, '#f6efe2');
+  sideDoor(c, 'KIDS', '#b5733f');
+
+  poly(c, [180, 60, 320, 58, 322, 184, 182, 186], '#fff6e8', INK, 3);
+  morningView(c, 190, 68, 122, 108, 9);
+  line(c, [251, 68, 251, 176], '#fff6e8', 5);
+  line(c, [190, 122, 312, 122], '#fff6e8', 5);
+
+  poly(c, [404, 40, 638, 38, 640, 216, 406, 218], lin(c, 404, 0, 640, 0, '#c98520', '#ffe08a', '#c98520'), INK, 3);
+  for (let x = 424; x < 630; x += 34) {
+    glow(c, x, 32, 26, 'rgba(255,240,170,.7)');
+    oval(c, x, 32, 8, 8, '#fff8d0', INK, 2);
+  }
+  poly(c, [376, 236, 666, 234, 668, 250, 374, 252], '#f6f0ff', INK, 2.5);
+  poly(c, [384, 250, 660, 248, 656, 330, 388, 332], lin(c, 0, 250, 0, 330, '#5d9de8', '#3f74c4'), INK, 2.5);
+  for (const x of [470, 570]) {
+    poly(c, [x - 56, 260, x + 40, 259, x + 40, 322, x - 56, 323], null, 'rgba(20,20,60,.4)', 2);
+    oval(c, x - 8, 290, 4, 4, '#ffd15c', INK, 1.4);
+  }
+  path(c, 'M478,234 C480,222 564,222 566,234Z', '#e8f0ff', INK, 2.5);
+  path(c, 'M512,226 L512,210 C512,200 530,200 530,212', null, INK, 8);
+  path(c, 'M512,226 L512,210 C512,200 530,200 530,212', null, '#cfd6e8', 4);
+  at(c, 418, 216, () => {
+    path(c, 'M-10,18 L-8,-6 L10,-6 L12,18Z', '#ffd23e', INK, 2);
+    for (const [x, col] of [[-3, '#e2503f'], [4, '#49b4e8']]) limb(c, [x, -6, x, -24], 3, col);
+  });
+  at(c, 621, 218, () => {
+    path(c, 'M-12,16 L-12,-10 C-12,-18 -6,-20 -4,-22 L4,-22 C6,-20 12,-18 12,-10 L12,16Z', lin(c, -12, 0, 12, 0, '#2f8a6c', '#7fd8b0', '#2f8a6c'), INK, 2);
+    path(c, 'M-5,-22 L-5,-32 L5,-32 L5,-22Z', '#2a1430', INK, 1.6);
+    poly(c, [-8, -4, 8, -4, 8, 8, -8, 8], '#fff6dc', INK, 1.2);
+  });
+
+  line(c, [712, 20, 920, 18], INK, 6);
+  line(c, [712, 20, 920, 18], '#cfd6e8', 3);
+  for (let i = 0; i < 6; i++) {
+    const x0 = 716 + i * 34;
+    path(c, `M${x0},22 L${x0 + 34},22 C${x0 + 30},120 ${x0 + 40},230 ${x0 + 34},322 L${x0},322 C${x0 + 6},230 ${x0 - 4},120 ${x0},22Z`, i % 2 ? '#ffd23e' : '#fff6dc', INK, 2);
+  }
+  for (let i = 0; i < 6; i++) oval(c, 733 + i * 34, 20, 4, 4, '#cfd6e8', INK, 1.6);
+  at(c, 688, 140, () => {
+    oval(c, 0, -26, 10, 10, null, INK, 4);
+    oval(c, 0, -26, 10, 10, null, '#cfd6e8', 2);
+    path(c, 'M-16,-16 L16,-16 L20,40 C10,46 -10,46 -20,40Z', lin(c, 0, -16, 0, 44, '#ff9ccf', '#e85a9a'), INK, 2.2);
+  });
+  glow(c, 520, 60, 300, 'rgba(255,245,210,.3)');
+}
+
+function kitchenBack(c) {
+  c.fillStyle = lin(c, 0, 0, 0, 320, '#ffcf7a', '#ffe0a0', '#fff0cc');
+  c.fillRect(0, 0, 1400, 330);
+  for (let x = 0; x < 1400; x += 46) line(c, [x, 0, x, 330], 'rgba(220,140,60,.16)', 14);
+  poly(c, [0, 0, 1400, 0, 1400, 12, 0, 16], '#c8643a');
+  checkerFloor(c, 1400, '#2f8a8c', '#fff8ea');
+  skirting(c, 1400, '#f6efe2');
+
+  poly(c, [0, 60, 170, 322, 0, 322], '#d89a5c', INK, 2.5);
+  for (let i = 0; i < 9; i++) {
+    const x = 170 - i * 19;
+    const y = 322 - i * 29;
+    poly(c, [x - 19, y - 29, x, y - 29, x, y, x - 19, y], i % 2 ? '#c98a52' : '#e8b178', INK, 2);
+  }
+  line(c, [176, 230, 0, -40], INK, 9);
+  line(c, [176, 230, 0, -40], '#a86a3a', 5);
+  for (let i = 0; i < 7; i++) line(c, [166 - i * 24, 236 - i * 37, 166 - i * 24, 300 - i * 30], '#a86a3a', 3);
+
+  poly(c, [190, 202, 262, 200, 263, 262, 191, 264], '#c9ced9', INK, 2.5);
+  poly(c, [198, 210, 256, 208, 257, 254, 199, 256], '#2a2440', INK, 2);
+  poly(c, [194, 176, 260, 174, 260, 194, 194, 196], '#fff6dc', INK, 2);
+  c.font = `bold 11px ${FONT}`;
+  c.textAlign = 'center';
+  c.fillStyle = '#2b5fc0';
+  c.fillText('LAUNDRY', 227, 189);
+
+  poly(c, [452, 40, 540, 38, 540, 156, 452, 158], lin(c, 452, 0, 540, 0, '#5cb3a8', '#7fd0c4'), INK, 2.5);
+  poly(c, [690, 38, 786, 40, 786, 158, 690, 156], lin(c, 690, 0, 786, 0, '#5cb3a8', '#7fd0c4'), INK, 2.5);
+  for (const x of [520, 708]) oval(c, x, 140, 4, 4, '#ffd15c', INK, 1.6);
+  poly(c, [542, 56, 688, 54, 690, 196, 544, 198], '#fff6e8', INK, 3);
+  morningView(c, 552, 64, 128, 124, 17);
+  line(c, [616, 64, 616, 188], '#fff6e8', 5);
+  for (let x = 452; x < 786; x += 14) poly(c, [x, 196, x + 14, 196, x + 14, 236, x, 236], (x / 14) % 2 ? '#ffffff' : '#bfe6f0', 'rgba(60,120,140,.3)', 1);
+  poly(c, [444, 236, 794, 234, 796, 250, 442, 252], '#f6f0ff', INK, 2.5);
+  poly(c, [450, 250, 790, 248, 786, 330, 454, 332], lin(c, 0, 250, 0, 330, '#5cb3a8', '#3f8f86'), INK, 2.5);
+  for (const x of [452, 536, 620, 704]) {
+    poly(c, [x + 6, 258, x + 78, 257, x + 78, 322, x + 6, 323], null, 'rgba(20,60,60,.4)', 2);
+    oval(c, x + 70, 290, 3.5, 3.5, '#ffd15c', INK, 1.4);
+  }
+  path(c, 'M570,236 C572,228 650,228 652,236Z', '#cfd6e8', INK, 2);
+  path(c, 'M604,230 L604,214 C604,204 624,204 624,216', null, INK, 8);
+  path(c, 'M604,230 L604,214 C604,204 624,204 624,216', null, '#cfd6e8', 4);
+  at(c, 724, 234, () => {
+    path(c, 'M-20,0 C-24,-30 -14,-42 0,-42 C14,-42 24,-30 20,0Z', lin(c, -20, 0, 20, 0, '#e2503f', '#ff8a6a', '#c43030'), INK, 2.5);
+    path(c, 'M18,-28 C34,-30 36,-14 22,-10', null, INK, 4);
+    oval(c, 0, -44, 6, 3, INK, null);
+  });
+
+  at(c, 1010, 100, () => {
+    oval(c, 0, 0, 34, 34, '#fffdf6', INK, 3);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * TAU) / 12;
+      line(c, [Math.cos(a) * 26, Math.sin(a) * 26, Math.cos(a) * 30, Math.sin(a) * 30], INK, i % 3 ? 1.6 : 3);
+    }
+    line(c, [0, 0, Math.cos(-Math.PI / 2 + (7.17 / 12) * TAU) * 16, Math.sin(-Math.PI / 2 + (7.17 / 12) * TAU) * 16], INK, 4);
+    line(c, [0, 0, Math.cos(-Math.PI / 2 + (10 / 60) * TAU) * 24, Math.sin(-Math.PI / 2 + (10 / 60) * TAU) * 24], INK, 2.5);
+    oval(c, 0, 0, 3, 3, '#e2503f', null);
+  });
+
+  line(c, [1056, 118, 1186, 116], INK, 7);
+  line(c, [1056, 118, 1186, 116], '#a86a3a', 4);
+  for (const [x, col] of [[1080, '#ff7ab8'], [1122, '#49b4e8'], [1164, '#e2503f']]) {
+    limb(c, [x, 118, x, 132], 3, '#cfd6e8');
+    path(c, `M${x - 20},140 C${x - 22},132 ${x + 22},132 ${x + 20},140 L${x + 22},224 C${x + 10},232 ${x - 10},232 ${x - 22},224Z`, col, INK, 2.5);
+    poly(c, [x - 14, 176, x + 14, 176, x + 15, 204, x - 15, 204], 'rgba(255,255,255,.35)', INK, 1.6);
+  }
+
+  poly(c, [1206, 326, 1210, 56, 1356, 52, 1362, 326], '#f4e6c8', INK, 3);
+  poly(c, [1222, 324, 1225, 70, 1342, 66, 1346, 324], lin(c, 0, 66, 0, 324, '#e2503f', '#b8323a'), INK, 3);
+  oval(c, 1284, 122, 34, 34, '#fff6e8', INK, 2.5);
+  c.save();
+  c.beginPath();
+  c.arc(1284, 122, 28, 0, TAU);
+  c.clip();
+  morningView(c, 1254, 92, 60, 60, 41);
+  limb(c, [1272, 152, 1272, 126], 2, '#8a8f99');
+  poly(c, [1264, 126, 1280, 126, 1280, 114, 1264, 114], '#ffd23e', INK, 1.4);
+  c.restore();
+  line(c, [1256, 122, 1312, 122], '#fff6e8', 3);
+  for (const [y0, y1] of [[170, 236], [250, 312]]) poly(c, [1236, y1, 1237, y0, 1330, y0 - 2, 1332, y1], null, 'rgba(60,10,20,.45)', 2);
+  oval(c, 1330, 206, 6, 6, '#ffd15c', INK, 2);
+  poly(c, [1226, 330, 1342, 330, 1350, 346, 1218, 346], '#8a5a8c', INK, 2);
+  c.font = `bold 13px ${FONT}`;
+  c.fillStyle = '#fff6dc';
+  c.fillText('BYE!', 1284, 342);
+  glow(c, 616, 120, 260, 'rgba(255,235,170,.35)');
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  poly(c, [552, 198, 690, 196, 820, 420, 600, 420], lin(c, 0, 196, 0, 420, 'rgba(255,230,160,.3)', 'rgba(255,230,160,.02)'), null);
+  c.restore();
+}
+
+function drawKidEyes(c, a) {
+  const k = depth(a.y);
+  const b = BUILD[a.id];
+  const y = a.y + (b.head + b.size * 2) * k;
+  const shut = (G.t + a.id.length) % 3.1 < 0.14;
+  for (const ex of [-4, 17]) {
+    const x = a.x + (2 + ex) * k * a.face;
+    if (shut) line(c, [x - 5, y, x + 5, y], '#fff', 2);
+    else {
+      oval(c, x, y, 5 * k, 6 * k, '#fff', null);
+      oval(c, x + a.face * 1.2, y + 1, 2.2 * k, 2.6 * k, '#14071f', null);
+    }
+  }
+}
+
+function drawDarkness(c, w) {
+  if (!S.dark) return;
+  c.fillStyle = 'rgba(8,6,26,.9)';
+  c.fillRect(0, 0, w, VIEW_H);
+  glow(c, 76, 322, 70, 'rgba(255,200,120,.35)');
+  for (const k of KIDS) if (actors[k].room === 'kids') drawKidEyes(c, actors[k]);
+  if (S.fairy) drawFairyDad(c, actors.dad);
+}
+
+Object.assign(ITEMS, {
+  coin(c) {
+    oval(c, 0, 0, 17, 17, rad(c, -6, -6, 26, '#fff6b0', '#ffd23e', '#c98520'), INK, 2.5);
+    oval(c, 0, 0, 12, 12, null, '#b8761a', 1.6);
+    path(c, 'M-6,-5 C-6,-10 -1,-9 0,-8 C1,-9 6,-10 6,-5 C6,0 4,1 4,6 C3,9 1,8 1,4 C0,3 0,3 -1,4 C-1,8 -3,9 -4,6 C-4,1 -6,0 -6,-5Z', '#fff6dc', '#b8761a', 1.2);
+    line(c, [-10, -9, -6, -13], '#fff', 2.4);
+  },
+  negevShoes(c) {
+    for (const [x, col] of [[-9, '#ff6fb0'], [10, '#49b4e8']]) {
+      at(c, x, 4, () => {
+        path(c, 'M-12,6 C-14,-10 2,-12 5,-6 C13,-5 17,0 16,6Z', col, INK, 2.2);
+        line(c, [-12, 6, 16, 6], '#fff8e8', 3);
+        for (const dx of [-6, 2, 10]) oval(c, dx, 8, 1.8, 1.8, '#fff36b', null);
+      });
+    }
+  },
+  shoes(c) {
+    for (const [x, r] of [[-11, -0.2], [10, 0.25]]) {
+      at(c, x, 6, () => {
+        path(c, 'M-12,6 C-14,-10 2,-12 5,-6 C13,-5 17,0 16,6Z', '#3f7fd6', INK, 2.2);
+        line(c, [-12, 6, 16, 6], '#fff8e8', 3);
+        line(c, [-2, -6, 6, -2], '#fff', 2);
+      }, 1, 1, r);
+    }
+    path(c, 'M-6,-4 C-4,-22 6,-22 6,-4', null, '#fff', 2);
+  },
+  cheerios(c) {
+    path(c, 'M-15,-24 L15,-24 L17,24 L-17,24Z', lin(c, -17, 0, 17, 0, '#ffd23e', '#ffe680', '#e8b020'), INK, 2.5);
+    for (const [x, y, r] of [[-6, -8, 5], [5, -2, 5], [-4, 8, 4.5], [7, 13, 4]]) {
+      oval(c, x, y, r, r, '#e8a43a', INK, 1.4);
+      oval(c, x, y, r * 0.4, r * 0.4, '#fff4c0', null);
+    }
+    poly(c, [-15, -24, 15, -24, 15, -16, -15, -16], '#e2503f', null);
+  },
+  bottle(c) {
+    path(c, 'M-10,-8 L10,-8 L11,22 C11,26 -11,26 -11,22Z', 'rgba(220,240,255,.7)', INK, 2.2);
+    poly(c, [-12, -14, 12, -14, 12, -8, -12, -8], '#49b4e8', INK, 2);
+    path(c, 'M-5,-14 C-5,-26 5,-26 5,-14Z', '#ffcf8a', INK, 2);
+    for (const y of [0, 8, 16]) line(c, [-10, y, -4, y], '#49b4e8', 1.6);
+  },
+  milkBottle(c) {
+    path(c, 'M-10,-8 L10,-8 L11,22 C11,26 -11,26 -11,22Z', 'rgba(220,240,255,.7)', INK, 2.2);
+    path(c, 'M-10,0 L10,0 L11,22 C11,26 -11,26 -11,22Z', '#fffdf6', null);
+    poly(c, [-12, -14, 12, -14, 12, -8, -12, -8], '#49b4e8', INK, 2);
+    path(c, 'M-5,-14 C-5,-26 5,-26 5,-14Z', '#ffcf8a', INK, 2);
+    path(c, 'M-10,-8 L10,-8 L11,22 C11,26 -11,26 -11,22Z', null, INK, 2.2);
+  },
+  milk(c) {
+    poly(c, [-13, -12, 13, -12, 13, 24, -13, 24], '#fffdf6', INK, 2.2);
+    poly(c, [-13, -12, 0, -26, 13, -12], '#cfe6ff', INK, 2.2);
+    poly(c, [-13, 0, 13, 0, 13, 14, -13, 14], '#49b4e8', null);
+    c.font = '900 8px "Arial Black", Impact, sans-serif';
+    c.textAlign = 'center';
+    c.fillStyle = '#fff';
+    c.fillText('MILK', 0, 10);
+    poly(c, [-13, -12, 13, -12, 13, 24, -13, 24], null, INK, 2.2);
+  },
+  lunches(c) {
+    for (const [y, col] of [[12, '#e2503f'], [0, '#49b4e8'], [-12, '#ff7ab8']]) {
+      poly(c, [-18, y - 6, 18, y - 6, 18, y + 6, -18, y + 6], col, INK, 2);
+      line(c, [-6, y - 6, -6, y - 10, 6, y - 10, 6, y - 6], INK, 2);
+    }
+  },
+});
+
+Object.assign(ITEM_INFO, {
+  coin: {
+    name: 'shiny coin',
+    on: {
+      look: { yanai: 'Real fairy money! It smells a bit like Dad\'s aftershave.', all: 'A coin from the tooth fairy. The tooth fairy has very hairy arms.' },
+      use: { all: 'Coins are for machines. Every machine in this house is hungry.' },
+    },
+  },
+  negevShoes: {
+    name: "Negev's tiny shoes",
+    on: {
+      look: { all: 'Tiny shoes with lights in them. Negev hates shoes more than baths.' },
+      use: { all: 'They do not fit me. They do not fit anybody. They barely fit Negev.' },
+    },
+  },
+  shoes: {
+    name: "Omer's sneakers",
+    on: {
+      look: { omer: 'My fastest shoes. They spent the night on the fan. Like bats.', all: "Omer's sneakers. Tied together. And slightly dizzy." },
+      use: { omer: k => wearShoes(k), all: 'These are Omer-sized. And Omer-smelling.' },
+    },
+  },
+  cheerios: {
+    name: 'Cheerios',
+    on: {
+      look: { all: "Little edible wheels. Negev's favourite thing to throw." },
+      open: { all: 'If I open them here, they will roll under the fridge and start a family.' },
+      use: { all: 'One for me... No. These are for Negev.' },
+    },
+  },
+  bottle: {
+    name: 'empty bottle',
+    on: {
+      look: { all: "Negev's bottle. Empty. He threw it down the laundry chute like a message in a bottle." },
+      useWith: { milk: k => fillBottle(k) },
+    },
+  },
+  milk: {
+    name: 'milk',
+    on: {
+      look: { all: 'Milk. For Negev. If I drink it, there will be a trial.' },
+      open: { all: 'Open it where? It has to go in something.' },
+      useWith: { bottle: k => fillBottle(k) },
+    },
+  },
+  milkBottle: {
+    name: 'bottle of milk',
+    on: { look: { all: 'A full bottle. Negev will be so happy. For about four seconds.' } },
+  },
+  lunches: {
+    name: 'three lunchboxes',
+    on: {
+      look: { alma: 'Three lunchboxes. Mine is the one that does not smell of tuna.', omer: 'Lunch! I am already hungry for it.', yanai: 'Mine has a dinosaur on it. And hopefully a cookie in it.' },
+      open: { all: 'No peeking. It is a surprise from Dad. Usually the surprise is cucumbers.' },
+    },
+  },
+});
+
+ITEM_INFO.phone.on.use = k => (S.chapter === 2 ? phoneInTheMorning(k) : run(DEFAULTS.use, k));
+ITEM_INFO.spinner.on.useWith = { any: { all: 'The spinner only spins. It does not do anything else. That is its beauty.' } };
+
+async function phoneInTheMorning(k) {
+  active().hold = 'phone';
+  await say(k, 'Just checking one tiny thing...');
+  await say('dad', 'ALMA! NO PHONE IN THE MORNING!');
+  active().hold = null;
+  await say(k, 'How does he KNOW? He is looking in a mirror in another room!');
+}
+
+const DAD_SHOUTS = [
+  () => 'I hope you are ready in there!',
+  () => !S.omerShoes && 'Omer! Do not forget your shoes this time!',
+  () => 'Make sure you do not forget anything!',
+  () => has('alma', 'phone') && 'And no phones in the morning!',
+  () => 'Seven thirty! The bus does not wait!',
+  () => !S.negevFed && 'Did somebody feed Negev?',
+];
+
+async function dadShouts() {
+  if (G.cutscene) return;
+  S.rooms++;
+  if (S.rooms % 3 !== 1) return;
+  for (let i = 0; i < DAD_SHOUTS.length; i++) {
+    const line = DAD_SHOUTS[S.shouts++ % DAD_SHOUTS.length]();
+    if (line) {
+      await say('dad', line);
+      return;
+    }
+  }
+}
+
+function missingTasks() {
+  return [
+    !S.omerShoes && 'Omer! Do not forget your shoes this time!',
+    !S.negevFed && 'Negev needs his Cheerios.',
+    !S.negevBottle && 'Negev needs his bottle.',
+    !S.negevShoes && 'And Negev needs his shoes on. Good luck with that.',
+    !KIDS.some(q => has(q, 'lunches')) && 'Make sure you do not forget your lunchboxes! They are in the fridge.',
+  ].filter(Boolean);
+}
+
+async function dadReminder() {
+  const list = missingTasks();
+  if (!list.length) return say('dad', 'Everything is done? Then why are you still here? Front door! Go go go!');
+  return say('dad', list.join('|'));
+}
+
+function dadTalk2(k) {
+  return converse(k, () => [
+    { say: 'Dad, what do we still need to do?', then: dadReminder },
+    S.wings && {
+      say: 'Dad... why are you wearing wings?',
+      then: async () => {
+        await say('dad', 'What wings?');
+        await say(k, 'The pink ones. On your back.');
+        await say('dad', '...Those are for balance. Go get ready.');
+      },
+    },
+    {
+      say: 'Dad, can I stay home today?',
+      then: () => say('dad', { alma: 'Nice try. You have a test.', omer: 'Only if you are sick. Are you sick?|...You just did a cartwheel.', yanai: 'You can stay home when you are thirty.' }[k]),
+    },
+    { say: 'Okay. Bye, Dad.', end: true, then: () => say('dad', 'I hope you are ready! The bus does not wait!') },
+  ].filter(Boolean));
+}
+
+function negevTalk(k) {
+  return converse(k, () => [
+    { say: 'Good morning, Negev!', then: () => say('negev', S.negevFed ? 'MORNING! TUMMY FULL!' : 'MORNING! WANT CHEERIOS!') },
+    {
+      say: 'Negev, where is your bottle?',
+      then: async () => {
+        if (S.negevBottle) return say('negev', 'IN MY HAND. SILLY.');
+        await say('negev', 'I THROW IT. IN THE HOLE. WHEEE!');
+        return say(k, 'Down the laundry chute. Of course.');
+      },
+    },
+    {
+      say: 'Negev, where are your shoes?',
+      then: async () => {
+        if (S.negevShoes) return say('negev', 'ON MY FEET. THEY LIGHT UP!');
+        await say('negev', 'IN THE CANDY MACHINE. SHOES LIKE CANDY.');
+        return say(k, 'The gumball machine in our room?! How did he even...');
+      },
+    },
+    { say: 'Be good, Negev.', end: true, then: () => say('negev', 'NO.') },
+  ]);
+}
+
+async function putTooth(k) {
+  active().pose = 'reach';
+  await wait(400);
+  lose(k, 'tooth');
+  S.toothUnder = true;
+  active().pose = null;
+  Sound.play('pick');
+  await say(k, 'Tooth: under the pillow. Now the tooth fairy HAS to come. It is the law.');
+  await say(k, 'But fairies only come when it is dark...');
+}
+
+async function takeCoin(k) {
+  S.coin = 'taken';
+  gain(k, 'coin');
+  await say(k, k === 'yanai' ? 'I AM RICH! One whole coin!' : 'A coin! Yanai would want me to borrow it. Probably.');
+}
+
+async function lightsOffForNothing(k) {
+  Sound.play('click');
+  S.dark = true;
+  await say(k, { alma: 'Lights off. ...Mornings are not improved by this.', omer: 'Darkness. Perfect. Five more minutes...', yanai: 'It is so dark I can not see my own nose!' }[k]);
+  Sound.play('click');
+  S.dark = false;
+  if (k === 'omer') await say('dad', 'OMER! Do not go back to sleep!');
+}
+
+async function lightSwitch(k) {
+  if (!S.toothUnder) return lightsOffForNothing(k);
+  return cutscene(toothFairy);
+}
+
+async function toothFairy() {
+  const dad = actors.dad;
+  Sound.play('click');
+  S.dark = true;
+  G.camTarget = 480;
+  await wait(500);
+  await say('yanai', 'Everybody pretend to sleep! Fairies are shy!');
+  await say('omer', 'ZZZ. ZZZ. Very asleep over here.');
+  Sound.play('door');
+  Object.assign(dad, { room: 'kids', x: 40, y: 386, face: 1, pose: null });
+  S.fairy = true;
+  Sound.play('chime');
+  Sound.play('buzz');
+  await walkTo(dad, 600, 386);
+  await say('dad', 'Ting-a-ling! It is me, the tooth fairy. Definitely not your father.');
+  dad.pose = 'reach';
+  Sound.play('chime');
+  await wait(600);
+  S.toothUnder = false;
+  S.coin = 'pillow';
+  dad.pose = null;
+  await say('dad', 'One tooth. One shiny coin. A very good deal.');
+  await say('yanai', 'Dad...? Why is the tooth fairy buzzing?');
+  await say('dad', 'Fairy wings buzz. Everybody knows that. Go back to sleep.');
+  dad.face = -1;
+  await walkTo(dad, 30, 386);
+  Sound.play('door');
+  S.fairy = false;
+  S.wings = true;
+  Object.assign(dad, { room: 'dadbath', x: 520, y: 372, face: 1 });
+  await wait(500);
+  Sound.play('click');
+  S.dark = false;
+  await say('alma', 'Was that Dad in a tutu?');
+  await say('omer', 'He forgot to take the wings off.');
+  await say('yanai', 'THE TOOTH FAIRY CAME! Look under my pillow!');
+}
+
+async function gumballMachine(k) {
+  await say(k, 'One coin, please...');
+  active().pose = 'reach';
+  Sound.play('clink');
+  lose(k, 'coin');
+  await wait(400);
+  Sound.play('crank');
+  await tween(800, q => {
+    S.crank = q * TAU;
+  });
+  active().pose = null;
+  Sound.play('gumball');
+  S.gumball = 'empty';
+  G.shake = 1.5;
+  await wait(300);
+  G.shake = 0;
+  gain(k, 'negevShoes');
+  await say(k, k === 'yanai' ? 'My tooth bought Negev shoes! ...And twelve gumballs. Worth it.' : "Negev's shoes! And a waterfall of gumballs.");
+}
+
+async function openToybox(k) {
+  if (S.toybox) return say(k, 'It is open. It is always a little bit open. Like a mouth.');
+  S.toybox = true;
+  Sound.play('door');
+  return say(k, S.spinner === 'toybox' ? 'Toys, toys, one sock, toys... and a fidget spinner!' : 'Toys, toys, one sock. Nothing we need.');
+}
+
+async function pullFan(k) {
+  if (k === 'yanai') return say(k, 'I cannot reach the string! I jumped! I jumped higher! I am tired now.');
+  active().pose = 'up';
+  Sound.play('click');
+  Sound.play('fan');
+  await tween(1100, q => {
+    S.fanSpeed = q * 24;
+  });
+  active().pose = null;
+  if (S.fan === 'shoes') {
+    S.fan = 'air';
+    await tween(800, q => {
+      G.flying = { id: 'shoes', x: lerp(730, 836, q), y: lerp(106, 362, q * q) - Math.sin(q * Math.PI) * 70, r: q * 9, s: 0.85 };
+    });
+    G.flying = null;
+    Sound.play('thud');
+    S.fan = 'floor';
+  }
+  await tween(900, q => {
+    S.fanSpeed = 24 * (1 - q);
+  });
+  if (S.fan !== 'floor') return say(k, 'Whoosh. Very refreshing. Very pointless.');
+  return say(k, k === 'omer' ? 'MY SHOES! They were up there all night, like bats.' : "Omer's shoes! They were tied to the fan. Like bats.");
+}
+
+async function takeShoes(k) {
+  S.fan = 'taken';
+  if (k === 'omer') return wearShoes(k, false);
+  gain(k, 'shoes');
+  return say(k, 'Omer will want these. On his feet, ideally.');
+}
+
+async function wearShoes(k, fromInventory = true) {
+  if (fromInventory) lose(k, 'shoes');
+  S.omerShoes = true;
+  Sound.play('pick');
+  if (k !== 'omer') await say(k, 'Omer. Feet. Now.');
+  await say('omer', 'Shoes: ON. Dad, are you seeing this?');
+  await say('dad', 'I heard that! I am so proud I nearly cut my nose!');
+}
+
+async function reachCheerios(k) {
+  if (k === 'omer') return say(k, 'I jumped. I jumped again. I am now too tired for school.|Alma is the tall one.');
+  if (k === 'yanai') return say(k, 'Too high! Alma is the tallest. She tells us every day.');
+  active().pose = 'up';
+  await wait(400);
+  S.cheerios = 'taken';
+  active().pose = null;
+  gain(k, 'cheerios');
+  return say(k, 'Being the tallest finally pays off.');
+}
+
+async function fillBottle(k) {
+  if (!has(k, 'milk') || !has(k, 'bottle')) return say(k, 'I need the milk and the bottle in the same hands.');
+  Sound.play('slosh');
+  lose(k, 'milk');
+  lose(k, 'bottle');
+  gain(k, 'milkBottle');
+  return say(k, 'Bottle: full. Kitchen: only slightly wet.');
+}
+
+async function feedCheerios(k) {
+  await say(k, 'Breakfast is served, Your Highness.');
+  active().pose = 'reach';
+  await wait(400);
+  lose(k, 'cheerios');
+  S.negevFed = true;
+  active().pose = null;
+  Sound.play('fanfare');
+  await say('negev', 'CHEERIOS!');
+  await say('negev', 'One for me. One for floor. One for me. One for Omer.');
+  return say(k, 'Most of them went in. That counts.');
+}
+
+async function giveBottle(k) {
+  active().pose = 'reach';
+  await wait(400);
+  lose(k, 'milkBottle');
+  S.negevBottle = true;
+  active().pose = null;
+  Sound.play('glug');
+  await say('negev', 'BABA! Glug glug glug... AHHH.');
+  return say(k, 'Bottle: delivered. He did not even say thank you.');
+}
+
+async function hypnotise(k) {
+  if (S.negevShoes) {
+    await spinSpinner(k);
+    return say('negev', 'SPIN! SHOES LIGHT UP! BEST DAY!');
+  }
+  if (S.holder === k) return say(k, 'I am already spinning! Somebody ELSE has to put his shoes on!');
+  if (S.holder) dropHold(S.holder);
+  const a = active();
+  S.holder = k;
+  a.spinning = true;
+  a.face = actors.negev.x > a.x ? 1 : -1;
+  Sound.play('whirr');
+  await say('negev', 'OOOOH. SPIN.');
+  return say(k, 'He is hypnotised! Quick, somebody else put his shoes on!');
+}
+
+async function putNegevShoes(k) {
+  if (S.holder === k) return say(k, 'My hands are busy spinning. Somebody else has to do the shoes!');
+  const hypno = S.holder && actors[S.holder].room === 'kitchen';
+  if (!hypno) {
+    active().pose = 'reach';
+    await say('negev', 'NO SHOE! SHOE BAD!');
+    Sound.play('kick');
+    G.shake = 2;
+    active().tilt = -0.2 * active().face;
+    await wait(300);
+    G.shake = 0;
+    active().tilt = 0;
+    active().pose = null;
+    return say(k, { alma: 'He kicked them right back at me. He needs a distraction.', omer: 'He kicks better than me. That is a problem.', yanai: 'He is too fast! We need to make him look at something else.' }[k]);
+  }
+  const spinner = S.holder;
+  await say(k, 'Shhh... look at the pretty spinner...');
+  active().pose = 'reach';
+  await wait(600);
+  Sound.play('pick');
+  lose(k, 'negevShoes');
+  S.negevShoes = true;
+  active().pose = null;
+  await say(k, 'Left shoe. Right shoe. He did not even notice!');
+  dropHold(spinner);
+  await say('negev', 'HEY! SHOES?!');
+  await say('negev', '...OOOH. SHOES LIGHT UP!');
+}
+
+async function slideChute(k) {
+  if (k !== 'yanai') {
+    return say(k, { alma: 'The laundry chute. I fit in it when I was five. I still remember the bruise.', omer: 'I tried it once. My head went in. My shoulders said no.' }[k]);
+  }
+  await say(k, 'Secret passage! WHEEEEEEE!');
+  Sound.play('slide');
+  await enterRoom(active(), 'kitchen', 222, 384, 1);
+  return say(k, 'I landed in the socks. Ten out of ten.');
+}
+
+async function tryLeave(k) {
+  const list = missingTasks();
+  if (list.length) {
+    await say(k, { alma: 'We cannot leave yet. Something is missing. I can feel it.', omer: 'If we leave now, Dad will ask questions. Dad questions.', yanai: 'Bye! ...Wait. I think we forgot something.' }[k]);
+    return say('dad', list[0]);
+  }
+  return cutscene(ending2);
+}
+
+const kidsSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'kids', name, rect, walk, def, on, extra);
+const dadSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'dadbath', name, rect, walk, def, on, extra);
+const kitchenSpot = (id, name, rect, walk, def, on, extra) => spot(id, 'kitchen', name, rect, walk, def, on, extra);
+const toDadBath = () => enterRoom(active(), 'dadbath', 92, 374, 1);
+const toKidsFromBath = () => enterRoom(active(), 'kids', 92, 374, 1);
+const toKitchen = () => enterRoom(active(), 'kitchen', 190, 370, 1);
+const toKidsFromKitchen = () => enterRoom(active(), 'kids', 1160, 370, -1);
+
+SPOTS.push(
+  kidsSpot('toDadBath', "Dad's bathroom", [14, 66, 124, 258], [80, 362, -1], 'open', {
+    walk: toDadBath, open: toDadBath, use: toDadBath, push: toDadBath,
+    look: { all: 'The buzzing is his shaver. The singing is also him.' },
+  }),
+  kidsSpot('switch', 'light switch', [148, 134, 42, 66], [196, 364, -1], 'use', {
+    look: k => say(k, S.toothUnder ? 'The light switch. The tooth fairy needs it to be dark...' : 'The light switch. On is for mornings. Off is for fairies.'),
+    use: lightSwitch, push: lightSwitch, pull: lightSwitch, close: lightSwitch,
+  }),
+  kidsSpot('bunk', 'bunk bed', [196, 34, 238, 290], [312, 366], 'look', {
+    look: { alma: 'My top bunk. The view is great. The ceiling is very close.', omer: "My bottom bunk. Alma's ladder squeaks every morning. It is my alarm clock.", yanai: 'Alma and Omer\'s bunk bed. One day I will be on top. Of everything.' },
+    use: { all: 'No time for sleeping! ...Okay, one second. ...Okay, done.' },
+    pull: { all: 'I tried to make the bed. The bed said no.' },
+  }),
+  kidsSpot('curtains', 'curtains', [440, 42, 166, 210], [520, 362], 'look', {
+    look: { all: 'The sun is trying to get in. The curtains are winning.' },
+    open: { all: 'If I open the curtains, the sun will see my hair. Not yet.' },
+    pull: { all: 'If I open the curtains, the sun will see my hair. Not yet.' },
+  }),
+  kidsSpot('fan', () => (S.fan === 'shoes' ? 'ceiling fan with shoes' : 'ceiling fan'), [596, 20, 170, 110], [664, 366], 'look', {
+    look: k => say(k, S.fan === 'shoes' ? "Omer's shoes are hanging from the fan. Tied together by the laces. Classic Omer." : 'The ceiling fan. Shoe-free, for now.'),
+    pickup: { all: 'Way too high. There is a string to pull, though.' },
+    use: pullFan,
+  }),
+  kidsSpot('fanCord', 'fan string', [656, 60, 22, 100], [668, 370], 'pull', { look: { all: 'The fan string. Pull it and the fan goes WHOOSH.' }, pull: pullFan, use: pullFan }),
+  kidsSpot('poster', 'dinosaur poster', [700, 66, 124, 106], [760, 366], 'look', {
+    look: { yanai: 'The T-rex! He has tiny arms. Like me in the morning.', all: 'A T-rex saying RAWR. Yanai says it every morning too.' },
+    talk: { yanai: 'Rawr! ...He said rawr back. I think.', all: 'Good morning, T-rex. You look how I feel.' },
+  }),
+  kidsSpot('yanaiBed', "Yanai's bed", [612, 236, 276, 90], [760, 372], 'look', {
+    look: { yanai: 'My bed! Dinosaur blanket. Dinosaur pillow. Dinosaur crumbs.', all: "Yanai's bed. Dinosaur blanket. Dinosaur crumbs." },
+    use: { all: 'If I lie down now, I wake up at lunch.' },
+  }),
+  kidsSpot('pillow', () => (S.toothUnder ? 'pillow with a tooth under it' : "Yanai's pillow"), [624, 226, 92, 40], [700, 372, -1], 'look', {
+    look: k => say(k, S.toothUnder ? 'The tooth is under there. Waiting. Like a tiny white ninja.' : 'The pillow. The tooth fairy\'s office.'),
+    pickup: k => say(k, S.toothUnder ? 'Do not touch it! The fairy is coming!' : 'Not now, pillow. We will cuddle tonight.'),
+    useWith: { tooth: putTooth },
+  }),
+  kidsSpot('coin', 'shiny coin', [646, 222, 48, 30], [700, 372, -1], 'pickup', {
+    look: { all: 'A shiny coin under the pillow! The tooth fairy pays in cash.' },
+    pickup: takeCoin, use: takeCoin,
+  }, { when: () => S.coin === 'pillow' }),
+  kidsSpot('desk', 'desk', [890, 226, 126, 104], [950, 372], 'look', {
+    look: { all: 'Our desk. It is for homework. It is mostly for gumballs.' },
+    open: { all: 'Pencils, a rubber, and a very old apple.' },
+  }),
+  kidsSpot('gumball', 'gumball machine', [910, 100, 84, 128], [930, 372], 'look', {
+    look: k => say(k, S.gumball === 'shoes' ? "A gumball machine. Full of gumballs... and NEGEV'S SHOES?|How did he even... It needs a coin." : 'Empty. It gave its best gumballs. And some shoes.'),
+    pickup: { all: 'It is screwed to the desk. Dad says it teaches us about money.' },
+    open: { all: 'It only opens for coins. It is very strict.' },
+    push: { all: 'I shook it. A gumball winked at me.' },
+    use: k => say(k, S.gumball === 'shoes' ? 'It needs a coin. We are children. We have zero coins.' : 'It is empty. I turned it anyway. Nothing. Like my piggy bank.'),
+    useWith: { coin: k => (S.gumball === 'shoes' ? gumballMachine(k) : say(k, 'It is empty now. Save the coin.')) },
+  }),
+  kidsSpot('toybox', 'toy box', [1016, 260, 102, 80], [1066, 376], 'open', {
+    look: { all: 'The toy box. Everything we lose ends up in here. Except socks.' },
+    open: openToybox, use: openToybox,
+    close: async k => {
+      S.toybox = false;
+      Sound.play('door');
+      await say(k, 'Closed. The toys can sleep.');
+    },
+  }),
+  kidsSpot('spinner', 'fidget spinner', [1040, 236, 52, 36], [1066, 376], 'pickup', {
+    look: { all: 'A fidget spinner! Our most powerful weapon.' },
+    pickup: takeSpinner, use: takeSpinner,
+  }, { when: () => S.toybox && S.spinner === 'toybox' }),
+  kidsSpot('shoesFloor', "Omer's sneakers", [800, 346, 76, 34], [780, 384, 1], 'pickup', {
+    look: { all: "Omer's sneakers. They landed perfectly. Unlike Omer, usually." },
+    pickup: takeShoes, use: takeShoes,
+  }, { when: () => S.fan === 'floor' }),
+  kidsSpot('chute', 'laundry chute', [1122, 130, 70, 120], [1156, 366], 'use', {
+    look: { yanai: 'The laundry chute! It goes all the way down to the kitchen. It is my secret slide.', all: 'The laundry chute. Only Yanai is still small enough to fit.' },
+    use: slideChute, open: slideChute, walk: k => (k === 'yanai' ? slideChute(k) : undefined),
+  }),
+  kidsSpot('stairsDown', 'stairs down', [1196, 52, 104, 270], [1252, 364, 1], 'walk', {
+    walk: toKitchen, use: toKitchen, open: toKitchen,
+    look: { all: 'Downstairs: the kitchen, breakfast, and Negev.' },
+  }),
+
+  dadSpot('toKids', 'our room', [14, 66, 124, 258], [80, 362, -1], 'open', {
+    walk: toKidsFromBath, open: toKidsFromBath, use: toKidsFromBath, push: toKidsFromBath,
+    look: { all: 'Back to our room.' },
+  }),
+  dadSpot('bathWindow', 'window', [180, 58, 142, 128], [250, 362], 'look', { look: { all: 'Sunny. The bus stop is out there, waiting for us.' } }),
+  dadSpot('mirror', 'mirror', [404, 38, 236, 180], [400, 368, 1], 'look', {
+    look: k => say(k, S.wings ? "Dad's face in the mirror. Half beard, half not. He has not noticed the wings." : "Dad's face in the mirror. Half beard, half not. He calls it 'in progress'."),
+  }),
+  dadSpot('dad', 'Dad', [468, 126, 112, 250], [404, 372, 1], 'talk', {
+    look: k => say(k, S.wings ? 'Dad, shaving. Still wearing the tooth fairy wings. He has no idea.' : "Dad. He has been shaving for twenty minutes. The shaver buzzes and the hairs fly everywhere. Like a tiny brown snowstorm."),
+    talk: dadTalk2,
+    push: { all: 'Never push a man holding a razor.' },
+    pull: { all: 'Never pull a man holding a razor.' },
+    pickup: { all: 'He is too big. And too wet.' },
+    give: { coin: { all: 'Dad, want this coin?|...He said keep it. Fairies have plenty.' }, any: k => say('dad', 'Not now, I am holding a razor!') },
+    useWith: { phone: phoneInTheMorning, any: k => say('dad', 'Not now, I am holding a razor!') },
+  }),
+  dadSpot('aftershave', 'aftershave', [604, 190, 34, 50], [650, 370, -1], 'look', {
+    look: { all: "Dad's aftershave. It smells like a forest that went to the gym." },
+    pickup: { all: 'If I take it, Dad will smell less like Dad. Unthinkable.' },
+  }),
+  dadSpot('shower', 'shower', [712, 18, 210, 310], [800, 366], 'look', {
+    look: { all: "Dad's shower. Mom calls it the singing booth." },
+    open: { all: 'Nothing in there but steam and a rubber duck in hiding.' },
+  }),
+  dadSpot('towel', 'towel', [666, 104, 46, 86], [690, 368], 'look', { look: { all: 'A pink towel. Dad says it is "salmon".' } }),
+
+  kitchenSpot('stairsUp', 'stairs up', [0, 40, 170, 282], [116, 366, -1], 'walk', {
+    walk: toKidsFromKitchen, use: toKidsFromKitchen, open: toKidsFromKitchen,
+    look: { all: 'Up to our room. And Dad.' },
+  }),
+  kitchenSpot('chuteOut', 'laundry chute', [186, 172, 80, 94], [228, 364], 'look', {
+    look: { all: 'The bottom of the laundry chute. Everything lands here. Socks, towels, Yanai.' },
+    use: { all: 'It only goes down. Even Yanai cannot climb up it.' },
+  }),
+  kitchenSpot('basket', () => (S.bottle === 'basket' ? 'laundry basket with a bottle' : 'laundry basket'), [178, 282, 104, 66], [232, 382], 'look', {
+    look: k => say(k, S.bottle === 'basket' ? "The laundry basket. Socks, towels... and Negev's bottle!" : 'Just laundry. Warm laundry. I will not say what I just did.'),
+    pickup: async k => {
+      if (S.bottle !== 'basket') return say(k, 'I am not carrying laundry. That is how they get you.');
+      S.bottle = 'taken';
+      gain(k, 'bottle');
+      return say(k, 'Got the bottle. It smells of socks. Better wash it. ...Later.');
+    },
+  }),
+  kitchenSpot('fridge', 'fridge', [288, 40, 146, 290], [362, 366], 'open', {
+    look: { all: 'The fridge. Covered in our drawings. Mostly of Dad with big ears.' },
+    open: async k => {
+      S.fridge = true;
+      Sound.play('door');
+      await say(k, 'Milk. Lunchboxes. And a yoghurt from the Stone Age.');
+    },
+    close: async k => {
+      S.fridge = false;
+      Sound.play('door');
+      await say(k, 'Closed. The cold stays in. Dad would be proud.');
+    },
+  }),
+  kitchenSpot('cheerios', 'Cheerios', [314, 0, 92, 44], [362, 364], 'pickup', {
+    look: { all: 'The Cheerios! On top of the fridge, where Negev cannot reach them. Neither can most of us.' },
+    pickup: reachCheerios, use: reachCheerios,
+  }, { when: () => S.cheerios === 'top' }),
+  kitchenSpot('milk', 'milk', [302, 196, 44, 56], [362, 370], 'pickup', {
+    look: { all: 'Milk. For the bottle.' },
+    pickup: async k => {
+      S.milk = 'taken';
+      gain(k, 'milk');
+      await say(k, 'Got the milk. Do not shake. Do not drop. Do not drink.');
+    },
+  }, { when: () => S.fridge && S.milk === 'fridge' }),
+  kitchenSpot('lunches', 'lunchboxes', [354, 120, 66, 56], [362, 370], 'pickup', {
+    look: { all: 'Three lunchboxes. Packed by Dad last night, after the bucket thing.' },
+    pickup: async k => {
+      S.lunches = 'taken';
+      gain(k, 'lunches');
+      await say(k, 'Lunches: packed. Mom would be so proud. Dad would be so surprised.');
+    },
+  }, { when: () => S.fridge && S.lunches === 'fridge' }),
+  kitchenSpot('kitchenWindow', 'window', [540, 52, 152, 148], [616, 364], 'look', { look: { all: 'Sunny! The bus stop is right outside.' } }),
+  kitchenSpot('sink', 'sink', [560, 224, 100, 30], [610, 366], 'look', {
+    look: { all: 'Dishes from last night. Nobody saw anything.' },
+    use: { alma: 'Hands: washed.', omer: 'I washed one hand. The other one is resting.', yanai: 'I washed my face! ...And the floor.' },
+  }),
+  kitchenSpot('kettle', 'kettle', [700, 186, 52, 52], [722, 366], 'look', { look: { all: "Dad's coffee kettle. Without it, he is just a man in pyjamas." } }),
+  kitchenSpot('negev', 'Negev', [812, 108, 136, 240], [790, 378, 1], 'talk', {
+    look: k => say(k, S.holder && actors[S.holder].spinning ? 'He is hypnotised. It is the quietest he has ever been.' : S.negevShoes && S.negevFed && S.negevBottle ? 'Fed, watered and shoed. Our work here is done.' : 'Negev, in his high chair. He has the face of someone planning something.'),
+    talk: negevTalk,
+    pickup: { all: 'He is strapped in. That is the only reason the kitchen is still standing.' },
+    push: { all: 'You do not push the baby. The baby pushes you.' },
+    give: {
+      cheerios: feedCheerios,
+      milkBottle: giveBottle,
+      negevShoes: putNegevShoes,
+      bottle: async k => {
+        await say('negev', 'EMPTY! NO WANT!');
+        return say(k, 'Fair. It needs milk.');
+      },
+      milk: async k => {
+        await say('negev', 'NO! IN BABA!');
+        return say(k, 'He wants it in the bottle. He has standards.');
+      },
+      spinner: hypnotise,
+      lunches: async k => {
+        await say('negev', 'MINE LUNCH!');
+        return say(k, 'No. He eats at daycare. He eats a lot at daycare.');
+      },
+      any: async k => {
+        await say('negev', 'NO WANT!');
+        return say(k, 'He threw it back. Rude, but fair.');
+      },
+    },
+    useWith: { spinner: hypnotise, negevShoes: putNegevShoes, cheerios: feedCheerios, milkBottle: giveBottle },
+  }),
+  kitchenSpot('clock', 'kitchen clock', [974, 64, 72, 72], [1010, 364], 'look', { look: { all: 'Ten past seven. The bus comes at seven thirty. Dad says it every morning like it is news.' } }),
+  kitchenSpot('bags', 'school bags', [1056, 110, 132, 126], [1122, 366], 'look', {
+    look: { all: 'Our school bags. Packed since yesterday. By Alma. Because Alma.' },
+    pickup: { all: 'We grab them on the way out.' },
+  }),
+  kitchenSpot('frontDoor', 'front door', [1206, 52, 156, 274], [1270, 364, 1], 'open', {
+    look: { all: 'The front door. On the other side: the bus, school, and freedom.' },
+    open: tryLeave, use: tryLeave, walk: tryLeave, push: tryLeave,
+  }),
+);
+
+function hintText2() {
+  const someone = i => KIDS.find(k => has(k, i));
+  if (!S.omerShoes) {
+    const s = someone('shoes');
+    if (s) return ['Omer! Shoes go on feet!', `${NAMES[s]} should GIVE the sneakers to Omer.`];
+    if (S.fan === 'floor') return ['Somebody pick up those shoes!', "PICK UP Omer's sneakers from the floor."];
+    return ['Omer, where did you throw your shoes last night? Look UP.', "Omer or Alma should PULL the string of the ceiling fan."];
+  }
+  if (!S.negevFed) {
+    const s = someone('cheerios');
+    if (s) return ['Negev is starving!', `${NAMES[s]} should GIVE the Cheerios to Negev.`];
+    return ['The Cheerios are where I always hide them. Up high.', 'Alma is the tallest. She should PICK UP the Cheerios from the top of the fridge.'];
+  }
+  if (!S.negevBottle) {
+    const full = someone('milkBottle');
+    if (full) return ['Negev needs his bottle!', `${NAMES[full]} should GIVE the bottle of milk to Negev.`];
+    const bottle = someone('bottle');
+    const milk = someone('milk');
+    if (bottle && bottle === milk) return ['A bottle and some milk. Hmm.', `${NAMES[bottle]} should USE the milk with the bottle.`];
+    if (bottle && milk) return ['The milk and the bottle need to be together.', `GIVE the milk to ${NAMES[bottle]}, then USE it with the bottle.`];
+    if (S.bottle === 'basket') return ['Negev throws things down the laundry chute. Where does it come out?', 'PICK UP the bottle from the laundry basket in the kitchen.'];
+    if (S.fridge) return ['The milk is in the fridge.', 'PICK UP the milk from the open fridge.'];
+    return ['The milk is in the fridge.', 'OPEN the fridge in the kitchen.'];
+  }
+  if (!S.negevShoes) {
+    const shoes = someone('negevShoes');
+    if (shoes) {
+      if (S.holder && actors[S.holder].spinning) return ['He is hypnotised! Quick!', `Switch to another kid in the kitchen and GIVE Negev his shoes.`];
+      const spinner = someone('spinner');
+      if (spinner) return ['Negev hates shoes. Distract him with something spinny.', `${NAMES[spinner]} should USE the spinner with Negev, then another kid GIVES him his shoes.`];
+      if (S.toybox) return ['A spinner would distract him!', 'PICK UP the fidget spinner from the toy box.'];
+      return ['Negev hates shoes. He needs a distraction. Check the toy box.', 'OPEN the toy box in your room.'];
+    }
+    if (someone('coin')) return ['That coin could buy something good.', `USE the coin with the gumball machine.`];
+    if (S.coin === 'pillow') return ['Yanai! Check under your pillow!', 'PICK UP the coin under Yanai\'s pillow.'];
+    if (S.toothUnder) return ['Fairies only come in the dark.', 'PUSH the light switch by the door.'];
+    return ['Negev put his shoes in the gumball machine. It needs a coin. Who pays coins for teeth?', "Yanai should USE his tooth with his pillow."];
+  }
+  if (!someone('lunches')) {
+    if (S.fridge) return ['Your lunchboxes are in the fridge!', 'PICK UP the lunchboxes.'];
+    return ['Make sure you do not forget anything! Lunch!', 'OPEN the fridge in the kitchen.'];
+  }
+  return ['Everything is done! The bus!', 'OPEN the front door in the kitchen.'];
+}
+
+Object.assign(ROOMS, {
+  kids: {
+    width: 1300,
+    minX: 60,
+    maxX: 1180,
+    back: kidsBack,
+    props: [
+      {
+        y: 1,
+        draw(c, t) {
+          S.fanAngle += S.fanSpeed * 0.016;
+          at(c, 664, 46, () => {
+            limb(c, [0, -46, 0, -6], 4, '#cfd6e8');
+            for (let i = 0; i < 4; i++) {
+              const a = S.fanAngle + (i * TAU) / 4;
+              const x = Math.cos(a) * 36;
+              const y = Math.sin(a) * 9;
+              c.beginPath();
+              c.moveTo(0, 0);
+              c.ellipse(x, y, 34, 8, Math.atan2(y, x), 0, TAU);
+              paint(c, '#b5733f', INK, 2);
+            }
+            oval(c, 0, 0, 13, 8, '#e8b178', INK, 2.2);
+            line(c, [6, 4, 6, 100], INK, 1.6);
+            oval(c, 6, 104, 3.5, 5, '#ffd23e', INK, 1.4);
+            if (S.fan === 'shoes') {
+              const tip = [Math.cos(S.fanAngle) * 66, Math.sin(S.fanAngle) * 14];
+              line(c, [tip[0], tip[1], tip[0], tip[1] + 30], '#fff', 2);
+              at(c, tip[0], tip[1] + 46, () => drawItem(c, 'shoes'), 0.75, 0.75, Math.sin(t * 2) * 0.1);
+            }
+          });
+        },
+      },
+      {
+        y: 2,
+        draw(c, t) {
+          if (S.coin === 'pillow') glow(c, 668, 240, 40, 'rgba(255,220,90,.6)', 0.7 + Math.sin(t * 4) * 0.3);
+          path(c, 'M628,262 C624,236 640,228 672,230 C700,232 716,238 712,262 C690,270 650,270 628,262Z', lin(c, 0, 228, 0, 268, '#fff', '#e2e8f5'), INK, 2.4);
+          line(c, [640, 248, 660, 240], '#c8d4ea', 2);
+          if (S.coin === 'pillow') at(c, 668, 252, () => drawItem(c, 'coin'), 0.5, 0.3);
+          if (S.toothUnder) at(c, 702, 258, () => drawItem(c, 'tooth'), 0.3, 0.3, 0.4);
+        },
+      },
+      {
+        y: 3,
+        draw(c, t) {
+          at(c, 952, 230, () => {
+            path(c, 'M-24,0 L-20,-40 L20,-40 L24,0Z', lin(c, -24, 0, 24, 0, '#c43030', '#ff6a5a', '#c43030'), INK, 2.5);
+            oval(c, 0, -22, 8, 8, '#e8e2f2', INK, 2);
+            at(c, 0, -22, () => line(c, [-6, 0, 6, 0], INK, 3), 1, 1, S.crank);
+            poly(c, [-5, -8, 5, -8, 5, -4, -5, -4], '#2a1430', null);
+            c.save();
+            c.beginPath();
+            c.arc(0, -76, 34, 0, TAU);
+            c.clip();
+            c.fillStyle = 'rgba(220,240,255,.5)';
+            c.fillRect(-40, -112, 80, 72);
+            const r = rng(9);
+            const full = S.gumball === 'shoes';
+            for (let i = 0; i < (full ? 34 : 6); i++) {
+              const x = (r() - 0.5) * 62;
+              const y = full ? -46 - r() * 52 : -46 - r() * 10;
+              oval(c, x, y, 6, 6, ['#ff5fa2', '#ffd23e', '#49b4e8', '#58b368', '#e2503f'][i % 5], INK, 1.2);
+            }
+            if (full) at(c, 0, -76, () => drawItem(c, 'negevShoes'), 0.95, 0.95, -0.2);
+            c.restore();
+            oval(c, 0, -76, 34, 34, null, INK, 3);
+            line(c, [-20, -94, -12, -104], 'rgba(255,255,255,.85)', 4);
+            path(c, 'M-14,-108 C-12,-116 12,-116 14,-108Z', '#c43030', INK, 2.2);
+          });
+          if (S.gumball === 'empty') {
+            for (const [x, y, col] of [[906, 226, '#ff5fa2'], [928, 228, '#ffd23e'], [990, 226, '#49b4e8'], [1004, 228, '#58b368'], [884, 362, '#e2503f'], [1040, 380, '#ffd23e']]) oval(c, x, y, 5, 5, col, INK, 1.2);
+          }
+        },
+      },
+      {
+        y: 4,
+        draw(c) {
+          if (S.toybox) {
+            poly(c, [1018, 280, 1114, 278, 1120, 226, 1024, 228], lin(c, 0, 226, 0, 280, '#e2503f', '#b8323a'), INK, 2.5);
+            poly(c, [1024, 282, 1110, 280, 1108, 292, 1026, 294], '#2a1430', null);
+            if (S.spinner === 'toybox') at(c, 1066, 268, () => drawSpinner(c, 0.6), 0.7, 0.7);
+            at(c, 1040, 276, () => drawItem(c, 'duck'), 0.55);
+          } else {
+            poly(c, [1014, 280, 1118, 278, 1116, 268, 1016, 270], '#c43030', INK, 2.5);
+          }
+        },
+      },
+      {
+        y: 360,
+        draw(c) {
+          if (S.fan !== 'floor') return;
+          oval(c, 836, 372, 30, 6, 'rgba(30,5,30,.35)', null);
+          at(c, 836, 360, () => drawItem(c, 'shoes'), 0.85);
+        },
+      },
+    ],
+    light(c, t) {
+      for (const m of motes) {
+        c.fillStyle = `rgba(255,240,190,${0.15 + 0.3 * Math.max(0, Math.sin(t + m.p))})`;
+        c.fillRect(470 + ((m.x + t * 5) % 160), 240 + (m.y % 170) + Math.sin(t * 0.4 + m.p) * 10, m.r, m.r);
+      }
+      drawDarkness(c, 1300);
+    },
+  },
+  dadbath: {
+    width: 960,
+    minX: 60,
+    maxX: 900,
+    back: dadBathBack,
+    props: [
+      {
+        y: 1,
+        draw(c, t) {
+          c.save();
+          c.beginPath();
+          c.rect(414, 48, 216, 160);
+          c.clip();
+          c.fillStyle = lin(c, 414, 48, 630, 208, '#d8f4ff', '#a8dcef', '#d8f4ff');
+          c.fillRect(414, 48, 216, 160);
+          if (S.wings) at(c, 458, 236, () => drawFairyWings(c, Math.sin(t * 3) * 0.06), 0.8, 0.8);
+          path(c, 'M398,250 C400,214 430,204 458,204 C486,204 516,214 518,250Z', DAD_TEE, INK, 2.5);
+          at(c, 458, 168, () => {
+            drawDadHead(c, { t, mouth: mouthOf('dad'), talk: isTalking('dad'), alarm: false, awake: true });
+            drawHalfBeard(c);
+            at(c, -30, 16 + Math.sin(t * 7) * 4, () => drawShaver(c, t), 1, 1, 0.3);
+          }, -1, 1);
+          line(c, [430, 120, 480, 60], 'rgba(255,255,255,.6)', 10);
+          line(c, [580, 190, 626, 120], 'rgba(255,255,255,.5)', 6);
+          c.restore();
+          poly(c, [414, 48, 630, 48, 630, 208, 414, 208], null, INK, 2.5);
+        },
+      },
+      {
+        y: 372,
+        draw(c, t) {
+          oval(c, 522, 374, 44, 8, 'rgba(30,5,30,.35)', null);
+          at(c, 520, 372, () => drawDadBack(c, t), 0.95);
+        },
+      },
+    ],
+    light(c, t) {
+      for (let i = 0; i < 6; i++) {
+        const q = (t * 0.08 + i / 6) % 1;
+        c.save();
+        c.globalAlpha = Math.sin(q * Math.PI) * 0.35;
+        oval(c, 760 + (i * 37) % 150, 300 - q * 280, 26 + i * 3, 16, 'rgba(255,255,255,.6)', null);
+        c.restore();
+      }
+    },
+  },
+  kitchen: {
+    width: 1400,
+    minX: 60,
+    maxX: 1340,
+    back: kitchenBack,
+    props: [
+      {
+        y: 2,
+        draw(c) {
+          if (S.cheerios === 'top') at(c, 360, 22, () => drawItem(c, 'cheerios'), 0.8, 0.8, 0.06);
+          if (S.fridge) {
+            poly(c, [290, 42, 432, 40, 434, 330, 292, 332], lin(c, 0, 40, 0, 330, '#eaf6ff', '#c9e2f4'), INK, 3);
+            glow(c, 362, 160, 90, 'rgba(220,245,255,.6)');
+            for (const y of [118, 182, 254]) line(c, [298, y, 426, y - 1], '#9fbcd6', 4);
+            if (S.lunches === 'fridge') at(c, 386, 154, () => drawItem(c, 'lunches'), 1.05);
+            if (S.milk === 'fridge') at(c, 324, 228, () => drawItem(c, 'milk'), 0.95);
+            at(c, 398, 232, () => oval(c, 0, 0, 14, 10, '#9fd06a', INK, 2));
+            poly(c, [432, 40, 474, 56, 474, 320, 434, 330], lin(c, 432, 0, 474, 0, '#f6faff', '#cfdcea'), INK, 3);
+          } else {
+            path(c, 'M290,62 C290,48 300,40 314,40 L410,40 C424,40 434,48 434,62 L434,330 L290,330Z', lin(c, 290, 0, 434, 0, '#d8e6f4', '#fbfdff', '#c9d8e8'), INK, 3);
+            line(c, [290, 130, 434, 130], INK, 2.5);
+            limb(c, [420, 74, 420, 116], 4, '#9fb2c8');
+            limb(c, [420, 150, 420, 222], 4, '#9fb2c8');
+            for (const [x, y, w, h, r, col] of [[306, 150, 44, 38, -0.08, '#fff6dc'], [356, 168, 46, 52, 0.06, '#ffe3f0'], [310, 236, 50, 40, 0.04, '#e4f6ff']]) {
+              at(c, x + w / 2, y + h / 2, () => {
+                poly(c, [-w / 2, -h / 2, w / 2, -h / 2, w / 2, h / 2, -w / 2, h / 2], col, INK, 1.6);
+                oval(c, 0, -2, w * 0.22, h * 0.25, '#ffc79a', INK, 1.4);
+                oval(c, -w * 0.28, -4, 4, 6, '#ffc79a', INK, 1.4);
+                oval(c, w * 0.28, -4, 4, 6, '#ffc79a', INK, 1.4);
+              }, 1, 1, r);
+              oval(c, x + w / 2, y - 2, 3, 3, ['#e2503f', '#49b4e8', '#58b368'][Math.floor(x) % 3], INK, 1.2);
+            }
+          }
+        },
+      },
+      {
+        y: 330,
+        draw(c) {
+          path(c, 'M180,300 L276,298 L270,346 L186,348Z', lin(c, 0, 298, 0, 348, '#e8c48a', '#c49a5c'), INK, 2.5);
+          for (let x = 190; x < 270; x += 12) line(c, [x, 302, x + 2, 344], 'rgba(90,50,20,.35)', 2);
+          curls(c, [[196, 296, 9], [214, 292, 10], [236, 294, 9], [256, 296, 9]], '#f6f0ff', '#cfc4e8');
+          oval(c, 226, 290, 12, 6, '#ff9ccf', INK, 1.6);
+          if (S.bottle === 'basket') at(c, 246, 284, () => drawItem(c, 'bottle'), 0.8, 0.8, 0.5);
+        },
+      },
+    ],
+    light(c, t) {
+      for (const m of motes) {
+        c.fillStyle = `rgba(255,240,190,${0.12 + 0.28 * Math.max(0, Math.sin(t + m.p))})`;
+        c.fillRect(560 + ((m.x + t * 5) % 220), 200 + (m.y % 200) + Math.sin(t * 0.4 + m.p) * 10, m.r, m.r);
+      }
+    },
+  },
+});
+
+async function intro2() {
+  S.active = 'alma';
+  G.fade = 1;
+  G.camTarget = 480;
+  for (const k of KIDS) actors[k].face = 1;
+  await fadeTo(0);
+  Sound.play('ring');
+  await wait(900);
+  await fadeTo(1);
+  G.viewRoom = 'dadbath';
+  await fadeTo(0);
+  await say('dad', 'GOOD MORNING! Rise and shine! The bus comes at seven thirty!');
+  await say('dad', 'I am shaving, so you are in charge. I hope you are ready!');
+  await fadeTo(1);
+  G.viewRoom = null;
+  await fadeTo(0);
+  await say('omer', 'Five more minutes...');
+  await say('alma', 'Mom is at work and Dad is shaving. So we get Negev ready too.');
+  await say('alma', 'His Cheerios, his bottle, his shoes...');
+  await say('dad', 'And Omer! Do not forget your shoes this time!');
+  await say('omer', 'Where ARE my shoes?');
+  await say('yanai', 'The tooth fairy did not come! My tooth is still here!');
+  await say('alma', 'Because you never put it under your pillow.');
+  await say('yanai', '...Oh.');
+}
+
+async function ending2() {
+  [['alma', 1180], ['omer', 1100], ['yanai', 1030]].forEach(([q, x]) => {
+    dropHold(q);
+    Object.assign(actors[q], { room: 'kitchen', x, y: 376, face: -1, pose: null, spinning: false });
+  });
+  S.active = 'alma';
+  G.camTarget = 900;
+  snapCam();
+  renderInventory();
+  await say('alma', 'Shoes. Cheerios. Bottle. Lunchboxes. We did it!');
+  S.dadDown = true;
+  Object.assign(actors.dad, { room: 'kitchen', x: 120, y: 388, face: 1 });
+  Sound.play('door');
+  await walkTo(actors.dad, 700, 388);
+  await say('dad', 'Everybody ready? On time?! This has never happened before!');
+  await say('yanai', 'Dad... you still have wings on.');
+  await say('dad', '...And?');
+  await say('omer', 'And you only shaved half your face.');
+  await say('dad', 'Nobody will notice. Let us go!');
+  Sound.play('bus');
+  await say('alma', 'THE BUS!');
+  await busLeaves();
+  S.ended = true;
+}
+
+function drawBus(c, o) {
+  at(c, o.bus, 410, () => {
+    path(c, 'M-96,-4 L-96,-62 C-96,-70 -90,-72 -82,-72 L70,-72 C84,-72 90,-64 92,-52 L100,-30 L100,-4Z', lin(c, 0, -72, 0, -4, '#ffd23e', '#f5b81c'), INK, 2.5);
+    line(c, [-96, -26, 100, -26], INK, 2);
+    for (let i = 0; i < 5; i++) {
+      const x = -84 + i * 30;
+      poly(c, [x, -64, x + 24, -64, x + 24, -40, x, -40], '#bfe6ff', INK, 1.8);
+      if (o.riders > 0 && i < 3) {
+        c.save();
+        c.globalAlpha = o.riders;
+        c.beginPath();
+        c.rect(x, -64, 24, 24);
+        c.clip();
+        at(c, x + 12, -48, () => HEADS[KIDS[i]](c, { t: G.t, lookX: 0.4 }), 0.3);
+        c.restore();
+      }
+    }
+    poly(c, [70, -64, 88, -64, 96, -40, 70, -40], '#bfe6ff', INK, 1.8);
+    c.font = '900 9px "Arial Black", Impact, sans-serif';
+    c.textAlign = 'center';
+    c.fillStyle = INK;
+    c.fillText('SCHOOL BUS', -10, -12);
+    for (const x of [-62, 64]) {
+      oval(c, x, -2, 13, 13, '#2a1430', INK, 2);
+      oval(c, x, -2, 5, 5, '#cfd6e8', null);
+    }
+    oval(c, 98, -20, 4, 4, '#fff6b0', INK, 1.4);
+  });
+}
+
+function drawBusScene(c, t, o) {
+  at(c, 686, 326, () => drawDadFairy(c, { t, walk: null, mouth: 0, full: false }), 0.24);
+  at(c, 662, 330, () => {
+    limb(c, [0, 0, 0, -20], 6, '#6fb7ff');
+    oval(c, 0, -28, 9, 9, BABY_SKIN, INK, 1.6);
+    curls(c, [[-6, -34, 3], [6, -34, 3]], BABY_HAIR);
+  });
+  drawBus(c, o);
+}
+
+async function busLeaves() {
+  await fadeTo(1);
+  G.mode = 'end';
+  $('tools').hidden = true;
+  $('panel').hidden = true;
+  const o = { p: 0.97, cx: 480, cy: 210, fx: 480, fy: 210, z: 1.07, bus: -260, riders: 0, scene: drawBusScene };
+  G.outro = o;
+  G.fade = 0;
+  await tween(2600, q => {
+    o.bus = lerp(-260, 300, easeOut(q));
+  });
+  Sound.play('bus');
+  await wait(700);
+  await tween(900, q => {
+    o.riders = q;
+  });
+  await wait(600);
+  await tween(2600, q => {
+    o.bus = lerp(300, 1300, q * q);
+  });
+  $('ending').hidden = false;
+  $('ending').className = 'done2';
+}
+
+boot();
