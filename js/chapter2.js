@@ -1135,10 +1135,12 @@ async function reachCheerios(k) {
     Sound.play('thud');
     await say(k, 'Stool in front of the fridge. Climbing...');
   }
-  active().pose = 'up';
-  await wait(400);
-  S.cheerios = 'taken';
-  active().pose = null;
+  await climbStool(active(), 'kitchen', 362, 328, false, async () => {
+    await wait(400);
+    Sound.play('pick');
+    S.cheerios = 'taken';
+    await wait(250);
+  });
   gain(k, 'cheerios');
   return say(k, 'Got them! The stool is a hero.');
 }
@@ -2517,12 +2519,12 @@ Object.assign(ITEM_INFO, {
 async function pullBook(k) {
   if (S.bookcase) return say(k, 'It is already open. Our house is SO cool.');
   if (!has(k, 'stool')) return say(k, { alma: 'It is on the top shelf. Too high, even for me. I need something to stand on.', omer: 'The top shelf! I jumped. Not even close. I need something to stand on.', yanai: 'It is SO high. I need my stool. Dad borrowed it for shaving. Again.' }[k]);
-  active().pose = 'up';
-  await say(k, 'Standing on the stool...');
-  await wait(300);
-  Sound.play('crank');
-  await wait(400);
-  active().pose = null;
+  await climbStool(active(), 'landing', 470, 328, true, async () => {
+    await say(k, 'Standing on the stool...');
+    await wait(300);
+    Sound.play('crank');
+    await wait(400);
+  });
   Sound.play('door');
   S.bookcase = true;
   await tween(1200, q => {
@@ -2576,6 +2578,37 @@ async function cupboardUp(k) {
     await say(k, 'I came out behind the bookcase on the landing! This house is amazing.');
   }
   return undefined;
+}
+
+async function climbStool(a, room, x, top, carried, reach) {
+  const floor = { x: a.x, y: a.y };
+  const scale = depth(floor.y);
+  let pos = floor;
+  let pose = null;
+  a.hidden = true;
+  G.ride = {
+    room,
+    layer: 'step',
+    draw: c => {
+      if (carried) at(c, x, top + 24, () => drawItem(c, 'stool'), 1.5);
+      drawKidPose(c, a.id, pos.x, pos.y, scale, pose);
+    },
+  };
+  if (carried) Sound.play('thud');
+  const hop = (from, to) => tween(420, q => {
+    pos = { x: lerp(from.x, to.x, q), y: lerp(from.y, to.y, q) - Math.sin(q * Math.PI) * 16 };
+  });
+  await hop(floor, { x, y: top });
+  pose = 'up';
+  await tween(380, q => {
+    pos = { x, y: top - Math.sin(q * Math.PI) * 34 };
+  });
+  await reach();
+  pose = null;
+  await hop({ x, y: top }, { x, y: floor.y });
+  a.x = x;
+  a.hidden = false;
+  G.ride = null;
 }
 
 const CUPBOARD = new Path2D('M252,322 L252,214 C252,190 336,190 336,214 L336,322Z');
@@ -3172,7 +3205,7 @@ function drawRoomClock(c, room) {
 
 for (const room of Object.keys(CLOCKS)) ROOMS[room].props.push({ y: 1, draw: c => drawRoomClock(c, room) });
 ROOMS.hall.props.push({ y: 2.5, draw: drawOpenCupboard });
-for (const [room, layer, y] of [['kids', 'back', 250], ['kitchen', 'back', 329], ['kitchen', 'front', 400], ['landing', 'front', 3], ['hall', 'front', 3], ['landing', 'step', 399], ['hall', 'step', 399]]) {
+for (const [room, layer, y] of [['kids', 'back', 250], ['kitchen', 'back', 329], ['kitchen', 'front', 400], ['landing', 'front', 3], ['hall', 'front', 3], ['landing', 'step', 399], ['hall', 'step', 399], ['kitchen', 'step', 399]]) {
   ROOMS[room].props.push({ y, draw: c => drawRide(c, room, layer) });
 }
 
