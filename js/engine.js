@@ -955,43 +955,100 @@ function autosave() {
   localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ name: 'Autosave', S, actors, time: Date.now() }));
 }
 
+const savedAt = saved => new Date(saved.time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const savedRoom = saved => {
+  const room = saved.actors[saved.S.active].room;
+  return ROOM_LABELS[room] || room;
+};
+
 function describeSlot(saved) {
-  const kid = saved.actors[saved.S.active];
-  const when = new Date(saved.time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return `Chapter ${saved.S.chapter} · ${NAMES[saved.S.active]} · ${ROOM_LABELS[kid.room] || kid.room} · ${when}`;
+  return `Chapter ${saved.S.chapter} · ${NAMES[saved.S.active]} · ${savedRoom(saved)} · ${savedAt(saved)}`;
 }
 
-function slotButton(n, saved, onclick) {
+function slotCard(saved, onclick) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'save-slot';
+  b.className = 'save-card';
   b.classList.toggle('empty', !saved);
-  b.classList.toggle('picked', menu.slot === n);
+  const face = document.createElement('canvas');
+  face.dataset.w = 46;
+  face.dataset.h = 46;
   const name = document.createElement('b');
-  name.textContent = saved ? saved.name || `Slot ${n}` : `Slot ${n} · empty`;
-  b.append(name);
+  const text = document.createElement('span');
+  text.append(name);
+  b.append(face, text);
   if (saved) {
-    const info = document.createElement('small');
-    info.textContent = describeSlot(saved);
-    b.append(info);
+    paintCanvas(face, c => drawMapToken(c, 23, 23, saved.S.active, false, 1));
+    name.textContent = saved.name;
+    const where = document.createElement('small');
+    where.textContent = `Chapter ${saved.S.chapter} · ${savedRoom(saved)}`;
+    const when = document.createElement('small');
+    when.textContent = savedAt(saved);
+    text.append(where, when);
+  } else {
+    paintCanvas(face, c => {
+      line(c, [23, 13, 23, 33], '#c9b3e8', 4);
+      line(c, [13, 23, 33, 23], '#c9b3e8', 4);
+    });
+    name.textContent = 'Empty slot';
   }
   b.onclick = onclick;
   return b;
 }
 
-function defaultSaveName() {
-  return `${NAMES[S.active]} in the ${ROOM_LABELS[actors[S.active].room] || 'house'}`;
+function saveNameEditor(n, saved) {
+  const box = document.createElement('div');
+  box.className = 'save-card editing';
+  const label = document.createElement('label');
+  label.htmlFor = 'saveName';
+  label.textContent = saved ? `Save over "${saved.name}" as:` : 'Name this save:';
+  const input = document.createElement('input');
+  input.id = 'saveName';
+  input.maxLength = 40;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.value = saved ? saved.name : defaultSaveName();
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'primary';
+  save.textContent = 'Save';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.textContent = 'Cancel';
+  const submit = () => saveGame(n, input.value.trim() || defaultSaveName());
+  const close = () => {
+    menu.slot = null;
+    renderMenu();
+  };
+  save.onclick = submit;
+  cancel.onclick = close;
+  input.onkeydown = e => {
+    if (e.key === 'Enter') submit();
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      close();
+    }
+  };
+  const row = document.createElement('div');
+  row.className = 'name-row';
+  row.append(input, save, cancel);
+  box.append(label, row);
+  return box;
 }
 
-function pickSaveSlot(n) {
-  menu.slot = n;
+function saveCard(n) {
   const saved = readSlot(n);
-  $('saveLabel').textContent = saved ? `Replace "${saved.name || `Slot ${n}`}" with:` : 'Name this save:';
-  $('saveName').value = (saved && saved.name) || defaultSaveName();
-  $('saveForm').hidden = false;
-  renderMenu();
-  $('saveName').focus();
-  $('saveName').select();
+  if (menu.slot === n) return saveNameEditor(n, saved);
+  return slotCard(saved, () => {
+    menu.slot = n;
+    renderMenu();
+    $('saveName').focus();
+    $('saveName').select();
+  });
+}
+
+function defaultSaveName() {
+  return `${NAMES[S.active]} in the ${ROOM_LABELS[actors[S.active].room] || 'house'}`;
 }
 
 function renderMenu() {
@@ -1011,17 +1068,16 @@ function renderMenu() {
     $('newGame').dataset.armed = '';
   }
   if (menu.page === 'save') {
-    $('saveSlots').replaceChildren(...SAVE_SLOTS.map(n => slotButton(n, readSlot(n), () => pickSaveSlot(n))));
+    $('saveSlots').replaceChildren(...SAVE_SLOTS.map(saveCard));
   }
   if (menu.page === 'load') {
     const saved = SAVE_SLOTS.map(n => [n, readSlot(n)]).filter(([, s]) => s).sort((x, y) => y[1].time - x[1].time);
-    $('loadSlots').replaceChildren(...saved.map(([n, s]) => slotButton(n, s, () => loadGame(n))));
+    $('loadSlots').replaceChildren(...saved.map(([n, s]) => slotCard(s, () => loadGame(n))));
   }
 }
 
 function showMenu(page, fromTitle = false) {
   Object.assign(menu, { page, fromTitle, slot: null });
-  $('saveForm').hidden = true;
   $('settingsMenu').hidden = false;
   renderMenu();
 }
@@ -1048,7 +1104,12 @@ function saveGame(n, name) {
   localStorage.setItem(slotKey(n), JSON.stringify({ name, S, actors, time: Date.now() }));
   Sound.play('pick');
   showSaveButtons();
-  closeSettings();
+  menu.slot = null;
+  renderMenu();
+  const card = $('saveSlots').children[SAVE_SLOTS.indexOf(n)];
+  card.classList.add('saved');
+  card.querySelector('b').textContent = 'Saved!';
+  setTimeout(closeSettings, 700);
 }
 
 function loadGame(n) {
@@ -1109,19 +1170,9 @@ function boot() {
   if (!TEST && readAutosave()) showMenu('resume', true);
   $('openLoad').onclick = () => showMenu('load');
   for (const b of document.querySelectorAll('#settingsMenu .back')) b.onclick = menuBack;
-  const submitSave = () => {
-    if (menu.slot) saveGame(menu.slot, $('saveName').value.trim() || defaultSaveName());
+  $('settingsMenu').onclick = e => {
+    if (e.target === $('settingsMenu')) closeSettings();
   };
-  $('saveForm').onsubmit = e => {
-    e.preventDefault();
-    submitSave();
-  };
-  $('saveName').onkeydown = e => {
-    if (e.key !== 'Enter') return;
-    e.preventDefault();
-    submitSave();
-  };
-  $('settingsMenu').onclick = e => e.target === $('settingsMenu') && closeSettings();
   showSaveButtons();
   resize();
   $('start').onclick = () => startGame(true);

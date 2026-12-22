@@ -99,7 +99,7 @@
     c.quadraticCurveTo((x0 + x1) / 2 + nx * bow, (y0 + y1) / 2 + ny * bow, x1, y1);
   }
 
-  paint = (c, fill, stroke, width, p) => plain ? base.paint(c, fill, stroke, width, p) : inked(c, fill, stroke, width, p || (() => {}), 8);
+  paint = (c, fill, stroke, width, p) => plain || !p ? base.paint(c, fill, stroke, width, p) : inked(c, fill, stroke, width, p, 8);
 
   path = (c, d, fill, stroke = INK, width = 2.5) => {
     if (plain) return base.path(c, d, fill, stroke, width);

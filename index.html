@@ -40,15 +40,7 @@
     </div>
     <div class="sheet" id="savePage" role="dialog" aria-label="Save game" hidden>
       <h2>Save game</h2>
-      <p class="note">Pick a slot.</p>
-      <div id="saveSlots" class="slot-list"></div>
-      <form id="saveForm" hidden>
-        <label for="saveName" id="saveLabel">Name this save</label>
-        <div class="name-row">
-          <input id="saveName" maxlength="40" autocomplete="off" spellcheck="false">
-          <button type="submit">Save</button>
-        </div>
-      </form>
+      <div id="saveSlots" class="save-cards"></div>
       <div class="actions">
         <button class="back" type="button">Back</button>
         <span></span>
@@ -80,7 +72,7 @@
     </div>
     <div class="sheet" id="loadPage" role="dialog" aria-label="Load game" hidden>
       <h2>Load game</h2>
-      <div id="loadSlots" class="slot-list"></div>
+      <div id="loadSlots" class="save-cards"></div>
       <div class="actions">
         <button class="back" type="button">Back</button>
         <span></span>
