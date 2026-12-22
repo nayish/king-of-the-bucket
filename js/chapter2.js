@@ -94,7 +94,7 @@ function drawDadFairy(c, s) {
     poly(c, [-32, -104, 32, -104, 46, -84, 34, -89, 22, -80, 10, -89, -2, -80, -14, -89, -26, -80, -38, -88, -46, -84], '#ffc9e6', INK, 2);
   }
   at(c, 2, -204, () => {
-    drawDadHead(c, { ...s, alarm: false, awake: true });
+    drawDadHead(c, { ...s, alarm: false, awake: true, shaven: true });
     drawHalfBeard(c);
     if (s.full) drawTiara(c);
     if (s.sock) drawSock(c);
@@ -612,9 +612,9 @@ function kitchenBack(c) {
 function drawKidEyes(c, a) {
   const k = depth(a.y);
   const b = BUILD[a.id];
-  const y = a.y + (b.head + b.size * 2) * k;
+  const y = a.y + (b.head - 4) * k;
   const shut = (G.t + a.id.length) % 3.1 < 0.14;
-  for (const ex of [-4, 17]) {
+  for (const ex of b.eyes) {
     const x = a.x + (2 + ex) * k * a.face;
     if (shut) line(c, [x - 5, y, x + 5, y], '#fff', 2);
     else {

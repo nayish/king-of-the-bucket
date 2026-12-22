@@ -1,86 +1,6 @@
 const SKIN = '#efb487';
 const SKIN_DARK = '#d18c62';
-const HAIR = '#33191d';
 const HAIR_SHINE = '#6b3f3c';
-
-function drawEyes(c, s, o = {}) {
-  const { x1 = -4, x2 = 16, y = -3, rx = 7.2, ry = 8.8, lash = false, rim = 2 } = o;
-  for (const x of [x1, x2]) {
-    if (s.blink) {
-      line(c, [x - rx, y, x, y + 5, x + rx, y], INK, 2.4);
-      continue;
-    }
-    oval(c, x, y, rx, ry, '#fffdf6', INK, rim);
-    const px = x + 1.6 + (s.lookX || 0) * 2;
-    const py = y + 1 + (s.lookY || 0) * 2;
-    c.save();
-    c.beginPath();
-    c.ellipse(x, y, rx, ry, 0, 0, TAU);
-    c.clip();
-    oval(c, px - 0.4, py, 5.4, 6.4, '#5a2f1a', null);
-    oval(c, px - 0.4, py + 2.6, 3.6, 2.8, '#8a5330', null);
-    oval(c, px - 0.4, py, 3.2, 4, '#1a0c12', null);
-    oval(c, px + 1.6, py - 2.6, 2, 2, '#fff', null);
-    oval(c, px - 2.2, py + 2.4, 1, 1, '#fff', null);
-    c.restore();
-    if (lash) line(c, [x - rx, y - 3, x, y - ry - 2.5, x + rx + 1, y - 4], INK, 3);
-  }
-}
-
-function drawBrows(c, y, x1 = -5, x2 = 17, lift = 0, width = 3.2) {
-  line(c, [x1 - 7, y + 2, x1, y - 4 - lift, x1 + 7, y], HAIR, width);
-  line(c, [x2 - 6, y, x2 + 1, y - 4 - lift, x2 + 7, y + 2], HAIR, width);
-}
-
-function drawMouth(c, s, o = {}) {
-  const { x = 7, y = 14, w = 12, gap = false } = o;
-  const open = s.mouth || 0;
-  const tw = w * (1 - open * 0.2);
-  const deep = y + 9.5 + open * 11;
-  const p = new Path2D(`M${x - tw},${y - 1} Q${x},${y + 4.5 - open * 3} ${x + tw},${y - 2} C${x + tw - 1},${deep * 0.5 + y * 0.5} ${x + tw * 0.5},${deep} ${x},${deep} C${x - tw * 0.6},${deep} ${x - tw + 0.5},${deep * 0.5 + y * 0.5} ${x - tw},${y - 1}Z`);
-  c.save();
-  c.fillStyle = '#7c1f38';
-  c.fill(p);
-  c.save();
-  c.clip(p);
-  if (open > 0.15) oval(c, x + 1, deep + 1, tw * 0.62, 3 + open * 4.5, '#f47d88', null);
-  c.beginPath();
-  c.moveTo(x - w, y - 4);
-  c.lineTo(x + w, y - 5);
-  c.lineTo(x + w, y + 2.5);
-  c.quadraticCurveTo(x, y + (open > 0.15 ? 9 : 10.5), x - w, y + 3);
-  c.fillStyle = '#fffdf6';
-  c.fill();
-  for (const i of [-1.5, -0.5, 0.5, 1.5]) line(c, [x + i * 5, y, x + i * 5, y + 5.5], 'rgba(150,110,120,.28)', 0.8);
-  if (gap) {
-    c.fillStyle = '#5a1530';
-    c.fillRect(x - 2.4, y - 2, 4.9, 14);
-  }
-  c.restore();
-  paint(c, null, INK, 2, p);
-  c.restore();
-  line(c, [x - tw - 2, y - 3.4, x - tw - 2, y - 1, x - tw + 0.5, y], '#a85a3e', 1.8);
-  line(c, [x + tw + 2, y - 4.4, x + tw + 2, y - 2, x + tw - 0.5, y - 1], '#a85a3e', 1.8);
-}
-
-const FACE = 'M-29,-8 C-31,-43 31,-45 32,-6 C33,14 21,32 4,32.5 C-15,32.5 -28,16 -29,-8Z';
-function drawFace(c) {
-  path(c, FACE, lin(c, -30, -10, 30, 20, SKIN_DARK, SKIN, '#f7c297', '#f7c297'));
-  c.save();
-  c.globalAlpha = 0.3;
-  oval(c, -9, 11, 6.5, 4.5, '#e8605a', null);
-  oval(c, 22, 10, 5, 4.5, '#e8605a', null);
-  c.restore();
-}
-
-function drawNose(c, x = 8, y = 6) {
-  line(c, [x - 3, y - 0.5, x + 1.5, y + 4.5, x + 4.5, y - 1], '#b5684a', 2.2);
-}
-
-function drawEar(c, x, y, rx, ry) {
-  oval(c, x, y, rx, ry, SKIN, INK, 2.4);
-  line(c, [x - rx * 0.4, y - ry * 0.3, x + rx * 0.4, y, x - rx * 0.3, y + ry * 0.4], SKIN_DARK, 1.8);
-}
 
 function drawKippah(c, x, y, rot, size = 1) {
   at(c, x, y, () => {
@@ -151,43 +71,10 @@ function drawRinglet(c) {
 
 const HEADS = {
   alma(c, s) {
-    const sway = Math.sin(s.t * 2.2) * 1.5 + (s.walk == null ? 0 : Math.sin(s.walk) * 3);
-    curls(c, [[-31, -16, 11], [-41 + sway * 0.4, -5, 12], [-45 + sway * 0.7, 10, 12], [-42 + sway, 25, 11], [-46 + sway * 1.3, 37, 8], [-34 + sway, 35, 7]], HAIR, HAIR_SHINE);
-    oval(c, -27, -20, 4, 7, '#ff6fb0', INK, 2, 0.5);
-    drawFace(c);
-    path(c, 'M-28,6 C-40,-34 -16,-52 6,-49 C28,-47 37,-26 31,-6 C29,-18 22,-28 9,-30 C-6,-29 -17,-18 -19,-3 C-20,5 -26,11 -28,6Z', HAIR);
-    line(c, [-25, -14, -14, -36, 8, -36], HAIR_SHINE, 2);
-    line(c, [-20, -22, -8, -42, 14, -42], HAIR_SHINE, 1.6);
-    path(c, 'M30,-8 C36,-2 28,4 32,9 C36,14 29,17 31,22', null, HAIR, 3);
-    path(c, 'M-22,4 C-28,10 -19,14 -23,20 C-27,25 -20,27 -22,31', null, HAIR, 3);
-    drawEar(c, -20, 4, 5, 7);
-    oval(c, -20, 17, 4, 6, null, '#8a5a12', 3.4);
-    oval(c, -20, 17, 4, 6, null, '#ffd15c', 1.8);
-    drawBrows(c, -19, -5, 17, 1, 2.8);
-    drawEyes(c, s, { lash: true, rx: 6.8, ry: 7.6, rim: 1.2 });
-    drawNose(c);
-    for (const x of [-4, 16.5]) {
-      oval(c, x, -2, 10, 10, 'rgba(210,240,255,.05)', '#7d4c10', 3.2);
-      oval(c, x, -2, 10, 10, null, '#f3bb58', 1.8);
-      line(c, [x - 6, -6, x - 2, -10], 'rgba(255,255,255,.75)', 1.8);
-    }
-    line(c, [-14, -3, -20, -1], '#f3bb58', 2);
-    drawMouth(c, s);
+    at(c, 0, 0, () => drawAlmaHead(c, s), 0.6);
   },
   omer(c, s) {
-    drawFace(c);
-    drawEar(c, -24, 5, 6, 8.5);
-    drawEyes(c, s);
-    drawBrows(c, -15, -5, 17, 0, 3.4);
-    path(c, 'M-27,11 C-41,-30 -21,-53 4,-52 C30,-51 39,-26 32,-3 L28,-13 L25,-20 L20,-12 L15,-22 L8,-11 L3,-22 L-5,-11 L-10,-21 L-17,-4 L-21,-8 L-23,5 Z', HAIR);
-    line(c, [-25, -12, -20, -34, -4, -40], HAIR_SHINE, 2);
-    line(c, [4, -40, 22, -38, 27, -22], HAIR_SHINE, 2);
-    line(c, [-4, -34, 6, -32, 9, -18], HAIR_SHINE, 1.5);
-    drawKippah(c, -7, -47, -0.22, 1.05);
-    drawNose(c);
-    drawMouth(c, s, { w: 13 });
-    oval(c, 24, 8, 0.9, 0.9, '#8a4a30', null);
-    oval(c, -10, 17, 0.9, 0.9, '#8a4a30', null);
+    at(c, 0, 0, () => drawOmerHead(c, s), 0.6);
   },
   yanai(c, s) {
     at(c, 0.5, -6, () => drawYanaiHead(c, s), 0.606);
@@ -222,6 +109,88 @@ const HEADS = {
     if (!s.bare) at(c, 1, -16, () => drawBucket(c, s.foam), 0.9, 0.84, -0.07);
   },
 };
+
+const ALMA_HAIR = '#2b1a1f';
+const ALMA_PONYTAIL = [[-46, -16, 16], [-56, 8, 17], [-60, 34, 16], [-56, 60, 15], [-68, 70, 9]];
+
+function drawAlmaHead(c, s) {
+  const sway = Math.sin(s.t * 2.2) * 1.5 + (s.walk == null ? 0 : Math.sin(s.walk) * 3);
+  const tail = ALMA_PONYTAIL.map(([x, y, r], i) => [x + sway * i * 0.4, y, r]);
+  for (const [x, y, r] of tail) oval(c, x, y, r + 3.5, r + 3.5, INK, null);
+  for (const [x, y, r] of tail) oval(c, x, y, r, r, ALMA_HAIR, null);
+  for (const [x, y] of tail.slice(1, 4)) path(c, `M${x - 8},${y - 6} Q${x - 2},${y - 12} ${x + 6},${y - 8}`, null, '#6e4c50', 2.4);
+  oval(c, -46, -28, 5, 9, '#ff6fb0', INK, 2.4, 0.52);
+  path(c, 'M-36,-2 C-38,-38 -16,-52 2,-50 C26,-48 38,-28 36,0 C34,28 22,50 0,50 C-24,50 -34,26 -36,-2Z', SKIN, INK, 3.2);
+  path(c, 'M-35,2 C-33,28 -20,50 0,50 C-16,40 -25,22 -26,0Z', SKIN_DARK, null);
+  oval(c, -35, 8, 6, 9, SKIN, INK, 2.4);
+  path(c, 'M-40,8 C-48,-34 -22,-60 4,-58 C32,-56 46,-32 40,-2 C34,-22 20,-36 2,-36 C-16,-34 -26,-20 -28,-2 C-29,6 -35,12 -40,8Z', ALMA_HAIR, INK, 3);
+  path(c, 'M-28,-40 Q-10,-52 14,-48 M-22,-32 Q-4,-42 20,-36', null, '#6e4c50', 2.4);
+  path(c, 'M40,-2 C46,6 38,12 42,20 C46,26 40,30 42,36', null, ALMA_HAIR, 3.4);
+  oval(c, -35, 24, 7, 7, null, INK, 5);
+  oval(c, -35, 24, 7, 7, null, '#e3b23c', 2.6);
+  for (const x of [-15, 17]) {
+    if (s.blink) {
+      line(c, [x - 7, -6, x, -2, x + 7, -6], INK, 2.6);
+      continue;
+    }
+    oval(c, x, -6, 7, 6, '#fff', null);
+    oval(c, x + 3 + (s.lookX || 0) * 2, -5 + (s.lookY || 0) * 2, 3.4, 3.4, INK, null);
+    path(c, `M${x - 8},-9 Q${x},-14 ${x + 8},-9 L${x + 8},-11 Q${x},-16 ${x - 8},-11Z`, SKIN, INK, 2.6);
+  }
+  for (const x of [-16, 18]) {
+    oval(c, x, -8, 17, 17, null, INK, 7);
+    oval(c, x, -8, 17, 17, null, '#e3b23c', 3.6);
+    line(c, [x - 7, -20, x - 2, -24], '#fff', 2.4);
+  }
+  path(c, 'M-24,-28 Q-15,-33 -6,-28 M8,-30 Q18,-35 27,-30', null, INK, 3.4);
+  path(c, 'M3,8 Q11,16 3,19', null, INK, 2.4);
+  const open = s.mouth || 0;
+  if (open > 0.15) {
+    const deep = 34 + open * 14;
+    path(c, `M-14,28 Q2,34 18,22 C16,${deep - 6} 6,${deep} -2,${deep} C-8,${deep} -13,${deep - 8} -14,28Z`, '#7a1f2e', INK, 2.6);
+    path(c, 'M-12,28.5 Q2,33.5 16,23.5 L15.5,27 Q2,36 -11,31.5Z', '#fffdf6', null);
+  } else path(c, 'M-14,29 Q1,36 18,22', null, INK, 3);
+  c.save();
+  c.globalAlpha = 0.55;
+  oval(c, -22, 20, 8, 4.5, '#f08a8a', null);
+  oval(c, 28, 18, 6, 4, '#f08a8a', null);
+  c.restore();
+}
+
+const OMER_HAIR = '#3a2420';
+
+function drawOmerHead(c, s) {
+  oval(c, -34, 7, 8, 11, SKIN, INK, 2.6);
+  path(c, 'M-36,3 C-38,-27 -16,-41 4,-39 C28,-37 40,-17 36,5 C34,27 18,39 -2,39 C-22,39 -34,25 -36,3Z', SKIN, INK, 3.2);
+  path(c, 'M-35,7 C-32,25 -20,39 -2,39 C-14,31 -24,21 -26,5Z', SKIN_DARK, null);
+  path(c, 'M-40,7 C-52,-31 -28,-57 2,-55 C32,-53 50,-29 42,-1 L36,-15 L31,-9 L25,-23 L19,-13 L11,-25 L6,-15 L-3,-27 L-8,-17 L-16,-27 L-20,-15 L-28,-21 L-30,-7 C-34,-5 -37,1 -40,7Z', OMER_HAIR, INK, 3);
+  path(c, 'M-30,-31 Q-16,-45 6,-45 M4,-47 Q26,-45 36,-29 M-20,-25 Q-8,-35 8,-35', null, '#6e4c50', 2.4);
+  drawKippah(c, -4, -51, -0.14, 0.85);
+  for (const [x, y, rx, ry, r, px] of [[-8, -3, 8.5, 10.5, 4, 5], [17, -6, 10, 12.5, 4.6, 6]]) {
+    if (s.blink) {
+      line(c, [x - rx, y, x, y + 5, x + rx, y], INK, 3);
+      continue;
+    }
+    oval(c, x, y, rx, ry, '#fff', INK, 2.2);
+    const cx = x + px + (s.lookX || 0) * 2;
+    const cy = y + (s.lookY || 0) * 2;
+    oval(c, cx, cy, r, r, INK, null);
+    oval(c, cx + 1.5, cy - 2, r * 0.3, r * 0.3, '#fff', null);
+  }
+  path(c, 'M-17,-16 Q-9,-21 -1,-17 M9,-20 Q18,-25 28,-21', null, INK, 3.6);
+  path(c, 'M4,1 Q18,7 6,11', null, INK, 2.4);
+  const deep = 36 + (s.mouth || 0) * 14;
+  const mouth = new Path2D(`M-22,17 C-18,${deep} 22,${deep + 2} 32,11 C14,21 -4,21 -22,17Z`);
+  c.save();
+  c.fillStyle = '#7a1f2e';
+  c.fill(mouth);
+  c.clip(mouth);
+  oval(c, 6, deep - 3, 8, 3.5, '#e86a7a', null);
+  path(c, 'M-20,18 C-4,23 16,23 31,13 L29,20 C14,28 -4,28 -18,24Z', '#fffdf6', null);
+  c.restore();
+  paint(c, null, INK, 2.8, mouth);
+  for (const [x, y] of [[-14, 9], [-9, 12], [-18, 13], [23, 9], [28, 12]]) oval(c, x, y, 1.3, 1.3, '#7a3e2c', null);
+}
 
 const YANAI_HAIR = '#3d2220';
 const YANAI_CURLS = [[-32, -42, 14], [-14, -54, 15], [4, -58, 15], [22, -54, 14], [38, -42, 13], [-42, -26, 10], [46, -26, 10]];
@@ -325,9 +294,9 @@ function feet(s, stride) {
 }
 
 const BUILD = {
-  alma: { head: -166, shoulder: -130, hip: -92, stride: 17, shirt: '#fbf9ff', shoe: '#f07aa6', height: 218, size: 1 },
-  omer: { head: -141, shoulder: -104, hip: -57, stride: 24, shirt: '#a9bedb', shorts: '#2c2838', shoe: '#3f7fd6', height: 198, size: 1 },
-  yanai: { head: -119, shoulder: -83, hip: -44, stride: 20, shirt: '#efe6cf', shorts: '#6e8fb0', shoe: '#e2503f', height: 172, size: 1, sleeve: 0.26 },
+  alma: { head: -183, shoulder: -145, hip: -94, stride: 17, shirt: '#fbf9ff', shoe: '#f07aa6', height: 218, size: 1, sleeve: 0.3, eyes: [-9, 10] },
+  omer: { head: -164, shoulder: -137, hip: -89, stride: 24, shirt: '#8fb8e8', shorts: '#2e3350', shoe: '#3d6fd6', height: 198, size: 1, sleeve: 0.3, pants: true, eyes: [-5, 10] },
+  yanai: { head: -119, shoulder: -83, hip: -44, stride: 20, shirt: '#efe6cf', shorts: '#6e8fb0', shoe: '#e2503f', height: 172, size: 1, sleeve: 0.26, eyes: [-10, 13] },
 };
 
 function drawKid(c, id, s) {
@@ -347,8 +316,8 @@ function drawKid(c, id, s) {
       const [fx, fy, rot] = foot[key];
       const kneeX = (hx + fx) / 2 + (s.walk == null ? 1 : 6);
       const kneeY = (hip + fy) / 2;
-      limb(c, [hx, hip + bob, kneeX, kneeY, fx, fy - 6], 9, SKIN);
-      limb(c, [fx, fy - 12, fx, fy - 8], 9, '#fff');
+      limb(c, [hx, hip + bob, kneeX, kneeY, fx, fy - 6], b.pants ? 13 : 9, b.pants ? b.shorts : SKIN);
+      if (!b.pants) limb(c, [fx, fy - 12, fx, fy - 8], 9, '#fff');
       if (s.socks) path(c, `M${fx - 8},${fy} C${fx - 10},${fy - 12} ${fx + 2},${fy - 13} ${fx + 5},${fy - 8} C${fx + 12},${fy - 7} ${fx + 15},${fy - 3} ${fx + 13},${fy + 1}Z`, '#f4f0ff', INK, 2.4);
       else drawShoe(c, fx, fy, b.shoe, rot);
       limb(c, [hx, hip + 2 + bob, (hx + kneeX) / 2, hip * 0.72, lerp(hx, kneeX, 0.85), hip * 0.48], 17, b.shorts);
@@ -400,11 +369,11 @@ function drawKid(c, id, s) {
 }
 
 function drawSkirt(c, hip, foot, bob, s) {
-  const left = Math.min(-23, Math.min(foot.a[0], foot.b[0]) - 10);
-  const right = Math.max(24, Math.max(foot.a[0], foot.b[0]) + 11);
+  const left = Math.min(-29, Math.min(foot.a[0], foot.b[0]) - 12);
+  const right = Math.max(30, Math.max(foot.a[0], foot.b[0]) + 13);
   const hem = -15 - bob;
   const sway = Math.sin(s.t * 2) * 1;
-  const d = `M-18,${hip - 4} C-24,${hip + 24} ${left - 1},${hem - 34} ${left + sway},${hem} Q${(left + right) / 2},${hem + 8} ${right + sway},${hem} C${right + 1},${hem - 34} 24,${hip + 24} 18,${hip - 4}Z`;
+  const d = `M-19,${hip - 4} C-27,${hip + 24} ${left - 1},${hem - 34} ${left + sway},${hem} Q${(left + right) / 2},${hem + 8} ${right + sway},${hem} C${right + 1},${hem - 34} 27,${hip + 24} 19,${hip - 4}Z`;
   const p = new Path2D(d);
   c.save();
   c.fillStyle = '#1d1826';
@@ -423,14 +392,8 @@ const SHIRTS = {
     path(c, `M-9,${sh + 1} L2,${sh + 16} L11,${sh + 1}`, SKIN_DARK, INK, 2);
     line(c, [-9, sh + 34, -2, sh + 30, 4, sh + 33], '#c9c3de', 1.6);
   },
-  omer(c, sh, hip, s) {
-    at(c, 3, sh + 21, () => {
-      c.font = '900 9px "Arial Black", Impact, sans-serif';
-      c.textAlign = 'center';
-      c.fillStyle = '#f6f1df';
-      c.fillText('HERO', 0, 0);
-      for (const [x, y] of [[-6, 8], [0, 12], [6, 8], [-3, 16], [5, 17]]) oval(c, x, y, 2.4, 1.7, '#2d2a3d', null, 0, x);
-    }, s.face || 1, 1);
+  omer(c, sh) {
+    at(c, 2, sh + 22, () => path(c, 'M-1,-22 L-11,-2 L-1,-2 L-11,22 L11,-6 L1,-6 L9,-22Z', '#ffd23e', INK, 2.2), 0.6, 0.6);
   },
   yanai(c, sh) {
     at(c, 2, sh + 25, () => {
@@ -483,37 +446,47 @@ function drawNegev(c, s) {
 }
 
 function drawDadHead(c, s) {
-  drawEar(c, -24, 4, 6, 9);
-  path(c, 'M-28,-10 C-30,-44 29,-46 30,-8 C31,10 27,28 16,36 C8,40 -2,40 -8,36 C-20,28 -27,12 -28,-10Z', lin(c, -30, -20, 30, 30, '#b87a54', '#dda074', '#e8b188'));
-  c.save();
-  c.globalAlpha = 0.34;
-  path(c, 'M-25,8 C-18,12 -8,10 -4,12 C4,9 14,9 20,12 C26,10 28,8 29,4 C29,20 24,32 14,36 C4,40 -6,38 -12,33 C-20,26 -24,18 -25,8Z', '#3a2c38', null);
-  c.restore();
-  path(c, 'M-26,8 C-38,-30 -20,-53 6,-51 C28,-50 36,-28 30,-12 C28,-24 20,-31 8,-32 C-4,-29 -14,-30 -18,-18 C-20,-8 -22,0 -22,8Z', '#2f2329');
-  line(c, [-25, -4, -27, -16, -20, -26], '#8d8790', 2.4);
-  line(c, [-22, 0, -23, -10, -19, -18], '#8d8790', 1.6);
-  line(c, [0, -44, 12, -46, 22, -36], '#5b4a50', 1.8);
-  drawBrows(c, s.alarm ? -26 : -14, -5, 17, s.alarm ? 5 : -2, 4);
-  if (s.alarm) {
-    for (const x of [-4, 17]) {
-      oval(c, x, -5, 9.5, 11.5, '#fffdf6', INK, 2.2);
-      oval(c, x + 1, -4, 2.6, 2.6, '#150a10', null);
-      line(c, [x - 8, -10, x - 4, -8], '#e7786f', 1);
-      line(c, [x + 8, 0, x + 4, -1], '#e7786f', 1);
+  at(c, 1, -3, () => {
+    oval(c, -37, 8, 8, 11, '#dda074', INK, 2.6);
+    path(c, 'M-36,2 Q-41,8 -36,14', null, '#b87a54', 2.4);
+    path(c, 'M-37,4 C-39,-36 -21,-54 1,-54 C23,-54 39,-34 37,4 C37,34 23,54 1,54 C-21,54 -37,36 -37,4Z', '#dda074', INK, 3.4);
+    path(c, 'M-36,8 C-35,34 -21,54 1,54 C-14,44 -25,28 -25,6Z', '#b87a54', null);
+    if (!s.shaven) {
+      c.save();
+      c.globalAlpha = 0.28;
+      path(c, 'M-34,18 C-26,24 -15,22 -9,26 C-1,22 13,22 23,26 C29,24 35,20 37,14 C35,38 21,54 1,54 C-19,54 -32,38 -34,18Z', '#3a2c38', null);
+      c.restore();
     }
-  } else if (s.awake) {
-    for (const x of [-4, 17]) {
-      oval(c, x, -3, 5.6, 6.8, '#fffdf6', INK, 2);
-      oval(c, x + 1.2, -2, 2.8, 3, '#150a10', null);
+    path(c, 'M-39,8 C-47,-38 -23,-64 3,-62 C29,-60 45,-40 39,-6 C35,-22 25,-32 11,-32 C-5,-30 -19,-32 -27,-18 C-31,-8 -33,0 -33,8Z', '#2f2329', INK, 3);
+    path(c, 'M-36,-2 L-38,-14 L-33,-24 M-33,2 L-34,-8 L-30,-16', null, '#8d8790', 2.4);
+    at(c, 7, -60, () => {
+      oval(c, 0, 0, 20, 7.5, '#2f5fc8', INK, 2.6);
+      path(c, 'M-18,2 Q0,8 18,2', null, '#9ec0ff', 2.2);
+      for (const x of [-8, 0, 8]) oval(c, x, -2, 1.4, 1.4, '#9ec0ff', null);
+    }, 1, 1, -0.14);
+    const lift = s.alarm ? 8 : 0;
+    path(c, `M-26,${-12 - lift} Q-16,${-20 - lift} -4,${-14 - lift} M5,${-14 - lift} Q17,${-20 - lift} 27,${-12 - lift}`, null, INK, 4.6);
+    for (const x of [-14, 15]) {
+      if (s.alarm) {
+        oval(c, x, -1, 10, 12, '#fffdf6', INK, 2.4);
+        oval(c, x + 1, 0, 2.6, 2.6, INK, null);
+      } else if (s.awake) {
+        oval(c, x, 0, 6.5, 7.5, '#fff', INK, 2.2);
+        oval(c, x + 2, 1, 3.4, 3.4, INK, null);
+        oval(c, x + 3, -1, 1.1, 1.1, '#fff', null);
+      } else line(c, [x - 7, 0, x, 5, x + 7, 0], INK, 3);
     }
-  } else {
-    line(c, [-12, -3, -4, 4, 4, -3], INK, 2.8);
-    line(c, [10, -3, 18, 4, 25, -3], INK, 2.8);
-  }
-  path(c, 'M9,-4 C18,4 21,9 13,12 C8,13 5,11 5,9', '#dda074', '#8d4d33', 2.2);
-  const m = s.mouth || 0;
-  oval(c, 8, 24, 8 + m * 2, 4 + m * 7 + (s.alarm ? 5 : 0), '#6d1730', INK, 2.2);
-  if (s.alarm || m > 0.4) path(c, 'M2,20 L14,20 L13,23 L3,23Z', '#fffdf3', null);
+    path(c, 'M1,2 C13,12 17,20 7,24 C1,26 -3,22 -3,20', '#dda074', '#8d4d33', 2.4);
+    const m = s.mouth || 0;
+    if (s.awake && !s.alarm) {
+      const deep = 50 + m * 12;
+      path(c, `M-22,34 C-16,${deep} 18,${deep} 24,32 C9,40 -7,40 -22,34Z`, '#6d1730', INK, 2.8);
+      path(c, 'M-20,35 C-7,41 9,41 23,34 L21,40 C9,46 -7,46 -18,41Z', '#fffdf3', null);
+    } else {
+      oval(c, 1, 42, 9 + m * 2, 4 + m * 7 + (s.alarm ? 6 : 0), '#6d1730', INK, 2.4);
+      if (s.alarm || m > 0.4) path(c, 'M-6,38 L8,38 L7,41 L-5,41Z', '#fffdf3', null);
+    }
+  }, 0.78, 0.78);
 }
 
 function drawDad(c, s) {
@@ -582,8 +555,6 @@ const SCRUBS_DARK = '#7a9fa7';
 const MOM_HAIR = '#17131a';
 const MOM_HAIR_SHINE = '#51465e';
 const MOM_SCARF = { red: '#cf3a40', dark: '#8f2030', light: '#f0776c' };
-const SCARF_BACK = 'M-33,-4 C-42,-40 -24,-64 3,-64 C30,-64 44,-40 35,-4 C30,-20 -28,-20 -33,-4Z';
-const SCARF_BAND = 'M-33,-10 C-37,-40 -20,-59 2,-60 C24,-61 39,-40 35,-10 C29,-26 15,-35 2,-35 C-12,-35 -27,-26 -33,-10Z';
 
 function drawTassel(c, x, y, rot, len, look) {
   at(c, x, y, () => {
@@ -613,7 +584,6 @@ function drawScarfFolds(c, look) {
   path(c, 'M-30,-30 C-24,-46 -12,-54 -2,-56', null, look.light, 1.6);
 }
 
-const MOM_CURLS = [[-23, -27, 5], [-14, -31, 5.5], [-4, -33, 5.5], [7, -33, 5.5], [17, -31, 5.5], [27, -26, 5], [-30, -15, 4.5], [-32, -6, 4], [33, -15, 4.5], [35, -6, 4]];
 
 function drawScarfKnot(c, look) {
   path(c, 'M-20,-54 C-27,-72 -7,-85 8,-77 C18,-71 16,-57 4,-55Z', lin(c, -22, -80, 10, -54, look.light, look.red));
@@ -626,19 +596,41 @@ function drawScarfKnot(c, look) {
 }
 
 function drawMomHead(c, s) {
-  path(c, SCARF_BACK, MOM_SCARF.dark);
-  drawFace(c);
-  curls(c, MOM_CURLS, MOM_HAIR, MOM_HAIR_SHINE);
-  drawEar(c, -21, 4, 5, 7);
-  oval(c, -21, 18, 4.5, 6.5, null, '#8a5a12', 3.4);
-  oval(c, -21, 18, 4.5, 6.5, null, '#ffd15c', 1.8);
-  path(c, SCARF_BAND, lin(c, -34, -56, 34, -12, MOM_SCARF.light, MOM_SCARF.red, MOM_SCARF.dark));
-  drawScarfFolds(c, MOM_SCARF);
-  drawScarfKnot(c, MOM_SCARF);
-  drawBrows(c, -17, -5, 17, 1.5, 3);
-  drawEyes(c, s, { lash: true, rx: 6.6, ry: 7.4, rim: 1.4 });
-  drawNose(c);
-  drawMouth(c, { ...s, mouth: s.talk ? s.mouth : 0.25 }, { w: 13 });
+  path(c, 'M-36,4 C-44,-44 -22,-72 0,-72 C26,-72 46,-44 36,4 C30,-18 -30,-18 -36,4Z', MOM_SCARF.dark, INK, 3);
+  path(c, 'M-30,0 C-32,-34 -16,-50 0,-50 C20,-50 32,-34 30,0 C29,28 18,50 0,50 C-18,50 -29,28 -30,0Z', SKIN, INK, 3.2);
+  path(c, 'M-29,4 C-28,30 -16,50 0,50 C-12,40 -20,24 -20,4Z', SKIN_DARK, null);
+  for (const [x, y, r] of [[-28, -8, 7.5], [-20, -18, 7.5], [-10, -25, 7.5], [2, -27, 7.5], [14, -25, 7.5], [24, -18, 7.5], [30, -8, 7], [-31, 4, 6], [32, 4, 6]]) oval(c, x, y, r, r, MOM_HAIR, null);
+  path(c, 'M-24,-14 Q-20,-18 -16,-16 M-2,-30 Q2,-33 6,-31 M20,-22 Q24,-24 28,-20', null, MOM_HAIR_SHINE, 2);
+  oval(c, -29, 12, 5, 7.5, SKIN, INK, 2.2);
+  oval(c, -29, 27, 4.5, 6.5, null, '#8a5a12', 3.6);
+  oval(c, -29, 27, 4.5, 6.5, null, '#ffd15c', 1.8);
+  path(c, 'M-34,-10 C-38,-46 -20,-68 0,-68 C22,-68 40,-46 34,-10 C26,-28 14,-36 0,-36 C-14,-36 -26,-28 -34,-10Z', MOM_SCARF.red, INK, 3);
+  path(c, 'M-28,-24 C-18,-44 18,-46 30,-24 M-24,-42 C-12,-56 14,-56 26,-42', null, MOM_SCARF.dark, 2.4);
+  path(c, 'M-28,-36 C-22,-52 -12,-60 -2,-62', null, MOM_SCARF.light, 2.4);
+  path(c, 'M-20,-68 C-28,-86 -8,-98 6,-90 C14,-84 12,-72 2,-70Z', MOM_SCARF.light, INK, 2.8);
+  path(c, 'M-2,-70 C-6,-90 22,-98 30,-82 C34,-72 24,-64 12,-66Z', MOM_SCARF.red, INK, 2.8);
+  oval(c, 2, -72, 8, 6.5, MOM_SCARF.dark, INK, 2.4);
+  path(c, 'M-24,-64 L-26,-54 M-16,-68 L-17,-58 M20,-68 L21,-58 M28,-64 L30,-54', null, INK, 2);
+  for (const [x, y] of [[-26, -53], [-17, -57], [21, -57], [30, -53]]) oval(c, x, y, 2.4, 2.4, MOM_SCARF.red, INK, 1.2);
+  for (const x of [-12, 14]) {
+    if (s.blink) {
+      line(c, [x - 7, 6, x, 10, x + 7, 6], INK, 2.4);
+      continue;
+    }
+    oval(c, x, 6, 7, 8, '#fff', INK, 2);
+    oval(c, x + 2 + (s.lookX || 0) * 2, 7, 4, 4, '#4a2a1a', null);
+    oval(c, x + 3, 5, 1.3, 1.3, '#fff', null);
+  }
+  path(c, 'M-20,1 L-24,-3 M-18,-2 L-21,-7 M22,1 L26,-3 M20,-2 L23,-7', null, INK, 1.8);
+  path(c, 'M-20,-8 Q-12,-12 -4,-8 M6,-8 Q14,-12 22,-8', null, MOM_HAIR, 2.6);
+  path(c, 'M2,12 L7,22 L1,24', null, SKIN_DARK, 2.2);
+  const open = s.talk ? s.mouth || 0 : 0;
+  path(c, `M-13,31 Q1,41 15,29 Q${1},${36 + open * 12} -13,31Z`, '#b23a4a', INK, 2.4);
+  c.save();
+  c.globalAlpha = 0.5;
+  oval(c, -18, 23, 6, 3.5, '#f08a8a', null);
+  oval(c, 22, 23, 5, 3.5, '#f08a8a', null);
+  c.restore();
 }
 
 function drawMom(c, s) {
@@ -663,7 +655,7 @@ function drawMom(c, s) {
   path(c, 'M5,-137 L17,-137 L17,-121 L5,-121Z', '#fffdf6', INK, 1.6);
   path(c, 'M5,-137 L17,-137 L17,-133 L5,-133Z', '#ff9b3d', null);
   oval(c, 9, -127, 2.2, 2.6, '#c9a07c', null);
-  at(c, 2, -200, () => drawMomHead(c, s), 0.97, 1.06);
+  at(c, 2, -208, () => drawMomHead(c, s), 0.85, 0.9);
   drawArm(c, -15, -152, -27, -100, -6, SCRUBS);
   c.restore();
 }
