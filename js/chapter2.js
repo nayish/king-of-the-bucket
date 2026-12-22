@@ -1438,6 +1438,13 @@ function drawRide(c, room, layer) {
 }
 
 async function dropStool(k) {
+  if (!S.bookcase) {
+    return say(k, {
+      alma: 'If I throw it down now, how do we get it back up? The stairs are buried in laundry. The stool stays up here for now.',
+      omer: 'Down the chute? Then the stool is downstairs and we are upstairs. Forever. Not yet.',
+      yanai: 'Not yet! If my stool goes down, nobody can bring it back up. The laundry ate the stairs.',
+    }[k]);
+  }
   lose(k, 'stool');
   Sound.play('slide');
   await wait(600);
