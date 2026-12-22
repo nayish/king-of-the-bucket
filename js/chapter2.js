@@ -1065,8 +1065,18 @@ async function openToybox(k) {
   return say(k, found.length ? `Toys, toys, one sock... ${found.join(' and ')}!` : 'Toys, toys, one sock. Nothing we need.');
 }
 
+function fanStool(k) {
+  if (S.string !== 'snapped') return pullFan(k);
+  return say(k, {
+    alma: 'I tried the stool. Even on tiptoes, the string is way out of reach. Our ceiling is super high. I need something long with a hook.',
+    omer: 'Stool, then jump! ...Not even close. And if I hit the fan, it hits me back. I need something long with a hook.',
+    yanai: 'Even on my stool I am too small. I need something long. With a hook. Like a pirate.',
+  }[k]);
+}
+
 async function pullFan(k) {
   if (S.string === 'snapped') {
+    if (has(k, 'stool') && !has(k, 'umbrella')) return fanStool(k);
     if (!has(k, 'umbrella')) {
       return say(k, {
         alma: 'The string snapped last night. What is left is too high, even for me. I need something long to hook it.',
@@ -1479,11 +1489,11 @@ SPOTS.push(
   kidsSpot('fan', () => (S.fan === 'shoes' ? 'ceiling fan with shoes' : 'ceiling fan'), [596, 20, 170, 110], [664, 366], 'look', {
     look: k => say(k, S.fan === 'shoes' ? "Omer's shoes are hanging from the fan. Tied together by the laces. Classic Omer." : 'The ceiling fan. Shoe-free, for now.'),
     pickup: { all: 'Way too high. There is a string to pull, though.' },
-    use: pullFan,
+    use: pullFan, useWith: { umbrella: pullFan, stool: fanStool },
   }),
   kidsSpot('fanCord', 'fan string', [652, 52, 28, 108], [668, 370], 'pull', {
     look: k => say(k, S.string === 'snapped' ? 'The fan string snapped. What is left is way up there. Something long could hook it.' : 'The fan string. Hooked and ready.'),
-    pull: pullFan, use: pullFan, useWith: { umbrella: pullFan },
+    pull: pullFan, use: pullFan, useWith: { umbrella: pullFan, stool: fanStool },
   }),
   kidsSpot('poster', 'dinosaur poster', [700, 66, 124, 106], [760, 366], 'look', {
     look: { yanai: 'The T-rex! He has tiny arms. Like me in the morning.', all: 'A T-rex saying RAWR. Yanai says it every morning too.' },
@@ -1876,6 +1886,7 @@ function hintText2() {
       const pen = someone('pen');
       if (pen) return ['My pen!', `${NAMES[pen]} should GIVE the pen to Dad. ${bath}`];
       if (S.pen === 'floor') return ['My pen!', 'PICK UP the pen on the landing.'];
+      if (S.pen === 'vacuum' && !S.omerShoes) return ['Omer is fast, but not in socks. He slides around like a penguin.', "Get Omer's sneakers on him first. They are hanging from the fan in the kids' room."];
       if (S.pen === 'vacuum') return ['I need a pen. That robot vacuum ran off with it. It is fast.', 'Omer is the fastest. Omer should PICK UP the robot vacuum on the landing.'];
     }
     if (S.dadPen && S.dadGlasses) {
@@ -2654,6 +2665,7 @@ async function freePen(k) {
     await say(k, { alma: 'I reach for it... ZOOM! It ran off. With the pen.', yanai: 'Got it! ...No. It zoomed away. It is faster than me.' }[k]);
     return say(k, k === 'alma' ? 'It is too fast. Omer is the fastest kid in his class. He reminds us every day.' : 'Omer is the fastest. He says so. A lot.');
   }
+  if (!S.omerShoes) return say(k, 'I try to run after it... and I slide right past it. In socks, I am the fastest kid on ice. I need my sneakers.');
   await say(k, 'Fastest kid in my class. Watch this.');
   active().pose = 'reach';
   Sound.play('whirr');
@@ -2824,13 +2836,20 @@ SPOTS.push(
     useWith: { catFood: feedCat, milk: { all: 'Cats should not drink milk. The vet said so. Twice. She needs cat food.' }, cheerios: { all: 'She does not eat Cheerios. She has standards. She needs cat food.' }, any: { all: 'That is not cat food.' } },
   }),
   hallSpot('keys', "Dad's keys", [928, 336, 34, 20], [900, 382, 1], 'pickup', {
-    look: { all: "Dad's keyring! The house key, the car key, and the magnet key for the fridge's baby lock." },
+    look: k => say(k, S.cat === 'bag' ? "Dad's keys! Right under the cat's paw. She is guarding them like treasure." : "Dad's keyring! The house key, the car key, and the magnet key for the fridge's baby lock."),
     pickup: async k => {
+      if (S.cat === 'bag') {
+        return say(k, {
+          alma: 'Her paw is right on them. The last time I took something from under her, I needed a band-aid. She only gets up for breakfast.',
+          omer: 'I reach for them... she growls. Like a tiny lion. Nope. She only gets up for breakfast.',
+          yanai: 'If I wake her up, she will be grumpy all day. Like Alma. She only gets up for breakfast.',
+        }[k]);
+      }
       S.keys = 'taken';
       gain(k, 'keys');
       await say(k, "Dad's keys! The magnet key opens the fridge's baby lock.");
     },
-  }, { when: () => S.cat === 'bowl' && S.keys === 'cat' }),
+  }, { when: () => S.keys === 'cat' }),
   hallSpot('umbrella', 'umbrella', [1030, 236, 44, 94], [1040, 376, 1], 'pickup', {
     look: { all: 'The umbrella stand. Dad\'s big umbrella has a hook for a handle. Perfect for grabbing things.' },
     pickup: async k => {
