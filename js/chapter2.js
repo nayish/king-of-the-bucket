@@ -2136,17 +2136,22 @@ function landingBack(c) {
     oval(c, x + w / 2, y + h / 2, w * 0.18, h * 0.2, '#ffc79a', INK, 1.3);
   }
 
-  poly(c, [870, 322, 872, 66, 1196, 62, 1198, 322], '#3a2a50', INK, 3);
-  for (let i = 0; i < 7; i++) {
-    const y = 110 + i * 32;
-    const x = 880 + i * 42;
-    poly(c, [x, y, 1196, y, 1196, y + 32, x, y + 32], i % 2 ? '#7a5a8c' : '#8f6aa0', 'rgba(30,10,40,.6)', 1.5);
-    drawLaundryStack(c, x + 26, y + 2, i, 3);
-    drawLaundryStack(c, x + 64, y + 2, i + 2, 2 + (i % 2));
+  poly(c, [900, 306, 1200, 306, 1200, 420, 900, 420], lin(c, 0, 306, 0, 420, '#7fa88a', '#2e2440'), INK, 3);
+  for (let i = 0; i < 6; i++) {
+    const x = 900 + i * 52;
+    const y = 322 + i * 18;
+    const dark = i * 0.11;
+    poly(c, [x, y, 1200, y, 1200, 420, x, 420], `rgb(${168 - i * 18},${120 - i * 14},${78 - i * 9})`, INK, 2);
+    poly(c, [x, y, 1200, y, 1200, y + 5, x, y + 5], `rgba(255,220,170,${0.55 - dark})`, null);
+    drawLaundryStack(c, x + 26, y + 1, i, 2 + (i % 2));
   }
-  line(c, [878, 96, 1198, 332], INK, 9);
-  line(c, [878, 96, 1198, 332], '#e8b178', 5);
-  for (let i = 0; i < 7; i++) line(c, [890 + i * 44, 104 + i * 32, 890 + i * 44, 180 + i * 30], '#e8b178', 3);
+  c.fillStyle = lin(c, 0, 330, 0, 420, 'rgba(20,10,30,0)', 'rgba(20,10,30,.55)');
+  c.fillRect(900, 330, 300, 90);
+  for (let i = 0; i < 6; i++) line(c, [920 + i * 52, 250 + i * 18, 920 + i * 52, 322 + i * 18], '#e8b178', 3);
+  line(c, [904, 240, 1200, 342], INK, 9);
+  line(c, [904, 240, 1200, 342], '#e8b178', 5);
+  poly(c, [892, 324, 892, 238, 910, 238, 910, 324], '#c08a5c', INK, 2.5);
+  oval(c, 901, 232, 11, 9, '#e8b178', INK, 2.5);
   glow(c, 671, 130, 200, 'rgba(255,235,170,.35)');
 }
 
@@ -2187,7 +2192,7 @@ function drawSecretBookcase(c, t) {
 }
 
 function vacuumX(t) {
-  return S.pen === 'vacuum' ? 770 + Math.sin(t * 1.6) * 120 : 886;
+  return S.pen === 'vacuum' ? 760 + Math.sin(t * 1.6) * 110 : 846;
 }
 
 function drawVacuum(c, t) {
@@ -2778,7 +2783,7 @@ SPOTS.push(
     look: { all: "Dad's pen! The robot vacuum spat it out." },
     pickup: takePen, use: takePen,
   }, { when: () => S.pen === 'floor' }),
-  landingSpot('landingStairs', 'stairs down', [872, 64, 324, 258], [960, 366, 1], 'look', {
+  landingSpot('landingStairs', 'stairs down', [890, 222, 310, 198], [866, 366, 1], 'look', {
     look: laundryLook, walk: laundryRefuse, use: laundryRefuse, pickup: { all: 'If I take one shirt, the whole tower falls.' },
   }),
 
@@ -2846,7 +2851,7 @@ Object.assign(ROOMS, {
   landing: {
     width: 1200,
     minX: 60,
-    maxX: 1140,
+    maxX: 880,
     back: landingBack,
     props: [
       { y: 1, draw: drawSecretBookcase },
