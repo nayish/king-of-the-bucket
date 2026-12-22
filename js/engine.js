@@ -491,9 +491,17 @@ function scrollPocket(direction) {
 
 function renderInventory() {
   const inv = active().inv;
-  const visible = G.layout === 'standard' ? 6 : 8;
-  $('inventory').replaceChildren(...Array.from({ length: Math.max(visible, Math.ceil(inv.length / 2) * 2) }, (_, i) => {
-    const item = inv[i];
+  const across = G.layout !== 'side';
+  const perRow = G.layout === 'standard' ? 3 : 4;
+  const perPage = perRow * 2;
+  const count = across ? Math.max(1, Math.ceil(inv.length / perPage)) * perPage : Math.max(8, Math.ceil(inv.length / 2) * 2);
+  const itemAt = i => {
+    if (!across) return inv[i];
+    const column = Math.floor(i / 2);
+    return inv[Math.floor(column / perRow) * perPage + (i % 2) * perRow + (column % perRow)];
+  };
+  $('inventory').replaceChildren(...Array.from({ length: count }, (_, i) => {
+    const item = itemAt(i);
     const b = document.createElement('button');
     b.className = 'slot';
     b.type = 'button';
