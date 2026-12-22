@@ -17,7 +17,7 @@ const CHAPTER_1 = [
 const CHAPTER_2 = [
   ['yanai', 'use', 'pillow', 'tooth'], ['yanai', 'use', 'switch'], ['alma', 'pickup', 'coin'], ['alma', 'pickup', 'glasses'],
   ['alma', 'use', 'gumball', 'coin'], ['alma', 'open', 'toybox'], ['alma', 'pickup', 'flashlight'], ['omer', 'pickup', 'spinner'],
-  ['alma', 'walk', 'toLanding'], ['alma', 'open', 'parents'], ['alma', 'pickup', 'stool'], ['alma', 'open', 'robot'], ['alma', 'give', 'dad', 'glasses'],
+  ['alma', 'walk', 'toLanding'], ['alma', 'open', 'parents'], ['alma', 'pickup', 'stool'], ['alma', 'open', 'shower'], ['alma', 'open', 'robot'], ['alma', 'give', 'dad', 'glasses'],
   ['alma', 'walk', 'toLandingFromBath'], ['alma', 'pull', 'redBook'], ['alma', 'walk', 'toKidsRoom'], ['alma', 'use', 'chute', 'stool'],
   ['omer', 'walk', 'toLanding'], ['omer', 'pickup', 'vacuum'], ['omer', 'open', 'parents'], ['omer', 'give', 'dad', 'pen'], ['omer', 'walk', 'toLandingFromBath'],
   ['alma', 'walk', 'toLanding'], ['alma', 'walk', 'passage'], ['alma', 'pickup', 'umbrella'], ['alma', 'open', 'cupboard'], ['alma', 'walk', 'toKidsRoom'],
