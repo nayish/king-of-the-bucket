@@ -2613,10 +2613,13 @@ async function openCupboard(to) {
 }
 
 function drawCupboardInside(c) {
+  c.save();
+  c.clip(CUPBOARD);
   path(c, 'M252,322 L252,214 C252,190 336,190 336,214 L336,322Z', '#1c1030', null);
   for (const x of [280, 308]) limb(c, [x, 190, x, 322], 4, '#a86a3a');
   for (let y = 206; y < 322; y += 22) limb(c, [280, y, 308, y], 4, '#a86a3a');
   glow(c, 294, 300, 40, 'rgba(255,200,120,.3)');
+  c.restore();
 }
 
 function drawOpenCupboard(c) {
