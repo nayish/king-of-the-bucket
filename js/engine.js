@@ -65,9 +65,10 @@ function resize() {
   const width = document.documentElement.clientWidth || innerWidth;
   const height = window.visualViewport ? visualViewport.height : innerHeight;
   G.layoutMode = G.mode;
-  const tall = G.mode === 'play' && height / width >= TALL_HEIGHT / 960;
+  const phone = G.mode === 'play' && matchMedia('(pointer: coarse)').matches;
+  const tall = phone && height / width >= TALL_HEIGHT / 960;
   const sideWidth = Math.min(SIDE_POCKET_MAX, Math.round((600 * width) / height - 960));
-  const side = G.mode === 'play' && !tall && sideWidth >= SIDE_POCKET_MIN;
+  const side = phone && !tall && sideWidth >= SIDE_POCKET_MIN;
   const layout = (tall && 'tall') || (side && 'side') || 'standard';
   const changed = layout !== G.layout;
   G.layout = layout;
