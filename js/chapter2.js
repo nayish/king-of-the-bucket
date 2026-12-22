@@ -8,8 +8,8 @@ const freshState2 = () => ({
   cat: 'bag', catFood: 'pantry', pantry: false, laundry: 'stairs', laundryFly: 0, sock: false,
   stool: 'bath', flashlight: 'toybox', pantryLit: false, keys: 'cat', fridgeLocked: true,
   umbrella: 'stand', string: 'snapped', glasses: 'none', dadPen: false, dadGlasses: false,
-  usedChute: false, songAsked: false, knowsSong: false, minute: 8, tasksDone: 0, kitchenClock: null,
-  jamOpen: false, batteries: 'clock', flashlightOn: false, bottleClean: false, milkWarm: false, bread: 'pantry', jam: 'fridge', doorUnlocked: false,
+  usedChute: false, songAsked: false, knowsSong: false, minute: 8, tasksDone: 0,
+  jamOpen: false, batteries: 'robot', flashlightOn: false, bottleClean: false, milkWarm: false, bread: 'pantry', jam: 'fridge', doorUnlocked: false,
 });
 
 const freshActors2 = () => ({
@@ -771,7 +771,7 @@ Object.assign(ITEM_INFO, {
   batteries: {
     name: 'batteries',
     on: {
-      look: { all: 'Two batteries from the kitchen clock. Time has stopped. Nobody tell Dad.' },
+      look: { all: "Two batteries from Omer's robot. Sorry, robot." },
       useWith: { flashlight: k => loadFlashlight(k) },
     },
   },
@@ -1142,17 +1142,16 @@ async function warmBottle(k) {
   return say(k, 'Bottle in the bottle warmer. Press the button. Beep! Just like Mom does it. Warm, not hot.');
 }
 
-async function takeBatteries(k) {
-  if (!has(k, 'stool') && S.stool !== 'fridge') return say(k, { alma: 'The clock is too high. Even for me. I need something to stand on.', omer: 'The clock is way up there. I need something to stand on.', yanai: 'Too high! I need my stool.' }[k]);
-  active().pose = 'up';
-  await say(k, S.stool === 'fridge' && !has(k, 'stool') ? 'I borrow the stool from the fridge for a second...' : 'Up on the stool...');
+async function openRobot(k) {
+  if (S.batteries === 'taken') return say(k, 'Open and empty. It is having a little nap.');
+  active().pose = 'reach';
+  await say(k, k === 'omer' ? 'I know this trick. Press the hatch on its back and slide...' : 'There is a little hatch on its back. Press and slide...');
   Sound.play('click');
   S.batteries = 'taken';
-  S.kitchenClock = S.minute;
   active().pose = null;
   gain(k, 'batteries');
-  await say(k, 'Two batteries! The clock stopped. Time is frozen. Nobody is late now.');
-  return say('dad', 'Is it quiet down there? Why is it so quiet? What did you do to the clock?');
+  await say(k, k === 'omer' ? 'Two batteries! Sorry, buddy. I will give them back. Probably.' : "Two batteries! The robot's eyes went dark. Sorry, robot.");
+  return say('dad', 'Why did the robot stop beeping? ...Never mind. Shaving.');
 }
 
 async function loadFlashlight(k) {
@@ -1471,6 +1470,14 @@ SPOTS.push(
     look: { all: "Dad's deodorant. It smells like a forest that went to the gym." },
     pickup: { all: 'If I take it, Dad will smell less like Dad. Unthinkable.' },
   }),
+  dadSpot('robot', 'toy robot', [250, 262, 104, 104], [384, 372, -1], 'open', {
+    look: k => say(k, S.batteries === 'taken' ? 'The robot. Eyes dark. Fast asleep. It runs on batteries. Ran.' : k === 'omer' ? 'My robot! Dad took it away after it drove into the bath. ONE time!' : "Omer's robot. Dad took it away after it drove into the bath. It still runs on batteries."),
+    open: openRobot,
+    pickup: { all: 'Dad took it away. It stays here. That is the deal. But nobody said I cannot OPEN it.' },
+    talk: k => say(k, S.batteries === 'taken' ? 'Hello? ...It is asleep.' : 'Beep boop? ...It blinked at me!'),
+    push: k => say(k, S.batteries === 'taken' ? 'It does not roll without batteries.' : 'Bzzz! It rolled to the bath mat and turned around. Good robot.'),
+    use: k => say(k, S.batteries === 'taken' ? 'No batteries, no robot.' : 'It waves its arms. It wants to play. Not now, robot.'),
+  }),
   dadSpot('shower', 'shower', [712, 18, 210, 310], [800, 366], 'look', {
     look: { all: "Dad's shower. Mom calls it the singing booth." },
     open: { all: 'Nothing in there but steam and a rubber duck in hiding.' },
@@ -1626,10 +1633,8 @@ SPOTS.push(
     useWith: { spinner: hypnotise, negevShoes: putNegevShoes, cheerios: feedCheerios, milkBottle: giveBottle },
   }),
   kitchenSpot('clock', 'kitchen clock', [974, 64, 72, 72], [1010, 364], 'look', {
-    look: k => say(k, S.batteries === 'clock' ? `${clockTime(S.minute)}. The bus comes at 7:30. The clock runs on batteries. Like Negev.` : `Stopped at ${clockTime(S.kitchenClock)}. In here, we are never late. The other clocks disagree.`),
-    pickup: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'No more batteries in there.')),
-    open: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'Empty. Like time itself.')),
-    useWith: { stool: k => (S.batteries === 'clock' ? takeBatteries(k) : say(k, 'No more batteries in there.')) },
+    look: k => say(k, `${clockTime(S.minute)}. The bus comes at 7:30.`),
+    pickup: { all: 'It is up high. And it has to stay. Without it, we would never know how late we are.' },
   }),
   kitchenSpot('bags', 'school bags', [1056, 110, 132, 126], [1122, 366], 'look', {
     look: { all: 'Our school bags. Packed since yesterday. By Alma. Because Alma.' },
@@ -1690,8 +1695,7 @@ function hintText2() {
       const batteries = someone('batteries');
       if (batteries && batteries === light) return ['Batteries and a flashlight. Hmm.', `${NAMES[light]} should USE the batteries with the flashlight.`];
       if (batteries) return ['The batteries and the flashlight need to be together.', `GIVE the batteries to ${NAMES[light]}, then USE them with the flashlight.`];
-      if (S.stool === 'basket' || (someone('stool') && actors[someone('stool')].room !== 'kitchen')) return ['The kitchen clock runs on batteries. It is up high.', 'Get the stool to the kitchen first.'];
-      return ['The flashlight needs batteries. What else in this house runs on batteries? Tick tock.', 'Take the batteries from the kitchen clock. You need the stool to reach it.'];
+      return ['The flashlight needs batteries. What else in this house runs on batteries? Beep boop.', "OPEN Omer's toy robot in Dad's bathroom. The batteries are inside."];
     }
     if (light) return ['The pantry bulb is dead. Bring a light.', `${NAMES[light]} should USE the flashlight with the pantry in the kitchen.`];
     if (S.toybox) return ['Negev keeps a flashlight in the toy box.', "PICK UP Negev's flashlight from the toy box."];
@@ -1895,6 +1899,7 @@ Object.assign(ROOMS, {
     props: [
       { y: 1, draw: drawFoggedMirror },
       { y: 360, draw: c => S.stool === 'bath' && at(c, 712, 352, () => drawItem(c, 'stool'), 1.4) },
+      { y: 364, draw: (c, t) => at(c, 302, 364, () => drawToyRobot(c, t, S.batteries !== 'taken'), 1.35) },
       {
         y: 372,
         draw(c, t) {
@@ -2829,10 +2834,41 @@ function drawWallClock(c, x, y, r, minute, rim) {
   });
 }
 
+function roundedRect(x, y, w, h, r) {
+  return `M${x + r},${y} L${x + w - r},${y} Q${x + w},${y} ${x + w},${y + r} L${x + w},${y + h - r} Q${x + w},${y + h} ${x + w - r},${y + h} L${x + r},${y + h} Q${x},${y + h} ${x},${y + h - r} L${x},${y + r} Q${x},${y} ${x + r},${y}Z`;
+}
+
+function drawToyRobot(c, t, isOn) {
+  const bob = isOn ? Math.sin(t * 3) * 1.2 : 0;
+  oval(c, 0, 1, 40, 6, 'rgba(30,5,30,.3)', null);
+  for (const side of [-1, 1]) {
+    path(c, roundedRect(side * 26 - 9, -22, 18, 22, 6), lin(c, 0, -22, 0, 0, '#4a4a58', '#1c1c26'), INK, 2);
+    for (let y = -17; y < 0; y += 5) line(c, [side * 26 - 6, y, side * 26 + 6, y], '#6a6a7a', 1.4);
+    const wave = isOn ? Math.sin(t * 4 + side) * 0.25 : 0.35;
+    at(c, side * 19, -28, () => {
+      limb(c, [0, 0, side * 8, -4, side * 12, 2], 5, '#1c1c26');
+      path(c, `M${side * 10},0 L${side * 17},-2 L${side * 17},6 L${side * 10},6Z`, '#2b2b36', INK, 1.4);
+    }, 1, 1, side * wave);
+  }
+  path(c, 'M-21,-4 C-23,-22 -22,-36 -12,-40 L12,-40 C22,-36 23,-22 21,-4Z', lin(c, -21, 0, 21, 0, '#2a6fc0', '#4f9de8', '#2a6fc0'), INK, 2.2);
+  line(c, [-6, -36, -10, -18, -4, -6], '#1d4f8f', 1.2);
+  line(c, [6, -36, 10, -18, 4, -6], '#1d4f8f', 1.2);
+  path(c, roundedRect(-7, -46 + bob, 14, 8, 2), '#245e9f', INK, 1.8);
+  at(c, 0, bob, () => {
+    path(c, roundedRect(-26, -72, 52, 28, 10), lin(c, 0, -72, 0, -44, '#4f9de8', '#2a6fc0'), INK, 2.2);
+    path(c, roundedRect(-21, -68, 42, 20, 8), '#15151e', INK, 1.6);
+    oval(c, 27, -58, 3, 6, '#1c1c26', INK, 1.4);
+    const blink = isOn && (t % 4) < 0.12;
+    for (const x of [-10, 10]) {
+      if (isOn) glow(c, x, -58, 12, 'rgba(90,240,255,.55)');
+      oval(c, x, -58, 6.5, blink ? 1 : 6.5, '#15151e', isOn ? '#6ff2ff' : '#3a4656', 3);
+    }
+  });
+}
+
 function drawRoomClock(c, room) {
   const [x, y, r, rim] = CLOCKS[room];
-  const stopped = room === 'kitchen' && S.kitchenClock != null;
-  drawWallClock(c, x, y, r, stopped ? S.kitchenClock : G.clockMinute ?? S.minute, rim);
+  drawWallClock(c, x, y, r, G.clockMinute ?? S.minute, rim);
 }
 
 for (const room of Object.keys(CLOCKS)) ROOMS[room].props.push({ y: 1, draw: c => drawRoomClock(c, room) });
