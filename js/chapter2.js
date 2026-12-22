@@ -525,9 +525,10 @@ function dadBathBack(c) {
     for (const [x, col] of [[-3, '#e2503f'], [4, '#49b4e8']]) limb(c, [x, -6, x, -24], 3, col);
   });
   at(c, 621, 218, () => {
-    path(c, 'M-12,16 L-12,-10 C-12,-18 -6,-20 -4,-22 L4,-22 C6,-20 12,-18 12,-10 L12,16Z', lin(c, -12, 0, 12, 0, '#2f8a6c', '#7fd8b0', '#2f8a6c'), INK, 2);
-    path(c, 'M-5,-22 L-5,-32 L5,-32 L5,-22Z', '#2a1430', INK, 1.6);
-    poly(c, [-8, -4, 8, -4, 8, 8, -8, 8], '#fff6dc', INK, 1.2);
+    path(c, 'M-10,16 L-10,-14 L10,-14 L10,16Z', lin(c, -10, 0, 10, 0, '#2f5fc4', '#8fb8ff', '#2f5fc4'), INK, 2);
+    path(c, 'M-10,-14 C-10,-30 10,-30 10,-14Z', '#e8eef8', INK, 2);
+    poly(c, [-10, -2, 10, -2, 10, 6, -10, 6], '#ffffff', INK, 1.2);
+    line(c, [-6, 2, 6, 2], '#49b4e8', 2);
   });
 
   line(c, [712, 20, 920, 18], INK, 6);
@@ -579,6 +580,12 @@ function kitchenBack(c) {
   path(c, 'M570,236 C572,228 650,228 652,236Z', '#cfd6e8', INK, 2);
   path(c, 'M604,230 L604,214 C604,204 624,204 624,216', null, INK, 8);
   path(c, 'M604,230 L604,214 C604,204 624,204 624,216', null, '#cfd6e8', 4);
+  at(c, 771, 236, () => {
+    path(c, 'M-15,0 L-13,-34 C-13,-40 13,-40 13,-34 L15,0Z', lin(c, -15, 0, 15, 0, '#f6f0ff', '#ffffff', '#d8d0ea'), INK, 2.5);
+    path(c, 'M-9,-37 C-9,-46 9,-46 9,-37', '#9fd8ff', INK, 2);
+    oval(c, 0, -14, 5, 5, '#5cb3a8', INK, 1.6);
+    oval(c, 0, -26, 2.5, 2.5, S.milkWarm ? '#7cf07a' : '#ff8a6a', INK, 1);
+  });
   at(c, 724, 234, () => {
     path(c, 'M-20,0 C-24,-30 -14,-42 0,-42 C14,-42 24,-30 20,0Z', lin(c, -20, 0, 20, 0, '#e2503f', '#ff8a6a', '#c43030'), INK, 2.5);
     path(c, 'M18,-28 C34,-30 36,-14 22,-10', null, INK, 4);
@@ -728,7 +735,7 @@ Object.assign(ITEM_INFO, {
   coin: {
     name: 'shiny coin',
     on: {
-      look: { yanai: 'Real fairy money! It smells a bit like Dad\'s aftershave.', all: 'A coin from the tooth fairy. The tooth fairy has very hairy arms.' },
+      look: { yanai: 'Real fairy money! It smells a bit like Dad\'s deodorant.', all: 'A coin from the tooth fairy. The tooth fairy has very hairy arms.' },
       use: { all: 'Coins are for machines. Every machine in this house is hungry.' },
     },
   },
@@ -1132,7 +1139,7 @@ async function warmBottle(k) {
   Sound.play('whirr');
   await wait(600);
   S.milkWarm = true;
-  return say(k, 'Bottle in a cup of hot water from the kettle. Just like Mom does it. Warm, not hot.');
+  return say(k, 'Bottle in the bottle warmer. Press the button. Beep! Just like Mom does it. Warm, not hot.');
 }
 
 async function takeBatteries(k) {
@@ -1225,7 +1232,7 @@ async function giveBottle(k) {
   if (!S.milkWarm) {
     Sound.play('nope');
     await say('negev', 'COLD! BLEH!');
-    return say(k, 'He only drinks it warm. The kettle has hot water.');
+    return say(k, 'He only drinks it warm. Mom always uses the bottle warmer.');
   }
   active().pose = 'reach';
   await wait(400);
@@ -1460,8 +1467,8 @@ SPOTS.push(
       await say(k, 'Got the stool. Now we can reach high things!');
     },
   }, { when: () => S.stool === 'bath' }),
-  dadSpot('aftershave', 'aftershave', [604, 190, 34, 50], [650, 370, -1], 'look', {
-    look: { all: "Dad's aftershave. It smells like a forest that went to the gym." },
+  dadSpot('deodorant', 'deodorant', [606, 188, 30, 52], [650, 370, -1], 'look', {
+    look: { all: "Dad's deodorant. It smells like a forest that went to the gym." },
     pickup: { all: 'If I take it, Dad will smell less like Dad. Unthinkable.' },
   }),
   dadSpot('shower', 'shower', [712, 18, 210, 310], [800, 366], 'look', {
@@ -1506,14 +1513,6 @@ SPOTS.push(
       await say(k, 'Bread! Now we need something to put on it.');
     },
   }, { when: () => S.pantryLit && S.bread === 'pantry' }),
-  kitchenSpot('jam', 'strawberry jam', [310, 270, 40, 52], [362, 370], 'pickup', {
-    look: { all: 'Strawberry jam. The good one. Not the one with bits.' },
-    pickup: async k => {
-      S.jam = 'taken';
-      gain(k, 'jam');
-      await say(k, 'Jam! Bread would like to meet it.');
-    },
-  }, { when: () => S.fridge && S.jam === 'fridge' }),
   kitchenSpot('chuteOut', 'laundry chute', [186, 172, 80, 94], [228, 364], 'look', {
     look: { all: 'The bottom of the laundry chute. Everything lands here. Socks, towels, Yanai.' },
     use: { all: 'It only goes down. Even Yanai cannot climb up it.' },
@@ -1573,6 +1572,14 @@ SPOTS.push(
       await say(k, 'Got the lunchboxes. They feel... light. Very light.|They are EMPTY! Dad forgot to fill them.');
     },
   }, { when: () => S.fridge && S.lunches === 'fridge' }),
+  kitchenSpot('jam', 'strawberry jam', [310, 270, 40, 52], [362, 370], 'pickup', {
+    look: { all: 'Strawberry jam. The good one. Not the one with bits.' },
+    pickup: async k => {
+      S.jam = 'taken';
+      gain(k, 'jam');
+      await say(k, 'Jam! Bread would like to meet it.');
+    },
+  }, { when: () => S.fridge && S.jam === 'fridge' }),
   kitchenSpot('kitchenWindow', 'window', [540, 52, 152, 148], [616, 364], 'look', { look: { all: 'Sunny! The bus stop is right outside.' } }),
   kitchenSpot('sink', 'sink', [560, 224, 100, 30], [610, 366], 'look', {
     look: { all: 'Dishes from last night. Nobody saw anything.' },
@@ -1581,7 +1588,12 @@ SPOTS.push(
   }),
   kitchenSpot('kettle', 'kettle', [700, 186, 52, 52], [722, 366], 'look', {
     look: { all: "Dad's coffee kettle. Still hot. Without it, he is just a man in pyjamas." },
-    use: { all: 'Hot water. Good for coffee. And for warming a bottle of milk.' },
+    use: { all: 'No way. Hot water is for grown-ups. That is the rule.' },
+    useWith: { any: { all: 'Not the kettle! Hot water is for grown-ups.' } },
+  }),
+  kitchenSpot('warmer', 'bottle warmer', [754, 188, 34, 50], [770, 366], 'look', {
+    look: { all: "Negev's bottle warmer. Put a bottle in, press the button, it beeps. Safe for kids. Mom checked." },
+    use: { all: 'It is empty. It needs a bottle of milk in it.' },
     useWith: { milkBottle: warmBottle, milk: { all: 'Warm it in the bottle, not in the carton.' }, bottle: { all: 'Milk first. Then warm.' }, any: { all: 'That does not need warming.' } },
   }),
   kitchenSpot('negev', 'Negev', [812, 108, 136, 240], [790, 378, 1], 'talk', {
@@ -1690,7 +1702,7 @@ function hintText2() {
   }
   if (!S.negevBottle) {
     const full = someone('milkBottle');
-    if (full && !S.milkWarm) return ['Negev only drinks it warm.', `${NAMES[full]} should USE the bottle of milk with the kettle.`];
+    if (full && !S.milkWarm) return ['Negev only drinks it warm.', `${NAMES[full]} should USE the bottle of milk with the bottle warmer.`];
     if (full) return ['Negev needs his bottle!', `${NAMES[full]} should GIVE the bottle of milk to Negev.`];
     const bottle = someone('bottle');
     const milk = someone('milk');

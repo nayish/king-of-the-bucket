@@ -482,11 +482,6 @@ const SPOTS = [
     },
     useWith: { ball: kickBall },
   }, { when: () => S.snack === 'shelf' }),
-  homeSpot('lamp', 'lamp', [420, 156, 62, 92], [450, 362], 'look', {
-    look: { all: 'A warm, cosy light. It makes everybody look ten percent nicer.' },
-    push: { all: 'On. Off. On. Off. Okay, I am done.' },
-    use: { all: 'On. Off. On. Off. Okay, I am done.' },
-  }),
   homeSpot('painting', "Grandma's painting", [594, 38, 136, 108], [660, 366], 'look', {
     look: { alma: "Grandma painted it. It is called 'Sir Pickle, Undefeated'.", omer: 'A pickle with a moustache. Best art in the world.', yanai: 'He looks like my teacher.' },
     talk: { all: 'Good evening, Sir Pickle. ...He is too important to answer.' },
@@ -505,6 +500,11 @@ const SPOTS = [
     look: { all: 'The couch. It eats coins, socks and fathers.' },
     use: { all: 'There is a Dad on it. He takes up all of the couch, and also the idea of the couch.' },
     push: { all: 'With Dad on it? I would need a crane.' },
+  }),
+  homeSpot('lamp', 'lamp', [420, 156, 62, 92], [450, 362], 'look', {
+    look: { all: 'A warm, cosy light. It makes everybody look ten percent nicer.' },
+    push: { all: 'On. Off. On. Off. Okay, I am done.' },
+    use: { all: 'On. Off. On. Off. Okay, I am done.' },
   }),
   homeSpot('under', () => (S.ball === 'couch' ? 'something round under the couch' : 'under the couch'), [482, 320, 396, 30], [566, 364], 'pickup', {
     look: k => say(k, S.ball === 'couch' ? 'There is something round under there. It is looking at me.' : 'Dust, socks and one brave raisin.'),

@@ -28,7 +28,7 @@ const CHAPTER_2 = [
   ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'item:phone'], ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'sink', 'bottle'],
   ['alma', 'walk', 'toHall'], ['alma', 'use', 'bowl', 'catFood'], ['alma', 'pickup', 'keys'], ['alma', 'pickup', 'daycareBag'], ['alma', 'walk', 'toKitchenArch'],
   ['alma', 'open', 'fridge'], ['alma', 'pickup', 'milk'], ['alma', 'pickup', 'lunches'], ['alma', 'pickup', 'jam'],
-  ['alma', 'use', 'item:milk', 'bottle'], ['alma', 'use', 'kettle', 'milkBottle'], ['alma', 'give', 'negev', 'milkBottle'],
+  ['alma', 'use', 'item:milk', 'bottle'], ['alma', 'use', 'warmer', 'milkBottle'], ['alma', 'give', 'negev', 'milkBottle'],
   ['omer', 'map', 'kitchen'], ['alma', 'give', 'kid:omer', 'jam'], ['omer', 'open', 'item:jam'], ['omer', 'give', 'kid:alma', 'jam'],
   ['alma', 'use', 'item:bread', 'jam'], ['alma', 'use', 'item:lunches', 'sandwiches'],
   ['omer', 'use', 'negev', 'spinner'], ['alma', 'give', 'negev', 'negevShoes'],

@@ -939,6 +939,7 @@ const menu = { page: 'settings', fromTitle: false, slot: null };
 const readAutosave = () => JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
 
 const TEST = new URLSearchParams(location.search).has('test');
+const DEBUG = new URLSearchParams(location.search).has('debug');
 
 function autosave() {
   if (TEST || G.mode !== 'play' || G.busy) return;
@@ -1079,6 +1080,8 @@ function newGame() {
 function boot() {
   setUpUi();
   $('settings').onclick = openSettings;
+  $('titleSettings').onclick = openSettings;
+  $('chapter2').hidden = !DEBUG;
   $('pocketPrev').onclick = () => scrollPocket(-1);
   $('pocketNext').onclick = () => scrollPocket(1);
   $('inventory').addEventListener('scroll', updatePocketArrows);
