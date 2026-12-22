@@ -2989,7 +2989,7 @@ function drawBus(c, o) {
         c.beginPath();
         c.rect(x, -64, 24, 24);
         c.clip();
-        at(c, x + 12, -48, () => HEADS[KIDS[i]](c, { t: G.t, lookX: 0.4 }), 0.3);
+        at(c, x + 12, -48, () => drawPortraitHead(c, KIDS[i], { t: G.t, lookX: 0.4 }), 0.3);
         c.restore();
       }
     }
@@ -3450,7 +3450,7 @@ function drawMapToken(c, x, y, who, active, t) {
   c.beginPath();
   c.ellipse(x, y, 17.5, 17.5, 0, 0, TAU);
   c.clip();
-  at(c, x, y + 9, () => HEADS[who](c, { t: 1, lookX: 0.2 }), 0.42);
+  at(c, x, y + 9, () => drawPortraitHead(c, who, { t: 1, lookX: 0.2 }), 0.42);
   c.restore();
   oval(c, x, y, 19, 19, null, active ? '#ffd23e' : INK, active ? 3 : 2);
 }

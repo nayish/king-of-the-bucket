@@ -34,11 +34,10 @@ function drawBabyEyes(c, s) {
       path(c, `M${x - 7},${y + 2} C${x - 4},${y - 5} ${x + 4},${y - 5} ${x + 7},${y + 2}`, null, '#3b2019', 3);
       continue;
     }
-    const px = x + (s.lookX || 0) * 1.4;
-    oval(c, px, y, 7.8, 9.6, '#3b2019', null);
-    oval(c, px, y + 5, 5.2, 3.4, '#7d4c32', null);
-    oval(c, px + 2.5, y - 3.8, 3.1, 3.4, '#fff', null);
-    oval(c, px - 2.6, y + 2.8, 1.4, 1.4, '#fff', null);
+    const px = x + 1.5 + (s.lookX || 0) * 1.4;
+    oval(c, x, y, 8, 9.4, '#fff', INK, 1.8);
+    oval(c, px, y + 1, 5.6, 5.6, '#3a2418', null);
+    oval(c, px + 2, y - 1.5, 2, 2, '#fff', null);
   }
   path(c, 'M-22,-8.5 C-19,-11.5 -15,-11.5 -12,-9.5', null, '#8a5a48', 2.4);
   path(c, 'M14,-9.5 C17,-11.5 21,-11.5 24,-8.5', null, '#8a5a48', 2.4);
@@ -46,19 +45,15 @@ function drawBabyEyes(c, s) {
 
 function drawBabySmile(c, s) {
   const open = s.mouth || 0;
-  const deep = 28.5 + open * 5;
-  const lips = new Path2D(`M-9,18.6 C-3,21.2 6,21.2 12,18.2 C11.5,${deep - 3.5} 7,${deep} 1.6,${deep} C-3.8,${deep} -8.5,${deep - 3.5} -9,18.6Z`);
+  const deep = 31 + open * 5;
+  const lips = new Path2D(`M-8,21 C-6,${deep} 10,${deep} 12,21 C4,24 -2,24 -8,21Z`);
   c.save();
-  c.fillStyle = '#a53a4d';
+  c.fillStyle = '#7a1f2e';
   c.fill(lips);
   c.clip(lips);
-  oval(c, 1.6, deep + 0.4, 5.4, 2.6 + open * 2.2, '#ff9aa2', null);
-  c.beginPath();
-  c.roundRect(-2.2, 18, 3.7, 5, 1.5);
-  c.roundRect(1.9, 18, 3.7, 5, 1.5);
-  paint(c, '#fff');
+  oval(c, 2, deep - 4, 4.5, 2 + open * 2, '#e86a7a', null);
   c.restore();
-  paint(c, null, '#8f4a3c', 2, lips);
+  paint(c, null, INK, 1.8, lips);
 }
 
 function drawBabyCurls(c, sway) {
@@ -67,6 +62,14 @@ function drawBabyCurls(c, sway) {
 
 function drawRinglet(c) {
   path(c, 'M-4,-30 C8,-31 12,-23 6,-18 C1,-14 4,-9 8,-11 C10,-12.4 9,-15 6.6,-14.4', null, BABY_HAIR, 3);
+}
+
+const PORTRAIT_FACES = { alma: { x: 0, y: -2, width: 43 }, omer: { x: 0, y: -5, width: 43 }, yanai: { x: 1, y: -11, width: 62 } };
+
+function drawPortraitHead(c, id, s) {
+  const face = PORTRAIT_FACES[id];
+  const k = PORTRAIT_FACES.omer.width / face.width;
+  at(c, -face.x * k, PORTRAIT_FACES.omer.y - face.y * k, () => HEADS[id](c, s), k);
 }
 
 const HEADS = {
@@ -89,18 +92,20 @@ const HEADS = {
       path(c, strap, null, '#2fb3cb', 4.8);
     }
     for (const side of [-1, 1]) {
-      oval(c, 1 + side * 42, 8, 7, 8, BABY_SKIN, INK, 2.5);
-      oval(c, 1 + side * 42, 8.5, 3.2, 4, '#eda07c', null);
+      oval(c, 1 + side * 42, 8, 6.5, 7.5, BABY_SKIN, INK, 1.8);
+      oval(c, 1 + side * 42, 8.5, 3, 3.8, '#eda07c', null);
     }
-    path(c, BABY_FACE, lin(c, 0, -30, 0, 38, '#fbcfa8', BABY_SKIN));
+    path(c, BABY_FACE, '#fbcfa8', null);
+    path(c, 'M-39,0 C-42,14 -40,26 -29,31.5 C-20,37 -10,38 1,38 C-14,32 -26,20 -28,0Z', BABY_SKIN, null);
+    path(c, BABY_FACE, null, INK, 2.2);
     oval(c, -27, 18, 7.5, 5.2, 'rgba(255,120,118,.42)', null);
     oval(c, 29, 18, 7.5, 5.2, 'rgba(255,120,118,.42)', null);
     if (s.bare) {
-      path(c, `M-38,-5 C-46,-30 -28,-53 -5,-53 C-5,-60 3,-62 8,-57 C5,-57 5,-55 7,-53 C32,-52 48,-30 40,-5 ${fringe}`, BABY_HAIR);
+      path(c, `M-38,-5 C-46,-30 -28,-53 -5,-53 C-5,-60 3,-62 8,-57 C5,-57 5,-55 7,-53 C32,-52 48,-30 40,-5 ${fringe}`, BABY_HAIR, INK, 2);
       path(c, 'M-29,-29 C-25,-39 -17,-45 -8,-46', null, BABY_CURL, 2.6);
       path(c, 'M-22,-29 C-20,-34 -16,-38 -11,-39', null, BABY_CURL, 2);
     } else {
-      path(c, `M-38,-5 C-39,-20 -34,-32 -28,-36 L30,-36 C36,-32 41,-20 40,-5 ${fringe}`, BABY_HAIR);
+      path(c, `M-38,-5 C-39,-20 -34,-32 -28,-36 L30,-36 C36,-32 41,-20 40,-5 ${fringe}`, BABY_HAIR, INK, 2);
     }
     drawBabyEyes(c, s);
     path(c, 'M-0.8,13.6 C0.4,15.6 2.8,15.6 4,13.6', null, BABY_SOFT, 2.2);
@@ -251,11 +256,11 @@ function drawYanaiGrin(c, open) {
 const YANAI_DINO = 'M-24,10 C-26,-2 -14,-8 -2,-4 L2,-16 C2,-24 14,-26 16,-18 C18,-12 12,-8 6,-9 L6,0 C14,0 20,4 26,10 C18,8 14,8 12,9 C6,14 -16,16 -24,10Z';
 
 function drawBucket(c, foam) {
-  path(c, 'M-44,-18 L-35,-70 L-35,-84 L-21,-86 L-20,-75 L-8,-76 L-8,-88 L9,-88 L9,-76 L21,-75 L22,-86 L36,-83 L35,-70 L45,-19Z', lin(c, -45, 0, 45, 0, '#1a93ad', '#59d9ea', '#2fbbd2', '#128aa5'));
-  path(c, 'M-14,-21 L-13,-48 C-12,-65 14,-65 15,-48 L16,-21Z', 'rgba(8,110,140,.45)', '#0e7f99', 2);
-  line(c, [-33, -66, -30, -44, -36, -26], 'rgba(255,255,255,.65)', 3.5);
-  line(c, [27, -64, 31, -42, 33, -30], 'rgba(255,255,255,.25)', 2.5);
-  path(c, 'M-52,-17 C-52,-27 52,-29 52,-19 C52,-9 -52,-6 -52,-17Z', lin(c, -50, 0, 50, 0, '#1a93ad', '#6fe4f2', '#1692ab'));
+  path(c, 'M-44,-18 L-35,-70 L-35,-84 L-21,-86 L-20,-75 L-8,-76 L-8,-88 L9,-88 L9,-76 L21,-75 L22,-86 L36,-83 L35,-70 L45,-19Z', '#2fbbd2', INK, 2.4);
+  path(c, 'M-44,-18 L-35,-70 L-35,-84 L-21,-86 L-20,-75 L-24,-75 L-28,-20Z', '#1a93ad', null);
+  path(c, 'M-14,-21 L-13,-48 C-12,-65 14,-65 15,-48 L16,-21Z', 'rgba(14,127,153,.55)', INK, 1.6);
+  line(c, [-31, -64, -28, -44, -33, -28], 'rgba(255,255,255,.65)', 3);
+  path(c, 'M-52,-17 C-52,-27 52,-29 52,-19 C52,-9 -52,-6 -52,-17Z', '#6fe4f2', INK, 2.4);
   if (foam) {
     const blobs = [[-34, -30, 9], [-22, -24, 11], [-6, -28, 12], [12, -25, 11], [28, -29, 10], [40, -23, 8], [-44, -20, 7], [-18, -84, 9], [0, -90, 11], [16, -85, 9], [30, -60, 7], [-30, -52, 6]];
     for (const [x, y, r] of blobs) oval(c, x, y, r, r, '#b9e6f2', '#7fb9cf', 3);
@@ -431,9 +436,11 @@ function drawNegev(c, s) {
       path(c, 'M-9,-50 C-7,-60 11,-60 12,-48 L11,-26 L-8,-26Z', '#fff', INK, 2.4);
       for (let i = 0; i < 3; i++) line(c, [-6, -46 + i * 7, 9, -45 + i * 7], '#8ed8ff', 3);
     }
-    oval(c, 0, 1, 8, 7.5, BABY_SKIN);
+    oval(c, 0, 1, 7.5, 7, BABY_SKIN, INK, 2.2);
   }, 1, 1, 0.14 + wave * 0.01);
-  path(c, 'M-27,28 C-36,8 -28,-26 -14,-40 L15,-40 C29,-26 37,8 28,28Z', lin(c, -28, 0, 28, 0, s.cloth ? '#3f7fc0' : '#f0b238', cloth, s.cloth ? '#9fd0ff' : '#ffe68c'));
+  for (const x of [-15, 17]) oval(c, x, 31, 13, 7, cloth, INK, 2.6);
+  path(c, 'M-27,28 C-36,8 -28,-26 -14,-40 L15,-40 C29,-26 37,8 28,28 C14,34 -14,34 -27,28Z', cloth, INK, 3);
+  path(c, 'M-14,-40 C-28,-26 -36,8 -27,28 C-24,29.5 -20,30.5 -16,31 C-24,8 -22,-22 -6,-40Z', s.cloth ? '#3f7fc0' : '#f0b238', null);
   for (const [x, y] of s.cloth ? [] : [[-18, -12], [19, -8], [-17, 10], [18, 13]]) {
     oval(c, x, y, 4.2, 3.2, '#fffbe8', null);
     oval(c, x + 3.2, y - 3.2, 2.6, 2.6, '#fffbe8', null);
@@ -441,7 +448,7 @@ function drawNegev(c, s) {
   }
   for (const y of [-22, -8, 6]) oval(c, 1, y, 2.5, 2.5, '#ff7f6e', INK, 1.2);
   limb(c, [-18, -28, -40, -14, -24 + wave * 0.2, -3], 14, cloth);
-  oval(c, -22 + wave * 0.2, -2, 8, 7.5, BABY_SKIN);
+  oval(c, -22 + wave * 0.2, -2, 7.5, 7, BABY_SKIN, INK, 2.2);
   at(c, 0, -84, () => HEADS.negev(c, s), 1.24, 1.24, -0.05 + Math.sin(s.t * (s.talk ? 9 : 1.6)) * 0.035);
 }
 

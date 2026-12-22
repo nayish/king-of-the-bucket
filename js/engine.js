@@ -773,7 +773,7 @@ function setUpUi() {
     const name = document.createElement('span');
     name.textContent = NAMES[k];
     b.append(cv, name);
-    paintCanvas(cv, (c, w, h) => at(c, w / 2 + 1, h / 2 + 8, () => HEADS[k](c, { t: 1, lookX: 0.2 }), 0.86));
+    paintCanvas(cv, (c, w, h) => at(c, w / 2 + 1, h / 2 + 8, () => drawPortraitHead(c, k, { t: 1, lookX: 0.2 }), 0.86));
     b.onclick = () => switchKid(k);
     return b;
   }));
