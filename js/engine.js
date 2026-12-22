@@ -132,6 +132,7 @@ function ditherScene() {
 }
 
 function drawActor(c, a) {
+  if (a.hidden) return;
   if (a.id === 'dad' && S.chapter === 2) {
     if (S.fairy || S.dadDown) drawFairyDad(c, a);
     return;

@@ -1324,11 +1324,103 @@ async function slideChute(k) {
     return say(k, { alma: 'The laundry chute. I fit in it when I was five. I still remember the bruise.', omer: 'I tried it once. My head went in. My shoulders said no.' }[k]);
   }
   if (has(k, 'stool')) return say(k, 'The stool and me will not fit together. Stool first, then me!');
-  await say(k, 'Secret passage! WHEEEEEEE!');
-  S.usedChute = true;
+  await say(k, 'Secret passage! Here I go!');
+  const a = active();
+  const start = { x: a.x, y: a.y, scale: depth(a.y) };
+  const ride = { room: 'kids', layer: 'back', hatch: 0 };
+  let kid = { x: start.x, y: start.y - BUILD.yanai.height / 2 * start.scale, scale: start.scale, rot: 0 };
+  ride.draw = c => {
+    drawChuteHatch(c, ride.hatch);
+    if (kid) drawKidSpinning(c, 'yanai', kid);
+  };
+  a.hidden = true;
+  G.ride = ride;
+  Sound.play('squeak');
+  await tween(260, q => {
+    ride.hatch = q;
+  });
+  await tween(520, q => {
+    kid = { x: lerp(start.x, 1157, q), y: lerp(start.y - BUILD.yanai.height / 2 * start.scale, 200, q) - Math.sin(q * Math.PI) * 70, scale: lerp(start.scale, 0.62, q), rot: q * 0.4 };
+  });
+  kid = null;
+  let sink = 0;
+  ride.draw = c => {
+    drawChuteHatch(c, ride.hatch);
+    c.save();
+    c.beginPath();
+    c.rect(1132, 0, 50, 240 + 60 * (1 - sink));
+    c.clip();
+    if (sink < 1) at(c, 1157, 234 - sink * 26, () => drawCrawl(c, BUILD.yanai, stateOf(a, G.t)), 0.9 * (1 - sink * 0.5));
+    c.restore();
+  };
   Sound.play('slide');
-  await enterRoom(active(), 'kitchen', 222, 384, 1);
-  return say(k, 'I landed in the socks. Ten out of ten.');
+  await say(k, 'WHEEEEEEE!');
+  await tween(420, q => {
+    sink = q;
+  });
+  await tween(220, q => {
+    ride.hatch = 1 - q;
+  });
+  await fadeTo(1);
+  Object.assign(a, { room: 'kitchen', x: 222, y: 384, face: 1 });
+  S.usedChute = true;
+  snapCam();
+  kid = { x: 227, y: 232, scale: 0.3, rot: 0 };
+  const socks = [];
+  const landing = { room: 'kitchen', layer: 'back' };
+  landing.draw = c => {
+    if (kid) drawKidSpinning(c, 'yanai', kid);
+    for (const sock of socks) at(c, sock.x, sock.y, () => path(c, 'M-4,-8 L4,-8 L4,4 C4,9 -10,9 -10,4 L-10,1 L-4,1Z', sock.color, INK, 1.6), 1, 1, sock.rot);
+  };
+  G.ride = landing;
+  await fadeTo(0);
+  Sound.play('slide');
+  await tween(650, q => {
+    kid = { x: 227 + q * 3, y: lerp(232, 268, q) - Math.sin(q * Math.PI) * 34, scale: lerp(0.3, 0.8, q), rot: q * TAU * 1.5 };
+  });
+  Sound.play('thud');
+  kid = null;
+  let sitting = { x: 230, y: 342 };
+  landing.draw = c => {
+    if (sitting) drawKidPose(c, 'yanai', sitting.x, sitting.y, 0.8);
+    for (const sock of socks) at(c, sock.x, sock.y, () => path(c, 'M-4,-8 L4,-8 L4,4 C4,9 -10,9 -10,4 L-10,1 L-4,1Z', sock.color, INK, 1.6), 1, 1, sock.rot);
+  };
+  const flights = [[-60, '#ff9ccf'], [50, '#9fd8ff'], [90, '#fff6dc']];
+  await tween(600, q => {
+    socks.length = 0;
+    for (const [dx, color] of flights) socks.push({ x: 228 + dx * q, y: 292 - Math.sin(q * Math.PI) * 70 + q * 60, rot: q * 6 * Math.sign(dx), color });
+  });
+  socks.length = 0;
+  await say(k, 'I landed in the socks. Ten out of ten.');
+  landing.layer = 'front';
+  await tween(420, q => {
+    sitting = { x: lerp(230, 222, q), y: lerp(342, 384, q) - Math.sin(q * Math.PI) * 50 };
+  });
+  a.hidden = false;
+  G.ride = null;
+  return dadShouts();
+}
+
+function drawChuteHatch(c, open) {
+  if (open <= 0) return;
+  poly(c, [1132, 168, 1182, 166, 1183, 238, 1133, 240], '#1c1030', INK, 2);
+  glow(c, 1157, 210, 30, 'rgba(255,220,170,.25)');
+  const w = 50 * (1 - open);
+  poly(c, [1132, 168, 1132 + w, 167 - open * 10, 1133 + w, 239 + open * 10, 1133, 240], lin(c, 1132, 0, 1182, 0, '#9aa3b8', '#dfe4ee', '#9aa3b8'), INK, 2);
+}
+
+function drawKidPose(c, id, x, y, scale, pose = null) {
+  const s = { ...stateOf(actors[id], G.t), pose, walk: 0 };
+  at(c, x, y, () => drawKid(c, id, s), scale * (actors[id].face || 1), scale);
+}
+
+function drawKidSpinning(c, id, kid) {
+  const s = { ...stateOf(actors[id], G.t), walk: 0 };
+  at(c, kid.x, kid.y, () => at(c, 0, BUILD[id].height / 2, () => drawKid(c, id, s)), kid.scale, kid.scale, kid.rot);
+}
+
+function drawRide(c, room, layer) {
+  if (G.ride && G.ride.room === room && G.ride.layer === layer) G.ride.draw(c);
 }
 
 async function dropStool(k) {
@@ -2424,8 +2516,18 @@ async function pullBook(k) {
 async function climbDown(k) {
   if (!S.bookcase) return undefined;
   if (has(k, 'stool')) return say(k, 'The stool does not fit down the ladder. But it would fit down the laundry chute in our room...');
-  Sound.play('slide');
-  await enterRoom(active(), 'hall', 296, 376, 1);
+  const a = active();
+  a.hidden = true;
+  await stepBetween(a, 'landing', { x: a.x, y: a.y }, { x: 450, y: 324 });
+  await climbLadder(a, 'landing', 324, 324 + BUILD[a.id].height + 30, [352, 0, 116, 324]);
+  await travelHidden(a, 'hall', 296, 376);
+  await openCupboard(1);
+  await climbLadder(a, 'hall', 196 - BUILD[a.id].height * 0.4, 322, CUPBOARD);
+  await stepBetween(a, 'hall', { x: 296, y: 322 }, { x: 296, y: 376 });
+  a.hidden = false;
+  G.ride = null;
+  await openCupboard(0);
+  if (S.chapter === 2) await dadShouts();
   if (!S.usedPassage) {
     S.usedPassage = true;
     await say(k, 'I came out in the cupboard under the stairs! Next to the brooms!');
@@ -2438,13 +2540,97 @@ async function cupboardUp(k) {
     Sound.play('door');
     return say(k, 'Brooms, a mop, and a ladder going UP! But the top is closed. It must open from the other side.');
   }
-  Sound.play('slide');
-  await enterRoom(active(), 'landing', 450, 374, 1);
+  const a = active();
+  await openCupboard(1);
+  a.hidden = true;
+  await stepBetween(a, 'hall', { x: a.x, y: a.y }, { x: 296, y: 322 });
+  await climbLadder(a, 'hall', 322, 196 - BUILD[a.id].height * 0.4, CUPBOARD);
+  await openCupboard(0);
+  await travelHidden(a, 'landing', 450, 374);
+  await climbLadder(a, 'landing', 324 + BUILD[a.id].height + 30, 324, [352, 0, 116, 324]);
+  await stepBetween(a, 'landing', { x: 450, y: 324 }, { x: 450, y: 374 });
+  a.hidden = false;
+  G.ride = null;
+  if (S.chapter === 2) await dadShouts();
   if (!S.usedPassage) {
     S.usedPassage = true;
     await say(k, 'I came out behind the bookcase on the landing! This house is amazing.');
   }
   return undefined;
+}
+
+const CUPBOARD = new Path2D('M252,322 L252,214 C252,190 336,190 336,214 L336,322Z');
+
+async function stepBetween(a, room, from, to) {
+  let pos = from;
+  G.ride = { room, layer: 'step', draw: c => drawKidPose(c, a.id, pos.x, pos.y, depth(pos.y)) };
+  await tween(380, q => {
+    pos = { x: lerp(from.x, to.x, q), y: lerp(from.y, to.y, q) - Math.sin(q * Math.PI) * 6 };
+  });
+}
+
+async function climbLadder(a, room, fromY, toY, clip) {
+  let y = fromY;
+  const scale = depth(room === 'hall' ? 322 : 324);
+  const x = room === 'hall' ? 296 : 450;
+  G.ride = {
+    room,
+    layer: 'front',
+    draw: c => {
+      c.save();
+      if (clip instanceof Path2D) c.clip(clip);
+      else {
+        c.beginPath();
+        c.rect(...clip);
+        c.clip();
+      }
+      drawKidPose(c, a.id, x, y, scale, 'up');
+      c.restore();
+      if (room === 'hall') drawCupboardDoor(c);
+    },
+  };
+  Sound.play('crank');
+  await tween(1300, q => {
+    y = lerp(fromY, toY, q) + Math.sin(q * Math.PI * 10) * 3;
+  });
+}
+
+async function travelHidden(a, room, x, y) {
+  await fadeTo(1);
+  Object.assign(a, { room, x, y });
+  G.ride = null;
+  snapCam();
+  await fadeTo(0);
+}
+
+async function openCupboard(to) {
+  const from = G.cupboardOpen || 0;
+  if (from === to) return;
+  Sound.play('door');
+  await tween(280, q => {
+    G.cupboardOpen = lerp(from, to, q);
+  });
+}
+
+function drawCupboardInside(c) {
+  path(c, 'M252,322 L252,214 C252,190 336,190 336,214 L336,322Z', '#1c1030', null);
+  for (const x of [280, 308]) limb(c, [x, 190, x, 322], 4, '#a86a3a');
+  for (let y = 206; y < 322; y += 22) limb(c, [280, y, 308, y], 4, '#a86a3a');
+  glow(c, 294, 300, 40, 'rgba(255,200,120,.3)');
+}
+
+function drawOpenCupboard(c) {
+  if (!G.cupboardOpen) return;
+  drawCupboardInside(c);
+  drawCupboardDoor(c);
+}
+
+function drawCupboardDoor(c) {
+  const open = G.cupboardOpen;
+  const edge = lerp(336, 222, open);
+  const lean = Math.sin(open * Math.PI / 2) * 10;
+  path(c, `M252,322 L252,214 C252,192 ${edge},${190 - lean} ${edge},${214 - lean} L${edge},${322 + lean}Z`, lin(c, 0, 196, 0, 322, '#b5733f', '#7a4a2a'), INK, 3);
+  oval(c, lerp(322, 232, open), 268, 4, 4, '#ffd15c', INK, 1.6);
 }
 
 async function freePen(k) {
@@ -2955,6 +3141,10 @@ function drawRoomClock(c, room) {
 }
 
 for (const room of Object.keys(CLOCKS)) ROOMS[room].props.push({ y: 1, draw: c => drawRoomClock(c, room) });
+ROOMS.hall.props.push({ y: 2.5, draw: drawOpenCupboard });
+for (const [room, layer, y] of [['kids', 'back', 250], ['kitchen', 'back', 329], ['kitchen', 'front', 400], ['landing', 'front', 3], ['hall', 'front', 3], ['landing', 'step', 399], ['hall', 'step', 399]]) {
+  ROOMS[room].props.push({ y, draw: c => drawRide(c, room, layer) });
+}
 
 function drawTimeCard(c) {
   const minute = G.timeCard.minute;
