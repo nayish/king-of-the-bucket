@@ -245,6 +245,11 @@ const Voice = (() => {
       return clip;
     },
     isPlaying: clip => playing === clip && !clip.failed,
+    hold(paused) {
+      if (!playing) return;
+      if (paused) player.pause();
+      else player.play().catch(() => {});
+    },
     stop,
     toggle() {
       on = !on;

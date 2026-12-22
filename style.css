@@ -74,14 +74,42 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 }
 #settingsMenu h2 { font-size: 28px; color: #ffd23e; text-align: center; margin-bottom: 12px; }
 #settingsMenu h3 { font-size: 18px; color: #9df0dc; margin: 16px 0 8px; }
-#settingsMenu .toggles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 #settingsMenu button {
   padding: 6px 10px; border-radius: 10px; font-size: 15px; font-weight: 700; color: #ffeec2;
   background: #341652; border: 2px solid #5c2f86; border-bottom-width: 4px;
 }
 #settingsMenu button:hover:not(:disabled), #settingsMenu button.on { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
 #settingsMenu button:disabled { opacity: .4; cursor: default; }
-#settingsMenu .menu-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+#settingsMenu .tiles { display: flex; gap: 12px; }
+#settingsMenu .tile {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px 10px; min-height: 124px;
+  background: #fff6dc; color: #2a1430; border: 3px solid #2a1430; border-radius: 14px 18px 12px 16px; box-shadow: 3px 4px 0 #160a24;
+  transition: transform .12s;
+}
+#settingsMenu .tile:nth-child(2n) { border-radius: 18px 12px 16px 14px; }
+#settingsMenu .tile:hover:not(:disabled) { background: #fff6dc; color: #2a1430; border-color: #2a1430; transform: translateY(-4px) rotate(-1.5deg); box-shadow: 0 0 0 4px #ffd23e, 3px 8px 0 #160a24; }
+#settingsMenu .tile:disabled { opacity: .45; }
+#settingsMenu .tile svg { width: 52px; height: 52px; margin-bottom: 2px; }
+#settingsMenu .tile span { font-size: 19px; }
+#settingsMenu .tile small { font-size: 13px; color: #6b4a86; min-height: 16px; line-height: 1.2; }
+#settingsMenu .tile.danger span { color: #c23a3a; }
+#settingsMenu .tile.danger[data-armed=yes] { background: #ffd6d0; box-shadow: 0 0 0 4px #ff7f6e, 3px 4px 0 #160a24; }
+#settingsMenu .switches { display: flex; justify-content: center; gap: 18px; margin: 20px 0 4px; }
+#settingsMenu .switch { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 92px; padding: 0; background: none; border: none; color: #ffeec2; }
+#settingsMenu .switch:hover:not(:disabled) { background: none; color: #ffd23e; }
+#settingsMenu .switch svg {
+  width: 64px; height: 64px; padding: 8px; border-radius: 50%; background: #fff6dc; border: 3px solid #2a1430;
+  box-shadow: 0 0 0 4px #ffd23e, 0 0 16px rgba(255, 210, 62, .5); transition: transform .12s;
+}
+#settingsMenu .switch:hover svg { transform: rotate(-8deg) scale(1.06); }
+#settingsMenu .switch span { font-size: 14px; margin-top: 4px; }
+#settingsMenu .switch small { font-size: 12px; color: #9df0dc; }
+#settingsMenu .switch .slash { display: none; }
+#settingsMenu .switch.off svg { background: #cbbfdb; box-shadow: 0 0 0 3px #5c2f86; }
+#settingsMenu .switch.off svg > :not(.slash) { opacity: .5; }
+#settingsMenu .switch.off .slash { display: inline; }
+#settingsMenu .switch.off small { color: #ff9a9a; }
+#settingsMenu .menu-buttons { display: grid; gap: 8px; margin-top: 16px; }
 #settingsMenu .menu-buttons button { padding: 12px 10px; font-size: 18px; }
 #settingsMenu .menu-buttons.two { grid-template-columns: 1fr 1fr; }
 #settingsMenu #resumeGo { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
@@ -117,7 +145,8 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 #settingsMenu #mapPage .actions { align-items: center; margin-top: 12px; }
 #mapKey { color: #ffeec2; font-size: 16px; font-weight: 700; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#settingsMenu #closeSettings { padding: 6px 26px; background: #ffd23e; color: #2a1430; border-color: #b8651b; }
+#settingsMenu #closeSettings { display: block; margin: 16px auto 0; padding: 10px 34px; font-size: 20px; background: #ffd23e; color: #2a1430; border: 3px solid #2a1430; border-bottom-width: 6px; border-radius: 16px; }
+#settingsMenu #closeSettings:hover { transform: translateY(-2px); }
 
 #panel {
   position: absolute; left: 0; top: 420px; width: 960px; height: 180px; padding: 0 12px;

@@ -24,6 +24,8 @@ const freshActors2 = () => ({
 const DAD_TEE = '#83808f';
 const DAD_SKIN = '#b87a54';
 const PAJAMAS = '#6a7fc4';
+let fanDrawnAt = 0;
+
 function drawHalfBeard(c) {
   c.save();
   c.globalAlpha = 0.62;
@@ -1915,7 +1917,8 @@ Object.assign(ROOMS, {
       {
         y: 1,
         draw(c, t) {
-          S.fanAngle += S.fanSpeed * 0.016;
+          S.fanAngle += S.fanSpeed * Math.min(0.05, Math.max(0, G.t - fanDrawnAt));
+          fanDrawnAt = G.t;
           at(c, 664, 46, () => {
             limb(c, [0, -46, 0, -6], 4, '#cfd6e8');
             const blades = [0, 1, 2, 3].map(i => S.fanAngle + TAU / 8 + (i * TAU) / 4).sort((a, b) => Math.sin(a) - Math.sin(b));

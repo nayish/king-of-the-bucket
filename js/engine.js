@@ -740,7 +740,7 @@ function loop(now) {
   if ((G.mode === 'play') !== (G.layoutMode === 'play')) resize();
   const dt = Math.min(50, now - lastTime);
   lastTime = now;
-  frame(dt);
+  if ($('settingsMenu').hidden) frame(dt);
   render();
   requestAnimationFrame(loop);
 }
@@ -792,12 +792,16 @@ function setUpUi() {
     closeSettings();
     giveHint();
   };
+  const setSwitch = (id, on) => {
+    $(id).classList.toggle('off', !on);
+    $(id).setAttribute('aria-pressed', String(on));
+    $(id).querySelector('small').textContent = on ? 'On' : 'Off';
+  };
   const showLook = () => {
-    $('spots').classList.toggle('on', G.spots);
-    $('retro').classList.toggle('on', G.retro);
-    $('retro').textContent = G.retro ? 'Today' : '1993';
-    $('music').textContent = Sound.musicOff ? 'Music off' : 'Music on';
-    $('sounds').textContent = Sound.soundsOff ? 'Sounds off' : 'Sounds on';
+    setSwitch('spots', G.spots);
+    setSwitch('retro', G.retro);
+    setSwitch('music', !Sound.musicOff);
+    setSwitch('sounds', !Sound.soundsOff);
   };
   const saveLook = () => {
     try {
@@ -832,9 +836,7 @@ function setUpUi() {
     Sound.toggleSounds();
     showLook();
   };
-  const labelVoices = () => {
-    $('voices').textContent = Voice.on ? 'Voices on' : 'Voices off';
-  };
+  const labelVoices = () => setSwitch('voices', Voice.on);
   $('voices').onclick = () => {
     Voice.toggle();
     labelVoices();
@@ -1058,12 +1060,15 @@ function renderMenu() {
     $('openLoad').disabled = !SAVE_SLOTS.some(readSlot) || (G.busy && G.mode !== 'title');
     $('newGame').hidden = G.mode === 'title';
     $('newGame').disabled = G.busy;
-    $('newGame').textContent = 'New game';
+    $('settingsTitle').textContent = G.mode === 'title' ? 'Settings' : 'Paused';
+    $('closeSettings').textContent = G.mode === 'title' ? 'Back' : 'Back to the game ▶';
+    $('openSave').hidden = G.mode === 'title';
+    labelTile('newGame', 'New game', '');
     $('newGame').dataset.armed = '';
     const left = hintsLeft();
     $('useHint').hidden = G.mode === 'title';
     $('useHint').disabled = G.busy || left <= 0;
-    $('useHint').textContent = left > 0 ? `Hint (${left} left)` : `Next hint in ${minutesUntilNextHint()} min`;
+    labelTile('useHint', 'Hint', left > 0 ? `${left} left` : `Next in ${minutesUntilNextHint()} min`);
   }
   if (menu.page === 'save') {
     $('saveSlots').replaceChildren(...SAVE_SLOTS.map(saveCard));
@@ -1074,8 +1079,14 @@ function renderMenu() {
   }
 }
 
+function labelTile(id, label, note) {
+  $(id).querySelector('span').textContent = label;
+  $(id).querySelector('small').textContent = note;
+}
+
 function showMenu(page, fromTitle = false) {
   Object.assign(menu, { page, fromTitle, slot: null });
+  if ($('settingsMenu').hidden) Voice.hold(true);
   $('settingsMenu').hidden = false;
   renderMenu();
 }
@@ -1094,6 +1105,7 @@ function openSettings() {
 }
 
 function closeSettings() {
+  if (!$('settingsMenu').hidden) Voice.hold(false);
   $('settingsMenu').hidden = true;
 }
 
@@ -1130,7 +1142,7 @@ function newGame() {
   const b = $('newGame');
   if (!b.dataset.armed) {
     b.dataset.armed = 'yes';
-    b.textContent = 'Sure? Unsaved progress is lost';
+    labelTile('newGame', 'Sure?', 'Unsaved progress is lost');
     return;
   }
   closeSettings();
