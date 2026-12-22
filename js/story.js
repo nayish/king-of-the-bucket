@@ -155,6 +155,7 @@ async function spinSpinner(k) {
 
 async function handOver(to, k, item) {
   if (S.chapter === 2 && to === 'omer' && item === 'shoes') return wearShoes(k);
+  if (item === 'tooth' && to !== 'yanai') return say(to, { alma: 'Ew. It has been IN your MOUTH. Keep it.', omer: 'Keep your mouth bones to yourself.' }[to]);
   if (NOT_YOURS[item]) {
     await say(k, NOT_YOURS[item]);
     if (item === 'sandwich') await say(to, 'It is growling at me!');

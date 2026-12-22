@@ -977,6 +977,13 @@ async function putTooth(k) {
   await say(k, 'But fairies only come when it is dark...');
 }
 
+async function takeToothAlong(a, room) {
+  if (a.id !== 'yanai' || a.room !== 'kids' || room === 'kids' || !S.toothUnder) return;
+  S.toothUnder = false;
+  gain('yanai', 'tooth');
+  await say('yanai', 'Wait! My tooth comes with me. If the fairy comes while I am gone, I miss her!');
+}
+
 async function takeCoin(k) {
   S.coin = 'taken';
   gain(k, 'coin');
@@ -1003,6 +1010,11 @@ async function toothFairy() {
   S.dark = true;
   G.camTarget = 480;
   await wait(500);
+  [['alma', 300, 378, 1], ['omer', 410, 366, 1]].forEach(([q, x, y, face]) => {
+    if (actors[q].room === 'kids') return;
+    dropHold(q);
+    Object.assign(actors[q], { room: 'kids', x, y, face, pose: null, spinning: false });
+  });
   await say('yanai', 'Everybody pretend to sleep! Fairies are shy!');
   await say('omer', 'ZZZ. ZZZ. Very asleep over here.');
   Sound.play('door');
@@ -1338,6 +1350,7 @@ async function slideChute(k) {
     return say(k, { alma: 'The laundry chute. I fit in it when I was five. I still remember the bruise.', omer: 'I tried it once. My head went in. My shoulders said no.' }[k]);
   }
   if (has(k, 'stool')) return say(k, 'The stool and me will not fit together. Stool first, then me!');
+  await takeToothAlong(active(), 'kitchen');
   await say(k, 'Secret passage! Here I go!');
   const a = active();
   const start = { x: a.x, y: a.y, scale: depth(a.y) };

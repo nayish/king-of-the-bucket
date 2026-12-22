@@ -359,6 +359,7 @@ function camGoal() {
 }
 
 async function enterRoom(a, room, x, y, face) {
+  if (S.chapter === 2) await takeToothAlong(a, room);
   Sound.play('door');
   await fadeTo(1);
   a.room = room;
