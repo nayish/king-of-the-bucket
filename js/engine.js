@@ -790,6 +790,7 @@ function setUpUi() {
     $('retro').classList.toggle('on', G.retro);
     $('retro').textContent = G.retro ? 'Today' : '1993';
     $('music').textContent = Sound.musicOff ? 'Music off' : 'Music on';
+    $('sounds').textContent = Sound.soundsOff ? 'Sounds off' : 'Sounds on';
   };
   const saveLook = () => {
     try {
@@ -818,6 +819,10 @@ function setUpUi() {
   };
   $('music').onclick = () => {
     Sound.toggle();
+    showLook();
+  };
+  $('sounds').onclick = () => {
+    Sound.toggleSounds();
     showLook();
   };
   const labelVoices = () => {

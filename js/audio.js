@@ -11,6 +11,12 @@ const Sound = (() => {
   } catch {
     musicOff = false;
   }
+  let soundsOff = false;
+  try {
+    soundsOff = localStorage.getItem('sounds') === 'off';
+  } catch {
+    soundsOff = false;
+  }
   let ducked = false;
   const musicLevel = quiet => (musicOff ? 0 : quiet ? 0.2 : 0.55);
   const hz = m => 440 * 2 ** ((m - 69) / 12);
@@ -160,8 +166,20 @@ const Sound = (() => {
       ducked = on;
       if (ac) music.gain.setTargetAtTime(musicLevel(on), ac.currentTime, 0.12);
     },
+    get soundsOff() {
+      return soundsOff;
+    },
     play(name, arg) {
-      if (ac && ac.state === 'running') fx[name](arg);
+      if (ac && ac.state === 'running' && !soundsOff) fx[name](arg);
+    },
+    toggleSounds() {
+      soundsOff = !soundsOff;
+      try {
+        localStorage.setItem('sounds', soundsOff ? 'off' : 'on');
+      } catch {
+        return soundsOff;
+      }
+      return soundsOff;
     },
     toggle() {
       musicOff = !musicOff;

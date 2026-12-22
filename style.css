@@ -74,7 +74,7 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 }
 #settingsMenu h2 { font-size: 28px; color: #ffd23e; text-align: center; margin-bottom: 12px; }
 #settingsMenu h3 { font-size: 18px; color: #9df0dc; margin: 16px 0 8px; }
-#settingsMenu .toggles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#settingsMenu .toggles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 #settingsMenu button {
   padding: 6px 10px; border-radius: 10px; font-size: 15px; font-weight: 700; color: #ffeec2;
   background: #341652; border: 2px solid #5c2f86; border-bottom-width: 4px;
