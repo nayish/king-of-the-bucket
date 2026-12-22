@@ -788,7 +788,10 @@ function setUpUi() {
     const h = spotAt(x + G.cam, y);
     if ((h && h.id) !== (G.hover && G.hover.id)) hover(h);
   });
-  $('hint').onclick = giveHint;
+  $('useHint').onclick = () => {
+    closeSettings();
+    giveHint();
+  };
   const showLook = () => {
     $('spots').classList.toggle('on', G.spots);
     $('retro').classList.toggle('on', G.retro);
@@ -1057,6 +1060,10 @@ function renderMenu() {
     $('newGame').disabled = G.busy;
     $('newGame').textContent = 'New game';
     $('newGame').dataset.armed = '';
+    const left = hintsLeft();
+    $('useHint').hidden = G.mode === 'title';
+    $('useHint').disabled = G.busy || left <= 0;
+    $('useHint').textContent = left > 0 ? `Hint (${left} left)` : `Next hint in ${minutesUntilNextHint()} min`;
   }
   if (menu.page === 'save') {
     $('saveSlots').replaceChildren(...SAVE_SLOTS.map(saveCard));

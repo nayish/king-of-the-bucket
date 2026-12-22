@@ -81,7 +81,7 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 }
 #settingsMenu button:hover:not(:disabled), #settingsMenu button.on { background: #ffd23e; color: #2a1430; border-color: #b8651b; }
 #settingsMenu button:disabled { opacity: .4; cursor: default; }
-#settingsMenu .menu-buttons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+#settingsMenu .menu-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
 #settingsMenu .menu-buttons button { padding: 12px 10px; font-size: 18px; }
 #settingsMenu .menu-buttons.two { grid-template-columns: 1fr 1fr; }
 #settingsMenu #resumeGo { background: #ffd23e; color: #2a1430; border-color: #b8651b; }

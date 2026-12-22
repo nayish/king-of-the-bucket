@@ -688,8 +688,26 @@ function hintWhoAndWhere(clear) {
   return parts.join(' ') || null;
 }
 
+const HINTS_PER_WINDOW = 2;
+const HINT_WINDOW_MS = 10 * 60 * 1000;
+
+function recentHintTimes() {
+  const now = Date.now();
+  return JSON.parse(localStorage.getItem('hintTimes') || '[]').filter(t => now - t < HINT_WINDOW_MS);
+}
+
+function hintsLeft() {
+  return HINTS_PER_WINDOW - recentHintTimes().length;
+}
+
+function minutesUntilNextHint() {
+  return Math.ceil((Math.min(...recentHintTimes()) + HINT_WINDOW_MS - Date.now()) / 60000);
+}
+
 async function giveHint() {
   if (G.mode !== 'play' || G.busy) return skipLine();
+  if (hintsLeft() <= 0) return openSettings();
+  localStorage.setItem('hintTimes', JSON.stringify([...recentHintTimes(), Date.now()]));
   const [soft, clear] = S.chapter === 2 ? hintText2() : hintText();
   const steps = [soft, hintWhoAndWhere(clear), clear].filter(Boolean);
   S.hintStep = S.lastHint === clear ? Math.min((S.hintStep || 0) + 1, steps.length - 1) : 0;
