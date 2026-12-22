@@ -246,7 +246,9 @@ function drawHighChair(c, a) {
       limb(c, [f * 10, -98, f * 13, -62], 9, BABY_SKIN);
       if (S.negevShoes) {
         at(c, f * 15, -54, () => drawShoe(c, 0, 0, '#ff6fb0', 0), f * 0.75, 0.75);
-        oval(c, f * 18, -55, 2, 2, Math.sin(G.t * 8 + f) > 0 ? '#fff36b' : '#5ff5e4', null);
+        const on = Math.sin(G.t * 8 + f) > 0;
+        glow(c, f * 18, -54, 9, on ? 'rgba(255,243,107,.6)' : 'rgba(95,245,228,.6)');
+        oval(c, f * 18, -55, 3, 3, on ? '#fff36b' : '#5ff5e4', INK, 0.8);
       } else {
         oval(c, f * 14, -57, 8, 6, BABY_SKIN, INK, 2);
         for (let i = 0; i < 3; i++) oval(c, f * (9 + i * 4), -62, 1.8, 1.8, BABY_SKIN, INK, 1.1);
@@ -715,6 +717,10 @@ Object.assign(ITEMS, {
     path(c, 'M-20,14 L-20,-2 C-20,-16 -8,-18 0,-14 C8,-18 20,-16 20,-2 L20,14Z', lin(c, 0, -18, 0, 14, '#e8a85a', '#c27a34'), INK, 2.2);
     for (const x of [-10, 0, 10]) path(c, `M${x - 3},-12 Q${x},-6 ${x + 3},-12`, null, '#8a4f1e', 1.6);
   },
+  jamLid(c) {
+    oval(c, 0, 0, 13, 4.5, '#a8142e', INK, 2);
+    oval(c, -4, -1, 4, 1.4, '#e2503f', null);
+  },
   jam(c) {
     path(c, 'M-12,-8 L12,-8 L13,18 C13,22 -13,22 -13,18Z', '#d8344a', INK, 2.2);
     if (S.jamOpen) {
@@ -852,14 +858,19 @@ async function usePhone2(k) {
 
 async function textMom(k) {
   active().hold = 'phone';
+  G.phone = [{ mom: false, text: 'Negev wants the Cheerios song. What are the words? HELP.' }];
   await say(k, 'Texting Mom: "Negev wants the Cheerios song. What are the words? HELP."');
   await say('dad', 'ALMA! NO PHONE IN THE MORNING!');
   await say(k, 'It is for MOM! It is an EMERGENCY!');
   await say('dad', '...Fine. Say hi from me.');
   Sound.play('chime');
-  await wait(500);
-  await say(k, 'Mom says: "Cheerio, cheerio, round and round they go. One for the tummy and one for the toe!"');
-  await say(k, 'And: "Tell Dad the lunchboxes are empty." ...A bit late, Mom.');
+  G.phone.push({ mom: true, text: 'Cheerio, cheerio, round and round they go. One for the tummy and one for the toe!' });
+  await wait(2600);
+  Sound.play('chime');
+  G.phone.push({ mom: true, text: 'Tell Dad the lunchboxes are empty. Love you all!' });
+  await wait(2600);
+  G.phone = null;
+  await say(k, 'The lunchboxes. ...A bit late, Mom.');
   active().hold = null;
   S.knowsSong = true;
 }
@@ -1170,6 +1181,10 @@ async function fillBottle(k) {
 async function washBottle(k) {
   if (S.bottleClean) return say(k, 'It is clean. Any cleaner and it would be new.');
   Sound.play('slosh');
+  await tween(1100, q => {
+    G.sinkBubbles = q;
+  });
+  G.sinkBubbles = null;
   S.bottleClean = true;
   return say(k, 'Scrub scrub scrub. It smells of soap now. Much better than socks.');
 }
@@ -1177,7 +1192,10 @@ async function washBottle(k) {
 async function warmBottle(k) {
   if (S.milkWarm) return say(k, 'It is warm. Like a hug in a bottle.');
   Sound.play('whirr');
-  await wait(600);
+  await tween(1000, q => {
+    G.warmerGlow = q;
+  });
+  G.warmerGlow = null;
   S.milkWarm = true;
   return say(k, 'Bottle in the bottle warmer. Press the button. Beep! Just like Mom does it. Warm, not hot.');
 }
@@ -1218,11 +1236,25 @@ async function openJam(k) {
     Sound.play('strain');
     return say(k, k === 'alma' ? 'Hnnngh... It is stuck. Omer opens every jar in this house. He trains on pickles.' : 'It is stuck! Omer is the jar opener. He has jar muscles.');
   }
+  const a = active();
+  const k2 = depth(a.y);
   Sound.play('strain');
-  await wait(500);
+  a.pose = 'reach';
+  await tween(700, q => {
+    a.tilt = Math.sin(q * Math.PI * 9) * 0.07 * q;
+  });
+  a.tilt = 0;
   Sound.play('pop');
   S.jamOpen = true;
   renderInventory();
+  const from = [a.x + 16 * a.face * k2, a.y - BUILD.omer.height * 0.6 * k2];
+  const to = [a.x + 80 * a.face, a.y + 6];
+  await tween(650, q => {
+    G.flying = { id: 'jamLid', x: lerp(from[0], to[0], q), y: lerp(from[1], to[1], q) - Math.sin(q * Math.PI) * 90, r: q * 14, s: 1.3 };
+  });
+  Sound.play('thud');
+  G.flying = null;
+  a.pose = null;
   return say(k, 'Hnnngh... POP! Pickle training pays off.');
 }
 
@@ -1459,8 +1491,38 @@ async function dropStool(k) {
     }[k]);
   }
   lose(k, 'stool');
+  const a = active();
+  const start = { x: a.x + 20 * a.face, y: a.y - 50 * depth(a.y) };
+  const ride = { room: 'kids', layer: 'back', hatch: 0 };
+  let stool = start;
+  ride.draw = c => {
+    drawChuteHatch(c, ride.hatch);
+    c.save();
+    c.beginPath();
+    c.rect(0, 0, 1300, 240);
+    c.rect(0, 240, 1132, 400);
+    c.clip();
+    if (stool) at(c, stool.x, stool.y, () => drawItem(c, 'stool'), stool.s, stool.s, stool.r);
+    c.restore();
+  };
+  G.ride = ride;
+  Sound.play('squeak');
+  await tween(240, q => {
+    ride.hatch = q;
+  });
+  await tween(480, q => {
+    stool = { x: lerp(start.x, 1157, q), y: lerp(start.y, 214, q) - Math.sin(q * Math.PI) * 60, s: lerp(1.1, 0.7, q), r: q * 3 };
+  });
   Sound.play('slide');
-  await wait(600);
+  await tween(380, q => {
+    stool = { x: 1157, y: 214 + q * 60, s: 0.7, r: 3 };
+  });
+  stool = null;
+  await tween(220, q => {
+    ride.hatch = 1 - q;
+  });
+  G.ride = null;
+  await wait(300);
   Sound.play('thud');
   S.stool = 'basket';
   return say(k, 'Down it goes! It will land in the laundry basket in the kitchen.');
@@ -1574,7 +1636,7 @@ SPOTS.push(
       S.flashlight = 'taken';
       gain(k, 'flashlight');
       Sound.play('click');
-      await say(k, 'Click. It works! Negev, you are a genius.');
+      await say(k, 'Click. ...Click. Nothing. The batteries are gone. Dad borrowed them for the TV remote. Again.');
     },
   }, { when: () => S.toybox && S.flashlight === 'toybox' }),
   kidsSpot('glasses', "Dad's glasses", [674, 230, 46, 30], [700, 372, -1], 'pickup', {
@@ -2365,19 +2427,20 @@ function drawCatAsleep(c, t) {
   });
 }
 
-function drawCatEating(c, t) {
-  at(c, 1008, 344, () => {
+function drawCatEating(c, t, x = 1008, face = 1, eating = true) {
+  at(c, x, 344, () => {
     limb(c, [14, -6, 28, -20, 26, -40 + Math.sin(t * 2) * 4], 6, '#f2a03c');
     oval(c, 4, -20, 16, 20, '#f2a03c', INK, 2.4);
     for (const y of [-30, -20, -10]) line(c, [-6, y, 6, y + 2], '#c86a1c', 3);
-    at(c, -14, -8 + Math.abs(Math.sin(t * 6)) * 2, () => {
+    at(c, -14, -8 + (eating ? Math.abs(Math.sin(t * 6)) * 2 : Math.sin(t * 14) * 1.5), () => {
       poly(c, [-12, -6, -10, -20, -2, -10], '#f2a03c', INK, 2);
       poly(c, [2, -10, 10, -20, 12, -6], '#f2a03c', INK, 2);
       oval(c, 0, 0, 13, 11, '#f2a03c', INK, 2.2);
       line(c, [-7, -1, -3, -1], INK, 1.8);
       line(c, [3, -1, 7, -1], INK, 1.8);
     });
-  });
+    if (!eating) for (const f of [-1, 1]) limb(c, [f * 8, -4, f * 8 + Math.sin(t * 14 + f) * 5, 6], 5, '#f2a03c');
+  }, face, 1);
 }
 
 function drawHallFloor(c, t) {
@@ -2386,9 +2449,10 @@ function drawHallFloor(c, t) {
   if (S.umbrella === 'stand') at(c, 1054, 266, () => drawItem(c, 'umbrella'), 1.3);
   oval(c, 990, 350, 22, 7, '#5d9de8', INK, 2);
   if (S.keys === 'cat') at(c, 946, 348, () => drawItem(c, 'keys'), 0.7, 0.7, 0.3);
-  oval(c, 990, 348, 15, 4, S.cat === 'bowl' ? '#a8642a' : '#3f74c4', null);
+  oval(c, 990, 348, 15, 4, S.cat === 'bowl' || G.catWalk != null ? '#a8642a' : '#3f74c4', null);
   if (!S.bagTaken) at(c, 896, 340, () => drawItem(c, 'daycareBag'), 1.3);
-  if (S.cat === 'bag') drawCatAsleep(c, t);
+  if (G.catWalk != null) drawCatEating(c, t, lerp(906, 1030, G.catWalk), -1, false);
+  else if (S.cat === 'bag') drawCatAsleep(c, t);
   if (S.cat === 'bowl') drawCatEating(c, t);
 }
 
@@ -2473,7 +2537,7 @@ Object.assign(ITEM_INFO, {
   flashlight: {
     name: "Negev's flashlight",
     on: {
-      look: k => say(k, S.flashlightOn ? "Negev's flashlight. Batteries in. For finding monsters. And chocolate." : "Negev's flashlight. No batteries. Negev took them out to see what they taste like."),
+      look: k => say(k, S.flashlightOn ? "Negev's flashlight. Batteries in. For finding monsters. And chocolate." : "Negev's flashlight. No batteries. Dad borrowed them for the TV remote."),
       use: k => say(k, S.flashlightOn ? 'Click. Very bright. I need somewhere dark.' : 'Click. Click. Nothing. It needs batteries.'),
       useWith: { batteries: k => loadFlashlight(k) },
     },
@@ -2769,12 +2833,18 @@ async function lightPantry(k) {
   if (S.pantryLit) return say(k, 'It is already lit. The chocolate is glowing.');
   if (!S.flashlightOn) {
     Sound.play('click');
-    return say(k, 'Click. Click. Nothing. The flashlight has no batteries. Negev took them out to see what they taste like.');
+    return say(k, 'Click. Click. Nothing. It still needs batteries.');
   }
   S.pantry = true;
+  lose(k, 'flashlight');
+  S.flashlight = 'pantry';
   S.pantryLit = true;
   Sound.play('click');
-  return say(k, 'Light! Rice, pasta, bread, a secret chocolate stash... and the cat food!');
+  await tween(700, q => {
+    G.pantryBeam = q;
+  });
+  G.pantryBeam = null;
+  return say(k, 'I will leave it on the floor, pointing at the shelves. Rice, pasta, bread, a secret chocolate stash... and the cat food!');
 }
 
 async function unlockFridge(k) {
@@ -2782,6 +2852,11 @@ async function unlockFridge(k) {
   if (!has(k, 'keys')) return say(k, 'I need the magnet key from Dad\'s keyring.');
   Sound.play('clink');
   S.fridgeLocked = false;
+  await tween(500, q => {
+    G.lockFall = q;
+  });
+  Sound.play('thud');
+  G.lockFall = null;
   return say(k, 'Click! The magnet key opened the baby lock. Sorry, Negev.');
 }
 
@@ -2790,7 +2865,12 @@ async function feedCat(k) {
   await say(k, 'Breakfast, Your Fluffiness!');
   lose(k, 'catFood');
   Sound.play('crank');
-  await wait(500);
+  G.catWalk = 0;
+  await wait(400);
+  await tween(1100, q => {
+    G.catWalk = q;
+  });
+  G.catWalk = null;
   S.cat = 'bowl';
   Sound.play('slosh');
   return say(k, "She moved! Negev's bag is free!");
@@ -2967,9 +3047,26 @@ ROOMS.kitchen.props.push(
         poly(c, [125, 324, 119, 81, 156, 92, 160, 316], lin(c, 119, 0, 160, 0, '#c98a52', '#7a4a2a'), INK, 3);
       }
       if (S.slip === 'counter') at(c, 500, 226, () => drawItem(c, 'slip'), 0.85, 0.85, -0.12);
-      if (S.fridgeLocked) {
-        poly(c, [424, 150, 436, 150, 436, 196, 424, 196], '#ffd23e', INK, 2);
-        oval(c, 430, 166, 4, 4, '#e2503f', INK, 1.4);
+      if (G.sinkBubbles != null) {
+        for (let i = 0; i < 9; i++) {
+          const q = (G.sinkBubbles * 2.2 + i / 9) % 1;
+          oval(c, 574 + ((i * 37) % 72), 230 - q * 46, 3 + (i % 3) * 2, 3 + (i % 3) * 2, `rgba(220,245,255,${0.9 * (1 - q)})`, 'rgba(42,20,48,.5)', 1);
+        }
+      }
+      if (G.warmerGlow != null) {
+        const q = G.warmerGlow;
+        oval(c, 771, 226, 3.5, 3.5, Math.sin(q * 30) > 0 ? '#ff3b3b' : '#7a1a1a', INK, 1);
+        for (const [dx, phase] of [[-6, 0], [6, 0.4]]) {
+          const rise = (q * 1.6 + phase) % 1;
+          path(c, `M${771 + dx},${186 - rise * 30} q6,-8 0,-16 q-6,-8 0,-16`, null, `rgba(255,255,255,${0.8 * (1 - rise)})`, 3);
+        }
+      }
+      if (S.fridgeLocked || G.lockFall != null) {
+        const drop = G.lockFall ?? 0;
+        at(c, 430, 173 + drop * drop * 150, () => {
+          poly(c, [-6, -23, 6, -23, 6, 23, -6, 23], '#ffd23e', INK, 2);
+          oval(c, 0, -7, 4, 4, '#e2503f', INK, 1.4);
+        }, 1, 1, drop * 2.4);
       }
     },
   },
@@ -2978,7 +3075,12 @@ ROOMS.kitchen.props.push(
     y: 300,
     draw(c) {
       if (S.stool === 'fridge') at(c, 362, 352, () => drawItem(c, 'stool'), 1.5);
-      if (S.pantry && !S.pantryLit) poly(c, [32, 322, 34, 90, 116, 86, 120, 322], 'rgba(10,0,20,.82)', null);
+      const beam = S.pantryLit ? (G.pantryBeam ?? 1) : 0;
+      if (S.pantry && beam < 1) poly(c, [32, 322, 34, 90, 116, 86, 120, 322], `rgba(10,0,20,${0.82 * (1 - beam)})`, null);
+      if (beam > 0 && S.flashlight === 'pantry') {
+        poly(c, [96, 290, 38, 112, 118, 96], `rgba(255,236,150,${0.3 * beam})`, null);
+        at(c, 102, 306, () => drawItem(c, 'flashlight'), 0.9, 0.9, -1.95);
+      }
     },
   },
 );
@@ -3689,3 +3791,43 @@ for (const b of document.querySelectorAll('#mapPage [data-room]')) b.onclick = (
 $('map').onclick = openMap;
 
 boot();
+
+function drawPhone(c, messages) {
+  const w = 360;
+  const x = 480 - w / 2;
+  c.save();
+  c.font = `bold 17px ${FONT}`;
+  c.textAlign = 'left';
+  const bubbles = messages.map(m => ({ ...m, rows: wrap(c, m.text, w - 120) }));
+  const h = 74 + bubbles.reduce((sum, b) => sum + b.rows.length * 21 + 22, 0);
+  c.fillStyle = '#2a1430';
+  c.beginPath();
+  c.roundRect(x - 10, 12, w + 20, h + 20, 28);
+  c.fill();
+  c.fillStyle = '#fff6dc';
+  c.beginPath();
+  c.roundRect(x, 22, w, h, 20);
+  c.fill();
+  c.fillStyle = '#7a3fc0';
+  c.beginPath();
+  c.roundRect(x, 22, w, 40, [20, 20, 0, 0]);
+  c.fill();
+  c.fillStyle = '#fff6dc';
+  c.textAlign = 'center';
+  c.fillText('Mom', 480, 49);
+  let y = 78;
+  for (const b of bubbles) {
+    const width = Math.max(...b.rows.map(r => c.measureText(r).width)) + 24;
+    const bx = b.mom ? x + 14 : x + w - 14 - width;
+    const bh = b.rows.length * 21 + 12;
+    c.fillStyle = b.mom ? '#e8dcf4' : '#5cb0ff';
+    c.beginPath();
+    c.roundRect(bx, y, width, bh, 12);
+    c.fill();
+    c.fillStyle = '#2a1430';
+    c.textAlign = 'left';
+    b.rows.forEach((r, i) => c.fillText(r, bx + 12, y + 22 + i * 21));
+    y += bh + 10;
+  }
+  c.restore();
+}

@@ -257,6 +257,7 @@ function renderText() {
       c.fillText(h.label(), clamp(cx, 60, 900), cy - 13);
     }
   }
+  if (G.phone) drawPhone(c, G.phone);
   const sp = G.speech;
   if (!sp) return;
   const a = actors[sp.id];
