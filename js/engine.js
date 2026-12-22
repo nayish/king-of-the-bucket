@@ -299,16 +299,11 @@ async function say(id, text) {
   for (const part of text.split('|')) {
     if (G.fast) return;
     const clip = Voice.speak(id, part);
-    const sp = { id, text: part, clip, left: clip ? Math.max(clip.length + 350, 900) : 1100 + part.length * 62, patience: 2500, blip: 0 };
+    const sp = { id, text: part, clip, left: clip ? Math.max(clip.length + 350, 900) : 1100 + part.length * 62, patience: 2500 };
     G.speech = sp;
     await job(dt => {
       if (clip && clip.loading && sp.patience > 0 && sp.left > 0) sp.patience -= dt;
       else sp.left -= dt;
-      sp.blip -= dt;
-      if (Voice.on && sp.blip <= 0 && sp.left > 700 && !(clip && Voice.isPlaying(clip))) {
-        Sound.play('blip', id);
-        sp.blip = 85 + Math.random() * 50;
-      }
       return G.fast || sp.left <= 0;
     });
     Voice.stop();

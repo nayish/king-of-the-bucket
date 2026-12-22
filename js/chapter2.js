@@ -224,10 +224,6 @@ function drawMutter(c, t) {
     c.fillText(r, 520, y);
   });
   c.restore();
-  if (Voice.on && phase < 2.4 && t - (G.mutterBlip || 0) > 0.13) {
-    G.mutterBlip = t;
-    Sound.play('blip', 'dad');
-  }
 }
 
 function drawHighChair(c, a) {
