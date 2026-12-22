@@ -970,28 +970,18 @@ function slotCard(saved, onclick) {
   b.type = 'button';
   b.className = 'save-card';
   b.classList.toggle('empty', !saved);
-  const face = document.createElement('canvas');
-  face.dataset.w = 46;
-  face.dataset.h = 46;
   const name = document.createElement('b');
   const text = document.createElement('span');
   text.append(name);
-  b.append(face, text);
+  b.append(text);
   if (saved) {
-    paintCanvas(face, c => drawMapToken(c, 23, 23, saved.S.active, false, 1));
     name.textContent = saved.name;
     const where = document.createElement('small');
     where.textContent = `Chapter ${saved.S.chapter} · ${savedRoom(saved)}`;
     const when = document.createElement('small');
     when.textContent = savedAt(saved);
     text.append(where, when);
-  } else {
-    paintCanvas(face, c => {
-      line(c, [23, 13, 23, 33], '#c9b3e8', 4);
-      line(c, [13, 23, 33, 23], '#c9b3e8', 4);
-    });
-    name.textContent = 'Empty slot';
-  }
+  } else name.textContent = '+ Empty slot';
   b.onclick = onclick;
   return b;
 }
@@ -1001,13 +991,14 @@ function saveNameEditor(n, saved) {
   box.className = 'save-card editing';
   const label = document.createElement('label');
   label.htmlFor = 'saveName';
-  label.textContent = saved ? `Save over "${saved.name}" as:` : 'Name this save:';
+  label.textContent = saved ? `Save over "${saved.name}" as:` : 'Give your save a name:';
   const input = document.createElement('input');
   input.id = 'saveName';
   input.maxLength = 40;
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.value = saved ? saved.name : defaultSaveName();
+  input.value = saved ? saved.name : '';
+  input.placeholder = defaultSaveName();
   const save = document.createElement('button');
   save.type = 'button';
   save.className = 'primary';

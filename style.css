@@ -89,22 +89,21 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 #settingsMenu .note { text-align: center; color: #c9b3e8; margin: -4px 0 10px; }
 #settingsMenu .save-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
 #settingsMenu .save-card {
-  display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 8px 12px; text-align: left;
+  display: flex; align-items: center; min-height: 76px; padding: 8px 16px; text-align: left;
   background: #fff6dc; color: #2a1430; border: 3px solid #2a1430; border-radius: 12px 16px 10px 14px;
   box-shadow: 3px 4px 0 #160a24; transition: transform .12s;
 }
 #settingsMenu .save-card:hover:not(:disabled) { background: #fff6dc; color: #2a1430; border-color: #2a1430; transform: translateY(-3px); box-shadow: 0 0 0 4px #ffd23e, 3px 7px 0 #160a24; }
-#settingsMenu .save-card canvas { flex: none; width: 46px; height: 46px; }
 #settingsMenu .save-card span { display: flex; flex-direction: column; min-width: 0; }
 #settingsMenu .save-card b { font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #settingsMenu .save-card small { font-size: 13px; font-weight: 700; color: #6b4a86; line-height: 1.25; }
 #settingsMenu .save-card.empty { background: #2c1246; color: #c9b3e8; border-style: dashed; border-color: #8b6fae; box-shadow: none; }
 #settingsMenu .save-card.empty:hover { background: #3c1a5c; color: #ffd23e; border-color: #ffd23e; box-shadow: none; }
-#settingsMenu .save-card.empty canvas { border-radius: 50%; border: 3px dashed currentColor; box-sizing: border-box; }
 #settingsMenu .save-card.saved, #settingsMenu .save-card.saved:hover { background: #ffd23e; color: #2a1430; transform: scale(1.03); }
 #settingsMenu .save-card.editing, #settingsMenu .save-card.editing:hover { grid-column: 1 / -1; display: block; background: #3c1a5c; color: #ffeec2; border-color: #ffd23e; box-shadow: 0 0 0 3px #b8651b; transform: none; }
 #settingsMenu .save-card.editing label { display: block; font-size: 16px; font-weight: 700; color: #9df0dc; margin-bottom: 6px; }
 #settingsMenu .name-row { display: grid; grid-template-columns: 1fr 90px 90px; gap: 8px; }
+#settingsMenu input::placeholder { color: #a08cb8; }
 #settingsMenu input {
   font: inherit; font-size: 18px; font-weight: 700; padding: 6px 12px; border-radius: 10px; color: #2a1430; min-width: 0;
   background: #fff6dc; border: 3px solid #ffb13d; outline: none; user-select: text; -webkit-user-select: text;
