@@ -719,8 +719,20 @@ Object.assign(ITEMS, {
   },
   jam(c) {
     path(c, 'M-12,-8 L12,-8 L13,18 C13,22 -13,22 -13,18Z', '#d8344a', INK, 2.2);
-    poly(c, [-14, -16, 14, -16, 14, -8, -14, -8], '#fff', INK, 2);
-    for (const x of [-10, -2, 6]) poly(c, [x, -16, x + 4, -16, x + 4, -8, x, -8], '#e2503f', null);
+    if (S.jamOpen) {
+      oval(c, 0, -8, 13, 4.5, '#a8142e', INK, 2);
+      path(c, 'M5,-6 C9,-6 9,-2 8,2 C7,5 5,5 5,2Z', '#a8142e', INK, 1.4);
+      limb(c, [-3, -9, -10, -26], 4, '#cfd6e8');
+      oval(c, -11, -28, 4, 5, '#cfd6e8', INK, 1.6, -0.4);
+      oval(c, -4, -9, 4, 1.5, 'rgba(255,180,190,.8)', null);
+      at(c, 15, 10, () => {
+        oval(c, 0, 0, 5, 12, '#fff', INK, 2);
+        for (const y of [-6, 0, 6]) oval(c, 0.5, y, 3, 1.6, '#e2503f', null);
+      }, 1, 1, -0.15);
+    } else {
+      poly(c, [-14, -16, 14, -16, 14, -8, -14, -8], '#fff', INK, 2);
+      for (const x of [-10, -2, 6]) poly(c, [x, -16, x + 4, -16, x + 4, -8, x, -8], '#e2503f', null);
+    }
     poly(c, [-8, 0, 8, 0, 8, 10, -8, 10], '#fff6dc', INK, 1.4);
     path(c, 'M-4,5 C-4,2 0,2 0,5 C0,2 4,2 4,5 C4,8 0,9 0,10 C0,9 -4,8 -4,5Z', '#d8344a', null);
   },
@@ -787,7 +799,9 @@ Object.assign(ITEM_INFO, {
     },
   },
   jam: {
-    name: 'strawberry jam',
+    get name() {
+      return S.jamOpen ? 'open jam jar' : 'jam jar';
+    },
     on: {
       look: k => say(k, S.jamOpen ? 'Strawberry jam. Open. It smells like summer.' : 'Strawberry jam. The lid is stuck. Omer once ate a whole jar. With a fork.'),
       open: k => openJam(k),
@@ -1186,6 +1200,7 @@ async function openJam(k) {
   await wait(500);
   Sound.play('pop');
   S.jamOpen = true;
+  renderInventory();
   return say(k, 'Hnnngh... POP! Pickle training pays off.');
 }
 
@@ -1600,7 +1615,7 @@ SPOTS.push(
       await say(k, 'Got the lunchboxes. They feel... light. Very light.|They are EMPTY! Dad forgot to fill them.');
     },
   }, { when: () => S.fridge && S.lunches === 'fridge' }),
-  kitchenSpot('jam', 'strawberry jam', [310, 270, 40, 52], [362, 370], 'pickup', {
+  kitchenSpot('jam', 'jam jar', [310, 270, 40, 52], [362, 370], 'pickup', {
     look: { all: 'Strawberry jam. The good one. Not the one with bits.' },
     pickup: async k => {
       S.jam = 'taken';
