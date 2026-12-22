@@ -190,17 +190,7 @@ const HEADS = {
     oval(c, -10, 17, 0.9, 0.9, '#8a4a30', null);
   },
   yanai(c, s) {
-    drawEar(c, 30, 4, 7, 10);
-    drawFace(c);
-    path(c, 'M-28,4 C-37,-32 -18,-48 4,-47 C26,-46 35,-26 30,-9 C27,-17 24,-22 19,-25 C8,-22 -4,-27 -15,-22 C-21,-16 -21,-4 -23,6 Z', '#3d2220');
-    curls(c, [[-4, -27, 5], [4, -26, 5.5], [12, -27, 5.5], [19, -25, 4.5]], '#3d2220', HAIR_SHINE);
-    line(c, [-24, -10, -22, -30, -8, -37], HAIR_SHINE, 2);
-    drawKippah(c, -14, -42, -0.5, 0.92);
-    drawEar(c, -28, 5, 8.5, 11.5);
-    drawEyes(c, s, { rx: 7.6, ry: 9.2 });
-    drawBrows(c, -17, -5, 17, 2, 2.8);
-    drawNose(c, 8, 6.5);
-    drawMouth(c, s, { w: 14, y: 14, gap: true });
+    at(c, 0.5, -6, () => drawYanaiHead(c, s), 0.606);
   },
   negev(c, s) {
     const sway = Math.sin(s.t * 3) * 1;
@@ -233,6 +223,64 @@ const HEADS = {
   },
 };
 
+const YANAI_HAIR = '#3d2220';
+const YANAI_CURLS = [[-32, -42, 14], [-14, -54, 15], [4, -58, 15], [22, -54, 14], [38, -42, 13], [-42, -26, 10], [46, -26, 10]];
+const YANAI_EYES = [{ x: -17, y: 4, rx: 10, ry: 12, r: 5, px: 4, py: -5 }, { x: 20, y: 1, rx: 12.5, ry: 14.5, r: 6, px: 6, py: -6 }];
+
+function drawYanaiHead(c, s) {
+  for (const side of [-1, 1]) {
+    oval(c, side * 51, 10, 12, 16, SKIN, INK, 3);
+    path(c, `M${side * 52},2 Q${side * 58},10 ${side * 52},18`, null, SKIN_DARK, 3);
+  }
+  path(c, 'M-50,0 C-52,-46 -24,-58 2,-56 C32,-54 54,-34 52,2 C50,36 28,58 0,58 C-28,58 -48,36 -50,0Z', SKIN, INK, 3.4);
+  path(c, 'M-49,6 C-46,36 -26,58 0,58 C-18,48 -34,30 -36,4Z', SKIN_DARK, null);
+  for (const [x, y, r] of YANAI_CURLS) oval(c, x, y, r + 3.5, r + 3.5, INK, null);
+  for (const [x, y, r] of YANAI_CURLS) oval(c, x, y, r, r, YANAI_HAIR, null);
+  path(c, 'M-22,-62 Q-14,-68 -6,-64 M-2,-68 Q6,-72 14,-68 M-38,-48 Q-32,-52 -26,-48', null, HAIR_SHINE, 2.4);
+  drawKippah(c, 44, -58, 0.56, 1);
+  for (const e of YANAI_EYES) {
+    if (s.blink) {
+      line(c, [e.x - e.rx, e.y, e.x, e.y + 6, e.x + e.rx, e.y], INK, 3.6);
+      continue;
+    }
+    oval(c, e.x, e.y, e.rx, e.ry, '#fffdf6', INK, 2.4);
+    const px = e.x + e.px + (s.lookX || 0) * 3;
+    const py = e.y + e.py + (s.lookY || 0) * 3;
+    c.save();
+    c.beginPath();
+    c.ellipse(e.x, e.y, e.rx, e.ry, 0, 0, TAU);
+    c.clip();
+    oval(c, px, py, e.r, e.r, '#1a0c12', null);
+    oval(c, px + e.r * 0.35, py - e.r * 0.4, e.r * 0.3, e.r * 0.3, '#fff', null);
+    c.restore();
+  }
+  path(c, 'M-30,-14 Q-20,-22 -8,-16 M10,-18 Q22,-26 34,-18', null, INK, 3.6);
+  oval(c, 2, 20, 6, 4.5, SKIN, INK, 2.2);
+  drawYanaiGrin(c, s.mouth || 0);
+  c.save();
+  c.globalAlpha = 0.55;
+  oval(c, -32, 24, 8, 4.5, '#f08a8a', null);
+  oval(c, 38, 20, 7, 4, '#f08a8a', null);
+  c.restore();
+}
+
+function drawYanaiGrin(c, open) {
+  const deep = 54 + open * 14;
+  const mouth = new Path2D(`M-32,28 C-24,${deep} 30,${deep} 38,24 C18,36 -12,36 -32,28Z`);
+  c.save();
+  c.fillStyle = '#7a1f2e';
+  c.fill(mouth);
+  c.clip(mouth);
+  oval(c, 4, deep - 11, 11, 4 + open * 3, '#e86a7a', null);
+  path(c, 'M-30,29 C-12,36 18,36 37,25 L35,33 C18,43 -12,43 -28,36Z', '#fffdf6', null);
+  c.fillStyle = '#7a1f2e';
+  c.fillRect(-1, 30, 8, 12);
+  c.restore();
+  paint(c, null, INK, 3, mouth);
+}
+
+const YANAI_DINO = 'M-24,10 C-26,-2 -14,-8 -2,-4 L2,-16 C2,-24 14,-26 16,-18 C18,-12 12,-8 6,-9 L6,0 C14,0 20,4 26,10 C18,8 14,8 12,9 C6,14 -16,16 -24,10Z';
+
 function drawBucket(c, foam) {
   path(c, 'M-44,-18 L-35,-70 L-35,-84 L-21,-86 L-20,-75 L-8,-76 L-8,-88 L9,-88 L9,-76 L21,-75 L22,-86 L36,-83 L35,-70 L45,-19Z', lin(c, -45, 0, 45, 0, '#1a93ad', '#59d9ea', '#2fbbd2', '#128aa5'));
   path(c, 'M-14,-21 L-13,-48 C-12,-65 14,-65 15,-48 L16,-21Z', 'rgba(8,110,140,.45)', '#0e7f99', 2);
@@ -246,14 +294,14 @@ function drawBucket(c, foam) {
   }
 }
 
-function drawArm(c, sx, sy, hx, hy, bend, shirt, hold) {
+function drawArm(c, sx, sy, hx, hy, bend, shirt, hold, sleeve = 0.42) {
   const mx = (sx + hx) / 2 + bend;
   const my = (sy + hy) / 2 + Math.abs(bend) * 0.3;
   limb(c, [sx, sy, mx, my, hx, hy], 8, SKIN);
   oval(c, hx, hy, 5.6, 5.6, SKIN, INK, 2.4);
   oval(c, hx - (hx - mx) * 0.12, hy - (hy - my) * 0.12, 4.2, 4.2, SKIN, null);
   if (hold) at(c, hx + 4, hy - 8, () => drawItem(c, hold), 0.6);
-  const t = 0.42;
+  const t = sleeve;
   const qx = (1 - t) ** 2 * sx + 2 * (1 - t) * t * mx + t * t * hx;
   const qy = (1 - t) ** 2 * sy + 2 * (1 - t) * t * my + t * t * hy;
   limb(c, [sx, sy, (sx + qx) / 2 + bend * 0.2, (sy + qy) / 2, qx, qy], 12, shirt);
@@ -279,7 +327,7 @@ function feet(s, stride) {
 const BUILD = {
   alma: { head: -166, shoulder: -130, hip: -92, stride: 17, shirt: '#fbf9ff', shoe: '#f07aa6', height: 218, size: 1 },
   omer: { head: -141, shoulder: -104, hip: -57, stride: 24, shirt: '#a9bedb', shorts: '#2c2838', shoe: '#3f7fd6', height: 198, size: 1 },
-  yanai: { head: -119, shoulder: -83, hip: -44, stride: 20, shirt: '#eadfc6', shorts: '#6f86a3', shoe: '#e2503f', height: 172, size: 1 },
+  yanai: { head: -119, shoulder: -83, hip: -44, stride: 20, shirt: '#efe6cf', shorts: '#6e8fb0', shoe: '#e2503f', height: 172, size: 1, sleeve: 0.26 },
 };
 
 function drawKid(c, id, s) {
@@ -332,7 +380,7 @@ function drawKid(c, id, s) {
   if (s.hold) back = [34, sh + 14 + talkLift, 6];
   if (s.spin != null) back = [34, sh - 2, 4];
 
-  drawArm(c, 15, sh + 9, back[0], back[1], back[2], b.shirt, s.hold);
+  drawArm(c, 15, sh + 9, back[0], back[1], back[2], b.shirt, s.hold, b.sleeve);
   limb(c, [1, sh + 4, 2, sh - 8], 12, SKIN_DARK);
 
   if (id === 'alma') drawSkirt(c, hip, foot, bob, s);
@@ -346,7 +394,7 @@ function drawKid(c, id, s) {
   SHIRTS[id](c, sh, hip, s);
 
   at(c, 2, b.head - sh + sh + (s.talk ? Math.sin(s.t * 10) * 1 : 0), () => HEADS[id](c, s), 1, 1, (s.tilt || 0) + (s.talk ? Math.sin(s.t * 5) * 0.03 : 0));
-  drawArm(c, -15, sh + 10, front[0], front[1], front[2], b.shirt);
+  drawArm(c, -15, sh + 10, front[0], front[1], front[2], b.shirt, null, b.sleeve);
   if (s.spin != null) at(c, back[0] + 2, back[1] - 15, () => drawSpinner(c, s.spin, s.spinBlur), 0.95, 0.95);
   c.restore();
 }
@@ -385,12 +433,15 @@ const SHIRTS = {
     }, s.face || 1, 1);
   },
   yanai(c, sh) {
-    at(c, 4, sh + 26, () => {
-      oval(c, 4, -5, 4, 4, '#f3b340', null);
-      line(c, [0, 8, 2, 0, 0, -7], '#4a372c', 2);
-      for (const a of [-2.8, -2.2, -1, -0.3, 0.3]) line(c, [0, -7, Math.cos(a) * 6, -7 + Math.sin(a) * 6 - 1, Math.cos(a) * 9, -6 + Math.sin(a) * 5 + 2], '#35513f', 2);
-      line(c, [-7, 9, 0, 6, 8, 9], '#b98a4a', 2);
-    });
+    at(c, 2, sh + 25, () => {
+      for (const x of [-16, 0]) {
+        line(c, [x, 11, x, 18], INK, 4.5);
+        line(c, [x, 11, x, 17], '#5cb85c', 2.4);
+      }
+      path(c, YANAI_DINO, '#5cb85c', INK, 2);
+      line(c, [-16, -4, -14, -10, -10, -5, -7, -11, -4, -6], '#2f7a3a', 2);
+      oval(c, 11, -19, 1.6, 1.6, INK, null);
+    }, 0.52, 0.52);
   },
 };
 
