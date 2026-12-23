@@ -46,13 +46,37 @@ const mouthOf = id => {
 const active = () => actors[S.active];
 const depth = y => 0.86 + (y - 350) * 0.0026;
 
+function idleTime(a) {
+  if (G.idle == null || !KIDS.includes(a.id) || a.pose || a.walk != null || a.spinning || a.hold || S.holder === a.id) return null;
+  return G.t - G.idle;
+}
+
+function noteInput() {
+  G.idleSince = G.t;
+  G.idle = null;
+}
+
+function updateIdle() {
+  if (G.mode !== 'play' || G.busy || G.idleSince == null) return noteInput();
+  if (G.idle != null) {
+    if (G.t - G.idle > IDLE_LENGTH) noteInput();
+    return;
+  }
+  if (G.t - G.idleSince < IDLE_AFTER) return;
+  G.idle = G.t;
+  G.idlePick = Object.fromEntries(KIDS.map(k => {
+    const moves = Object.keys(IDLE_MOVES[k]).filter(m => !G.idlePick || m !== G.idlePick[k]);
+    return [k, moves[Math.floor(Math.random() * moves.length)]];
+  }));
+}
+
 function stateOf(a, t) {
   const seed = a.id.length * 1.37 + a.id.charCodeAt(0);
   return {
     t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: a.tilt, face: a.face,
     spin: a.spinning ? t * 24 : a.spin, spinBlur: a.spinning ? 0.7 : a.spinBlur,
     talk: isTalking(a.id), mouth: mouthOf(a.id), blink: (t + seed) % 3.6 < 0.13,
-    lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam, socks: a.id === 'omer' && S.chapter === 2 && !S.omerShoes,
+    idle: idleTime(a), idleMove: G.idlePick && G.idlePick[a.id], lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam, socks: a.id === 'omer' && S.chapter === 2 && !S.omerShoes,
   };
 }
 
@@ -725,6 +749,7 @@ async function converse(k, build) {
 
 function frame(dt) {
   G.t += dt / 1000;
+  updateIdle();
   for (const a of Object.values(actors)) moveActor(a, dt);
   G.jobs = G.jobs.filter(j => {
     const done = j.update(dt);
@@ -780,6 +805,8 @@ function setUpUi() {
     b.onclick = () => switchKid(k);
     return b;
   }));
+  addEventListener('pointerdown', noteInput, true);
+  addEventListener('keydown', noteInput, true);
   sceneCanvas.addEventListener('click', e => clickScene(e, false));
   sceneCanvas.addEventListener('contextmenu', e => {
     e.preventDefault();

@@ -154,6 +154,9 @@ function drawAlmaHead(c, s) {
     const deep = 34 + open * 14;
     path(c, `M-14,28 Q2,34 18,22 C16,${deep - 6} 6,${deep} -2,${deep} C-8,${deep} -13,${deep - 8} -14,28Z`, '#7a1f2e', INK, 2.6);
     path(c, 'M-12,28.5 Q2,33.5 16,23.5 L15.5,27 Q2,36 -11,31.5Z', '#fffdf6', null);
+  } else if (s.pout) {
+    oval(c, 5, 28, 8, 6.5, '#e06478', INK, 2.6);
+    line(c, [-1, 28, 11, 28], '#8f2030', 1.8);
   } else path(c, 'M-14,29 Q1,36 18,22', null, INK, 3);
   c.save();
   c.globalAlpha = 0.55;
@@ -184,16 +187,21 @@ function drawOmerHead(c, s) {
   }
   path(c, 'M-17,-16 Q-9,-21 -1,-17 M9,-20 Q18,-25 28,-21', null, INK, 3.6);
   path(c, 'M4,1 Q18,7 6,11', null, INK, 2.4);
-  const deep = 36 + (s.mouth || 0) * 14;
-  const mouth = new Path2D(`M-22,17 C-18,${deep} 22,${deep + 2} 32,11 C14,21 -4,21 -22,17Z`);
-  c.save();
-  c.fillStyle = '#7a1f2e';
-  c.fill(mouth);
-  c.clip(mouth);
-  oval(c, 6, deep - 3, 8, 3.5, '#e86a7a', null);
-  path(c, 'M-20,18 C-4,23 16,23 31,13 L29,20 C14,28 -4,28 -18,24Z', '#fffdf6', null);
-  c.restore();
-  paint(c, null, INK, 2.8, mouth);
+  if (s.pout) {
+    oval(c, 8, 20, 8, 6.5, '#e06478', INK, 2.6);
+    line(c, [2, 20, 14, 20], '#8f2030', 1.8);
+  } else {
+    const deep = 36 + (s.mouth || 0) * 14;
+    const mouth = new Path2D(`M-22,17 C-18,${deep} 22,${deep + 2} 32,11 C14,21 -4,21 -22,17Z`);
+    c.save();
+    c.fillStyle = '#7a1f2e';
+    c.fill(mouth);
+    c.clip(mouth);
+    oval(c, 6, deep - 3, 8, 3.5, '#e86a7a', null);
+    path(c, 'M-20,18 C-4,23 16,23 31,13 L29,20 C14,28 -4,28 -18,24Z', '#fffdf6', null);
+    c.restore();
+    paint(c, null, INK, 2.8, mouth);
+  }
   for (const [x, y] of [[-14, 9], [-9, 12], [-18, 13], [23, 9], [28, 12]]) oval(c, x, y, 1.3, 1.3, '#7a3e2c', null);
 }
 
@@ -228,9 +236,16 @@ function drawYanaiHead(c, s) {
     oval(c, px + e.r * 0.35, py - e.r * 0.4, e.r * 0.3, e.r * 0.3, '#fff', null);
     c.restore();
   }
-  path(c, 'M-30,-14 Q-20,-22 -8,-16 M10,-18 Q22,-26 34,-18', null, INK, 3.6);
+  if (s.fierce) path(c, 'M-32,-24 L-6,-12 M8,-13 L36,-28', null, INK, 4.4);
+  else path(c, 'M-30,-14 Q-20,-22 -8,-16 M10,-18 Q22,-26 34,-18', null, INK, 3.6);
   oval(c, 2, 20, 6, 4.5, SKIN, INK, 2.2);
-  drawYanaiGrin(c, s.mouth || 0);
+  if (s.fierce) drawYanaiRoar(c, s.mouth || 0);
+  else drawYanaiGrin(c, s.mouth || 0);
+  if (s.tongue) {
+    const end = 46 + 20 * s.tongue;
+    path(c, `M-6,44 C-9,${end} 15,${end} 12,44Z`, '#e86a7a', INK, 2.4);
+    line(c, [3, 47, 3, end - 8], '#c84a5a', 1.6);
+  }
   c.save();
   c.globalAlpha = 0.55;
   oval(c, -32, 24, 8, 4.5, '#f08a8a', null);
@@ -249,6 +264,26 @@ function drawYanaiGrin(c, open) {
   path(c, 'M-30,29 C-12,36 18,36 37,25 L35,33 C18,43 -12,43 -28,36Z', '#fffdf6', null);
   c.fillStyle = '#7a1f2e';
   c.fillRect(-1, 30, 8, 12);
+  c.restore();
+  paint(c, null, INK, 3, mouth);
+}
+
+function drawYanaiRoar(c, open) {
+  const deep = 46 + open * 18;
+  const mouth = new Path2D(`M-30,28 C-26,${deep} 32,${deep} 36,24 C16,34 -12,34 -30,28Z`);
+  c.save();
+  c.fillStyle = '#5a1020';
+  c.fill(mouth);
+  c.clip(mouth);
+  oval(c, 4, deep - 6, 12, 5, '#e86a7a', null);
+  c.fillStyle = '#fffdf6';
+  for (let x = -26; x < 34; x += 9) {
+    c.beginPath();
+    c.moveTo(x, 24);
+    c.lineTo(x + 9, 24);
+    c.lineTo(x + 4.5, 36);
+    c.fill();
+  }
   c.restore();
   paint(c, null, INK, 3, mouth);
 }
@@ -312,8 +347,15 @@ function drawKid(c, id, s) {
     c.translate(0, -14);
     c.rotate(-1.35);
   }
+  const move = s.idle == null ? null : IDLE_MOVES[id][s.idleMove](s.idle, b);
+  if (move) {
+    c.translate(move.x || 0, move.y || 0);
+    c.rotate(move.rot || 0);
+    if (move.flip != null) c.scale(move.flip, 1);
+  }
   const bob = s.walk == null ? Math.sin(s.t * 2.4) * 0.9 : -Math.abs(Math.cos(s.walk)) * 3.5;
-  const foot = feet(s, b.stride);
+  const foot = move && move.feet ? move.feet : feet(s, b.stride);
+  if (move && move.dust) drawDust(c, move.dust, s.t);
   const swing = s.walk == null ? 0 : Math.sin(s.walk);
 
   if (id !== 'alma') {
@@ -353,8 +395,12 @@ function drawKid(c, id, s) {
   }
   if (s.hold) back = [34, sh + 14 + talkLift, 6];
   if (s.spin != null) back = [34, sh - 2, 4];
+  if (move) {
+    back = blendArm(back, move.back, move.blend);
+    front = blendArm(front, move.front, move.blend);
+  }
 
-  drawArm(c, 15, sh + 9, back[0], back[1], back[2], b.shirt, s.hold, b.sleeve);
+  drawArm(c, 15, sh + 9, back[0], back[1], back[2], b.shirt, move && 'hold' in move ? move.hold : s.hold, b.sleeve);
   limb(c, [1, sh + 4, 2, sh - 8], 12, SKIN_DARK);
 
   if (id === 'alma') drawSkirt(c, hip, foot, bob, s);
@@ -367,8 +413,27 @@ function drawKid(c, id, s) {
   c.restore();
   SHIRTS[id](c, sh, hip, s);
 
-  at(c, 2, b.head - sh + sh + (s.talk ? Math.sin(s.t * 10) * 1 : 0), () => HEADS[id](c, s), 1, 1, (s.tilt || 0) + (s.talk ? Math.sin(s.t * 5) * 0.03 : 0));
+  const face = move ? { ...s, mouth: move.mouth ?? s.mouth, lookX: move.lookX ?? s.lookX, lookY: move.lookY ?? s.lookY, tongue: move.tongue, pout: move.pout, fierce: move.fierce } : s;
+  at(c, 2, b.head - sh + sh + (s.talk ? Math.sin(s.t * 10) * 1 : 0), () => HEADS[id](c, face), 1, 1, (s.tilt || 0) + (move ? move.tilt || 0 : 0) + (s.talk ? Math.sin(s.t * 5) * 0.03 : 0));
+  if (move && move.book) at(c, move.book.x, move.book.y, () => drawReadingBook(c, move.book.open), move.book.size, move.book.size);
   drawArm(c, -15, sh + 10, front[0], front[1], front[2], b.shirt, null, b.sleeve);
+  if (move && move.stars) drawDizzyStars(c, b.head - 44, move.stars, s.t);
+  if (move && move.swirl) drawSwirl(c, b, move.swirl, s.t);
+  if (move && move.shout) drawShout(c, 84, b.head - 34, move.shout, s.t);
+  if (move && move.claws) {
+    drawClaws(c, back[0], back[1]);
+    drawClaws(c, front[0], front[1]);
+  }
+  if (move && move.balls) {
+    for (const [x, y, color] of move.balls) {
+      oval(c, x, y, 7.5, 7.5, color, INK, 2.2);
+      oval(c, x - 2.5, y - 2.5, 2.2, 1.6, 'rgba(255,255,255,.6)', null);
+    }
+  }
+  if (move && move.peace) {
+    drawPeace(c, back[0], back[1], 1);
+    drawPeace(c, front[0], front[1], -1);
+  }
   if (s.spin != null) at(c, back[0] + 2, back[1] - 15, () => drawSpinner(c, s.spin, s.spinBlur), 0.95, 0.95);
   c.restore();
 }
@@ -390,6 +455,313 @@ function drawSkirt(c, hip, foot, bob, s) {
   c.fillRect(-60, hip - 6, 120, 110);
   c.restore();
   paint(c, null, INK, 2.5, p);
+}
+
+const IDLE_AFTER = 120;
+const IDLE_LENGTH = 6.5;
+
+function idleBlend(t) {
+  return clamp(t / 0.35, 0, 1) * clamp((IDLE_LENGTH - 0.2 - t) / 0.35, 0, 1);
+}
+
+function blendArm(rest, goal, k) {
+  if (!goal) return rest;
+  return rest.map((v, i) => lerp(v, goal[i], k));
+}
+
+const span = (t, from, to) => clamp((t - from) / (to - from), 0, 1);
+
+const IDLE_MOVES = {
+  yanai: {
+    hop(t, b) {
+      const k = idleBlend(t);
+      return {
+        blend: k,
+        y: -Math.abs(Math.sin(t * Math.PI * 2.2)) * 16 * k,
+        feet: { a: [lerp(-9, -3, k), -24 * k, 0.6 * k], b: [8, 0, 0] },
+        back: [40, b.shoulder + 2, 8],
+        front: [-38, b.shoulder, -8],
+        mouth: 0.5 * k,
+        tongue: k,
+      };
+    },
+    dizzy(t, b) {
+      const k = idleBlend(t);
+      const spinning = t < 3;
+      const angle = spinning ? t * 16 + t * t * 6 : 0;
+      const wobble = spinning ? 0 : Math.sin(t * 5) * k;
+      return {
+        blend: k,
+        flip: spinning && Math.cos(angle) < 0 ? -1 : 1,
+        swirl: spinning ? span(t, 0, 0.6) * (1 - span(t, 2.6, 3)) : 0,
+        rot: wobble * 0.16,
+        x: wobble * 6,
+        back: spinning ? [46, b.shoulder - 4, 6] : [36, b.shoulder + 10 + wobble * 6, 10],
+        front: spinning ? [-40, b.shoulder - 4, -6] : [-34, b.shoulder + 12 - wobble * 6, -10],
+        mouth: spinning ? 0.6 : 0.35 * k,
+        lookX: spinning ? 0 : Math.sin(t * 7) * 1.3,
+        lookY: spinning ? 0 : Math.cos(t * 7) * 1.3,
+        stars: spinning ? 0 : k,
+      };
+    },
+    rex(t, b) {
+      const k = idleBlend(t);
+      const stomping = t < 3.8 ? k : 0;
+      const step = Math.sin(t * Math.PI / 0.45);
+      const roar = span(t, 3.8, 4.2) * (1 - span(t, 5.8, 6.2));
+      return {
+        blend: k,
+        x: step * 4 * stomping,
+        rot: (step * 0.06 * stomping) + roar * 0.28,
+        feet: { a: [-12, -16 * Math.max(0, step) * stomping, 0], b: [12, -16 * Math.max(0, -step) * stomping, 0] },
+        back: [30, b.shoulder + 14, -14],
+        front: [22, b.shoulder + 18, -14],
+        mouth: Math.max(0.3 * k, roar),
+        claws: k > 0.5,
+        fierce: k > 0.3,
+        shout: roar > 0.3 ? { text: 'GRRR!', amount: roar } : null,
+      };
+    },
+  },
+  omer: {
+    juggle(t, b) {
+      const k = idleBlend(t);
+      const beat = 0.42;
+      const hand = b.shoulder + 14;
+      const left = -50;
+      const right = 56;
+      const wave = side => Math.sin(t / beat * Math.PI + (side > 0 ? 0 : Math.PI));
+      const balls = ['#e2503f', '#ffd23e', '#3f8fd6'].map((color, i) => {
+        const phase = (t / beat + i) % 3;
+        const fromLeft = phase < 1.5;
+        const q = (fromLeft ? phase : phase - 1.5) / 1.5;
+        const [from, to] = fromLeft ? [left, right] : [right, left];
+        return [lerp(from, to, q), hand - 8 - Math.sin(q * Math.PI) * 90, color];
+      });
+      return {
+        blend: k,
+        back: [right + wave(1) * 4, hand + Math.abs(wave(1)) * 6, 14],
+        front: [left + wave(-1) * 4, hand + Math.abs(wave(-1)) * 6, -14],
+        lookY: -1.2 * k,
+        mouth: 0.25 * k,
+        balls: k > 0.4 ? balls : null,
+      };
+    },
+    sprint(t, b) {
+      const k = idleBlend(t);
+      const sh = b.shoulder;
+      const running = span(t, 0.2, 0.5) * (1 - span(t, 4.2, 4.5));
+      const proud = span(t, 4.3, 4.7) * k;
+      if (running > 0) {
+        const pump = Math.sin(t * 16);
+        return {
+          blend: running,
+          y: -Math.abs(Math.cos(t * 16)) * 6 * running,
+          feet: { a: [-8, -28 * Math.max(0, pump) * running, 0], b: [10, -28 * Math.max(0, -pump) * running, 0] },
+          back: [28 + pump * 8, sh + 22 - pump * 14, 16],
+          front: [-4 - pump * 8, sh + 22 + pump * 14, -16],
+          mouth: 0.35,
+          dust: running,
+        };
+      }
+      return {
+        blend: proud,
+        tilt: -0.08 * proud,
+        feet: { a: [-16, 0, 0], b: [16, 0, 0] },
+        back: [20, b.hip - 2, 24],
+        front: [-18, b.hip - 2, -24],
+        lookY: -0.6 * proud,
+        mouth: 0.15,
+      };
+    },
+    karate(t, b) {
+      const k = idleBlend(t);
+      const sh = b.shoulder;
+      const guard = { back: [30, sh + 30, 22], front: [12, sh + 24, -22] };
+      const chop = q => [lerp(26, 58, q), lerp(sh - 44, sh + 6, q), lerp(30, 4, q)];
+      const hit1 = span(t, 0.9, 1.1) * (1 - span(t, 1.4, 1.6));
+      const hit2 = span(t, 1.8, 2.0) * (1 - span(t, 2.3, 2.5));
+      const kick = span(t, 2.9, 3.1) * (1 - span(t, 3.6, 3.8));
+      const bow = span(t, 4.3, 4.7) * (1 - span(t, 5.5, 5.9));
+      let back = guard.back;
+      let front = guard.front;
+      if (t > 0.6 && t < 1.6) back = chop(span(t, 0.9, 1.05));
+      if (t > 1.5 && t < 2.5) front = [lerp(20, 54, span(t, 1.8, 1.95)), lerp(sh - 40, sh + 10, span(t, 1.8, 1.95)), lerp(-30, -6, span(t, 1.8, 1.95))];
+      if (t > 1.0 && t < 1.6) back = blendArm(back, guard.back, span(t, 1.4, 1.6));
+      if (t > 2.2 && t < 2.5) front = blendArm(front, guard.front, span(t, 2.3, 2.5));
+      if (bow > 0) {
+        back = blendArm(back, [8, b.hip + 4, 6], bow);
+        front = blendArm(front, [-6, b.hip + 4, -6], bow);
+      }
+      const stance = 1 - bow;
+      return {
+        blend: k,
+        rot: 0.12 * bow - 0.1 * kick,
+        tilt: 0.3 * bow,
+        y: -6 * kick,
+        feet: {
+          a: [lerp(-18 * stance - 9 * bow, 44, kick), lerp(0, -38, kick), lerp(0, -0.8, kick)],
+          b: [18 * stance + 9 * bow, 0, 0],
+        },
+        back,
+        front,
+        mouth: Math.max(hit1, hit2, kick) * 0.8,
+        lookY: bow * 1.2,
+        shout: kick > 0.3 ? { text: 'HI-YA!', amount: kick } : null,
+      };
+    },
+  },
+  alma: {
+    pose(t, b) {
+      const k = idleBlend(t);
+      const dance = t > 2.2 ? Math.sin((t - 2.2) * Math.PI * 2) : 0;
+      const step = t > 2.2 ? k : 0;
+      return {
+        blend: k,
+        x: dance * 7 * step,
+        rot: (dance * 0.05 - 0.03) * k,
+        tilt: 0.1 * k,
+        feet: { a: [-15, -8 * Math.max(0, dance) * step, -0.25 * k], b: [13, -8 * Math.max(0, -dance) * step, 0.25 * k] },
+        back: [46, b.shoulder - 12 + dance * 6 * step, 18],
+        front: [-42, b.shoulder - 14 - dance * 6 * step, -18],
+        pout: k > 0.5,
+        peace: k > 0.6,
+      };
+    },
+    book(t, b) {
+      const k = idleBlend(t);
+      const pocket = [20, b.hip + 4];
+      const face = [14, b.head + 4];
+      const chest = [16, b.shoulder + 16];
+      const pick = (from, to, q) => [lerp(from[0], to[0], q), lerp(from[1], to[1], q)];
+      let at = pocket;
+      let size = 0.4;
+      if (t < 0.7) {
+        const q = span(t, 0.1, 0.7);
+        at = pick(pocket, face, q);
+        size = lerp(0.4, 1.35, q);
+      } else if (t < 4.2) {
+        at = [face[0], face[1] + Math.sin(t * 2) * 2];
+        size = 1.35;
+      } else if (t < 5.2) {
+        const q = span(t, 4.2, 4.35);
+        at = pick(face, chest, q);
+        size = lerp(1.35, 1, q);
+      } else {
+        const q = span(t, 5.2, 5.9);
+        at = pick(chest, pocket, q);
+        size = lerp(1, 0.3, q);
+      }
+      const shown = t > 0.1 && t < 5.9;
+      return {
+        blend: k,
+        y: -8 * span(t, 4.2, 4.3) * (1 - span(t, 4.45, 4.6)),
+        back: [at[0] + 22 * size, at[1] + 8, 10],
+        front: [at[0] - 20 * size, at[1] + 10, -8],
+        lookX: 0.3,
+        lookY: -0.2,
+        mouth: span(t, 4.2, 4.35) * (1 - span(t, 5.2, 5.6)),
+        book: shown ? { open: t < 4.2, size, x: at[0], y: at[1] } : null,
+      };
+    },
+    phone(t, b) {
+      const k = idleBlend(t);
+      const sh = b.shoulder;
+      const look = t < 0.7 ? -1.4 : t < 1.4 ? 1.4 : 0;
+      const using = t >= 1.4 && t < 4.2;
+      const startled = span(t, 4.2, 4.35) * (1 - span(t, 4.5, 4.8));
+      const hidden = t >= 4.2;
+      const tap = using && Math.sin(t * 16) > 0.4 ? 3 : 0;
+      return {
+        blend: k,
+        y: -12 * startled,
+        back: hidden ? [-4, b.hip - 6, -6] : using ? [24, sh + 8 + tap, 10] : [18, b.hip + 2, 4],
+        front: using ? [10, sh + 14, -6] : null,
+        hold: using ? 'phone' : null,
+        lookX: using ? 0.6 : look,
+        lookY: using ? 1.2 : hidden ? -1.4 * (1 - startled) : 0,
+        mouth: startled ? 1 : using ? 0.1 : 0,
+        pout: hidden && startled < 0.2,
+      };
+    },
+  },
+};
+
+function drawDust(c, amount, t) {
+  c.save();
+  c.globalAlpha = 0.5 * amount;
+  for (let i = 0; i < 3; i++) {
+    const q = (t * 2.5 + i / 3) % 1;
+    oval(c, -18 - q * 30, -4 - q * 10, 5 + q * 7, 3 + q * 4, '#e8dcc8', null);
+  }
+  c.restore();
+}
+
+function drawSwirl(c, b, amount, t) {
+  c.save();
+  c.globalAlpha = 0.75 * amount;
+  for (const [y, r] of [[b.shoulder + 4, 48], [b.hip - 4, 40], [-14, 30]]) {
+    const start = (t * 14) % TAU;
+    c.beginPath();
+    c.ellipse(0, y, r, 10, 0, start, start + 2.4);
+    c.strokeStyle = INK;
+    c.lineWidth = 3.5;
+    c.lineCap = 'round';
+    c.stroke();
+  }
+  c.restore();
+}
+
+function drawShout(c, x, y, { text, amount }, t) {
+  at(c, x + Math.sin(t * 40) * 1.5, y, () => {
+    if (c.getTransform().a < 0) c.scale(-1, 1);
+    c.font = `bold ${Math.round(20 + amount * 8)}px ${FONT}`;
+    c.textAlign = 'center';
+    c.lineJoin = 'round';
+    c.lineWidth = 5;
+    c.strokeStyle = '#fff6dc';
+    c.strokeText(text, 0, 0);
+    c.fillStyle = INK;
+    c.fillText(text, 0, 0);
+  }, 1, 1, -0.15);
+}
+
+function drawDizzyStars(c, y, amount, t) {
+  c.save();
+  c.globalAlpha = amount;
+  for (let i = 0; i < 3; i++) {
+    const a = t * 4 + (i * TAU) / 3;
+    at(c, Math.cos(a) * 30, y + Math.sin(a) * 7, () => path(c, 'M0,-7 L2,-2 L7,-2 L3,1 L5,7 L0,3 L-5,7 L-3,1 L-7,-2 L-2,-2Z', '#ffd23e', INK, 1.6), Math.sin(a) > 0 ? 1 : 0.8);
+  }
+  c.restore();
+}
+
+function drawReadingBook(c, open) {
+  if (open) {
+    path(c, 'M-22,-13 L22,-13 L22,13 L-22,13Z', '#fff6dc', INK, 2);
+    path(c, 'M-24,-14 L-1,-12 L-1,14 L-24,12Z', '#7a3fc0', INK, 2.4);
+    path(c, 'M24,-14 L1,-12 L1,14 L24,12Z', '#7a3fc0', INK, 2.4);
+    line(c, [0, -12, 0, 14], '#5a2a96', 3);
+    oval(c, -12, 0, 4, 4, '#ffd23e', null);
+    line(c, [6, -6, 18, -7], '#ffd23e', 1.6);
+    line(c, [6, -1, 16, -2], '#ffd23e', 1.6);
+  } else {
+    path(c, 'M-12,-14 L12,-14 L12,14 L-12,14Z', '#7a3fc0', INK, 2.4);
+    line(c, [-8, -14, -8, 14], '#5a2a96', 2);
+    oval(c, 2, -2, 4, 4, '#ffd23e', null);
+  }
+}
+
+function drawPeace(c, x, y, side) {
+  limb(c, [x - 2 * side, y - 3, x - 6 * side, y - 17], 4, SKIN);
+  limb(c, [x + 2 * side, y - 3, x + 5 * side, y - 18], 4, SKIN);
+  oval(c, x, y, 5.6, 5.6, SKIN, INK, 2.4);
+}
+
+function drawClaws(c, x, y) {
+  limb(c, [x + 2, y + 3, x + 6, y + 11], 3.5, SKIN);
+  limb(c, [x + 5, y + 1, x + 10, y + 9], 3.5, SKIN);
+  oval(c, x + 2, y + 1, 5.2, 5.2, SKIN, INK, 2.2);
 }
 
 const SHIRTS = {
