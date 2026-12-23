@@ -35,6 +35,25 @@ const CHAPTER_2 = [
   ['alma', 'map', 'dadbath'], ['alma', 'give', 'dad', 'slip'], ['alma', 'map', 'hall'], ['alma', 'open', 'frontDoor'],
 ];
 
+const CHAPTER_3 = [
+  ['yanai', 'walk', 'toLanding3'], ['yanai', 'walk', 'toBedroom3'], ['yanai', 'open', 'curtains3'], ['yanai', 'pull', 'bed3'],
+  ['yanai', 'pickup', 'chick3'], ['yanai', 'open', 'momDrawer3'], ['yanai', 'pickup', 'flashlight3'],
+  ['yanai', 'look', 'slippers3'], ['yanai', 'talk', 'bathDoor3'], ['yanai', 'look', 'keyhole3'],
+  ['yanai', 'walk', 'toLanding3b'], ['yanai', 'pull', 'redBook3'], ['yanai', 'walk', 'toKids3'],
+  ['yanai', 'pickup', 'magicKit3'], ['yanai', 'open', 'magicKit3'], ['yanai', 'pickup', 'hatInKit3'],
+  ['yanai', 'walk', 'toLanding3'], ['yanai', 'walk', 'stairsDown3'], ['yanai', 'walk', 'toKitchen3'],
+  ['yanai', 'pickup', 'table3'], ['yanai', 'talk', 'mom3'], ['yanai', 'open', 'fridge3'], ['yanai', 'open', 'pantry3'],
+  ['yanai', 'walk', 'toLaundry3'],
+  ['yanai', 'open', 'washer3'], ['yanai', 'pickup', 'washerCloth3'], ['yanai', 'use', 'dryer3', 'wetTablecloth'], ['yanai', 'push', 'dryerButton3'],
+  ['yanai', 'pickup', 'catWand3'], ['yanai', 'pull', 'filter3'], ['yanai', 'push', 'dryerButton3'],
+  ['yanai', 'open', 'dryer3'], ['yanai', 'pickup', 'dryerCloth3'],
+  ['yanai', 'pickup', 'catWand3'], ['yanai', 'use', 'item:magicHat', 'fluffy'], ['yanai', 'use', 'cat3', 'magicHat'], ['yanai', 'pickup', 'wand3'],
+  ['yanai', 'walk', 'toKitchen3b'], ['yanai', 'use', 'table3', 'tablecloth'],
+  ['yanai', 'walk', 'toHall3'], ['yanai', 'walk', 'hallStairs3'], ['yanai', 'walk', 'toBedroom3'],
+  ['yanai', 'use', 'keyhole3', 'wand'], ['yanai', 'use', 'bathDoor3', 'newspaper'], ['yanai', 'use', 'keyhole3', 'wand'],
+  ['yanai', 'pull', 'paperUnder3'], ['yanai', 'use', 'bathDoor3', 'bathKey'],
+];
+
 async function playInGame(chapters) {
   const errors = [];
   const log = [];
@@ -100,12 +119,13 @@ frame.addEventListener('load', async () => {
   const chapters = [
     { chapter: 1, steps: CHAPTER_1, done: "() => G.mode === 'end' && S.chapter === 1" },
     { chapter: 2, steps: CHAPTER_2, done: "() => G.mode === 'end' && $('ending').className === 'done2'" },
+    { chapter: 3, steps: CHAPTER_3, done: "() => S.almaFound && S.team.includes('alma') && actors.yanai.room === 'bath3'" },
   ];
   const code = `(${playInGame})([${chapters.map(c => `{chapter: ${c.chapter}, steps: ${JSON.stringify(c.steps)}, done: ${c.done}}`).join(',')}])`;
   const { results, errors, log } = await w.eval(code);
   const ok = !errors.length && results.length === chapters.length && results.every(r => r.ok);
   const status = document.getElementById('status');
-  status.textContent = ok ? 'PASS: both chapters reach their ending' : 'FAIL';
+  status.textContent = ok ? 'PASS: every chapter reaches its ending' : 'FAIL';
   status.className = ok ? 'pass' : 'fail';
   document.getElementById('summary').textContent = [
     ...results.map(r => `Chapter ${r.chapter}: ${r.ok ? 'ok' : `FAILED. ${r.why}`}`),

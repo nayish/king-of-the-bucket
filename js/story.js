@@ -675,9 +675,10 @@ function hintText() {
 }
 
 const HINT_ROOMS = [
+  ["Mom and Dad's room", "Mom and Dad's room"], ['dryer', 'the laundry room'], ['washing machine', 'the laundry room'],
   ["Dad's bathroom", "Dad's bathroom"], ['PARENTS', "Dad's bathroom"], ["kids' room", "the kids' room"], ['landing', 'the landing'],
   ['hall', 'the hall'], ['kitchen', 'the kitchen'], ['pantry', 'the kitchen'], ['fridge', 'the kitchen'],
-  ['bathroom', 'the bathroom'], ['living room', 'the living room'],
+  ['bathroom', 'the bathroom'], ['living room', 'the living room'], ['laundry room', 'the laundry room'],
 ];
 
 function hintWhoAndWhere(clear) {
@@ -710,7 +711,7 @@ async function giveHint() {
   if (G.mode !== 'play' || G.busy) return skipLine();
   if (hintsLeft() <= 0) return openSettings();
   localStorage.setItem('hintTimes', JSON.stringify([...recentHintTimes(), Date.now()]));
-  const [soft, clear] = S.chapter === 2 ? hintText2() : hintText();
+  const [soft, clear] = { 1: hintText, 2: hintText2, 3: hintText3 }[S.chapter]();
   const steps = [soft, hintWhoAndWhere(clear), clear].filter(Boolean);
   S.hintStep = S.lastHint === clear ? Math.min((S.hintStep || 0) + 1, steps.length - 1) : 0;
   S.lastHint = clear;

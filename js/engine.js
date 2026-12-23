@@ -181,7 +181,8 @@ function drawActor(c, a) {
     return;
   }
   if (a.id === 'negev') {
-    at(c, a.x, a.y, () => drawNegev(c, stateOf(a, G.t)), 1, 1, a.tilt);
+    const k = S.chapter === 3 ? depth(a.y) * 0.62 : 1;
+    at(c, a.x, a.y, () => drawNegev(c, stateOf(a, G.t)), k, k, a.tilt);
     return;
   }
   const k = depth(a.y);
@@ -254,6 +255,7 @@ const FONT = '"Chalkboard SE","Comic Neue","Comic Sans MS",cursive';
 
 function headY(a) {
   if (S.chapter === 2 && a.id === 'negev') return a.y - 250;
+  if (S.chapter === 3 && a.id === 'negev') return a.y - 112 * depth(a.y);
   if (S.chapter === 2 && a.id === 'dad') return S.fairy || S.dadDown ? a.y - 330 * depth(a.y) : 70;
   if (a.id === 'negev') return S.bare ? 92 : 68;
   if (a.id === 'mom') return a.y - 316 * depth(a.y);
@@ -286,16 +288,20 @@ function renderText() {
   const sp = G.speech;
   if (!sp) return;
   const a = actors[sp.id];
-  const here = a.room === (G.viewRoom || active().room);
+  const view = G.viewRoom || active().room;
+  const here = a.room === view;
+  const behind = !here && a.behind && a.behind.room === view ? a.behind : null;
   const size = sp.text === sp.text.toUpperCase() && sp.text.length < 40 ? 27 : 21;
   c.font = `bold ${size}px ${FONT}`;
   c.textAlign = 'center';
   c.lineJoin = 'round';
   const rows = wrap(c, sp.text, 330);
   const half = Math.max(...rows.map(r => c.measureText(r).width)) / 2 + 12;
-  const x = clamp(here ? a.x - G.cam : sp.id === 'negev' ? 940 : 60, half, 960 - half);
+  const offX = sp.id === 'negev' ? 940 : 60;
+  const x = clamp(here ? a.x - G.cam : behind ? behind.x - G.cam : offX, half, 960 - half);
   const lh = size * 1.18;
-  const y = Math.max(size + 6, (here ? headY(a) : 190) - (rows.length - 1) * lh);
+  const offY = behind ? behind.y : 190;
+  const y = Math.max(size + 6, (here ? headY(a) : offY) - (rows.length - 1) * lh);
   rows.forEach((r, i) => {
     c.lineWidth = 7;
     c.strokeStyle = '#14071f';
@@ -486,7 +492,10 @@ function updateUi() {
     b.classList.toggle('suggest', !G.verb && Boolean(G.hover) && b.dataset.verb === G.hover.def);
   }
   $('panel').classList.toggle('busy', G.busy);
-  for (const b of document.querySelectorAll('.kid')) b.classList.toggle('on', b.dataset.kid === S.active);
+  for (const b of document.querySelectorAll('.kid')) {
+    b.classList.toggle('on', b.dataset.kid === S.active);
+    b.classList.toggle('locked', Boolean(S.team) && !S.team.includes(b.dataset.kid));
+  }
   for (const b of document.querySelectorAll('.slot')) b.classList.toggle('on', Boolean(G.item) && b.dataset.item === G.item);
   $('map').hidden = S.chapter !== 2;
 }
@@ -695,7 +704,7 @@ async function switchKid(k) {
     G.busy = false;
     return setVerb(null);
   }
-  if (k === S.active) return undefined;
+  if (k === S.active || (S.team && !S.team.includes(k))) return undefined;
   G.action++;
   const from = active();
   if (from.target) {
@@ -916,7 +925,12 @@ async function cutscene(fn) {
   }
 }
 
-const CHAPTER_NAMES = { 1: 'King of the Bucket', 2: 'The Morning' };
+const CHAPTER_NAMES = { 1: 'King of the Bucket', 2: 'The Morning', 3: 'Hide and Seek' };
+const CHAPTERS = {
+  1: { state: () => freshState(), actors: () => freshActors(), intro: () => intro() },
+  2: { state: () => freshState2(), actors: () => freshActors2(), intro: () => intro2() },
+  3: { state: () => freshState3(), actors: () => freshActors3(), intro: () => intro3() },
+};
 
 async function showChapterCard(chapter) {
   G.fade = 1;
@@ -956,8 +970,8 @@ function drawChapterCard(c) {
 }
 
 function startGame(withIntro, chapter = 1, withCard = true) {
-  S = chapter === 2 ? freshState2() : freshState();
-  actors = chapter === 2 ? freshActors2() : freshActors();
+  S = CHAPTERS[chapter].state();
+  actors = CHAPTERS[chapter].actors();
   Object.assign(G, { mode: 'play', chapterCard: null, cam: 0, fade: 0, zoom: null, outro: null, flying: null, viewRoom: null, verb: null, item: null, speech: null, shake: 0 });
   $('title').hidden = true;
   $('ending').hidden = true;
@@ -972,7 +986,7 @@ function startGame(withIntro, chapter = 1, withCard = true) {
   if (!withIntro) return undefined;
   return cutscene(async () => {
     if (withCard) await showChapterCard(chapter);
-    await (chapter === 2 ? intro2 : intro)();
+    await CHAPTERS[chapter].intro();
   });
 }
 
@@ -1162,7 +1176,7 @@ function restoreGame(saved) {
   if (!saved) return;
   closeSettings();
   startGame(false, saved.S.chapter);
-  S = Object.assign(saved.S.chapter === 2 ? freshState2() : freshState(), saved.S);
+  S = Object.assign(CHAPTERS[saved.S.chapter].state(), saved.S);
   actors = saved.actors;
   for (const a of Object.values(actors)) Object.assign(a, { walk: null, target: null, spinning: false });
   renderInventory();
@@ -1194,6 +1208,7 @@ function boot() {
   $('settings').onclick = openSettings;
   $('titleSettings').onclick = openSettings;
   $('chapter2').hidden = !DEBUG;
+  $('chapter3').hidden = !DEBUG;
   $('pocketPrev').onclick = () => scrollPocket(-1);
   $('pocketNext').onclick = () => scrollPocket(1);
   $('inventory').addEventListener('scroll', updatePocketArrows);
@@ -1219,7 +1234,8 @@ function boot() {
   resize();
   $('start').onclick = () => startGame(true);
   $('chapter2').onclick = () => startGame(true, 2);
+  $('chapter3').onclick = () => startGame(true, 3);
   $('next').onclick = () => startGame(true, 2, false);
-  $('again').onclick = () => startGame(S.chapter === 2, S.chapter);
+  $('again').onclick = () => startGame(S.chapter !== 1, S.chapter);
   requestAnimationFrame(loop);
 }

@@ -2246,7 +2246,7 @@ function landingBack(c) {
     const dark = i * 0.11;
     poly(c, [x, y, 1200, y, 1200, 420, x, 420], `rgb(${168 - i * 18},${120 - i * 14},${78 - i * 9})`, INK, 2);
     poly(c, [x, y, 1200, y, 1200, y + 5, x, y + 5], `rgba(255,220,170,${0.55 - dark})`, null);
-    drawLaundryStack(c, x + 26, y + 1, i, 2 + (i % 2));
+    if (S.chapter !== 3) drawLaundryStack(c, x + 26, y + 1, i, 2 + (i % 2));
   }
   c.fillStyle = lin(c, 0, 330, 0, 420, 'rgba(20,10,30,0)', 'rgba(20,10,30,.55)');
   c.fillRect(900, 330, 300, 90);
