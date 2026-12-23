@@ -177,10 +177,49 @@ const sweep = `(async () => {
     for (const line of missingTasks()) await say('dad', line);
   }
   for (const line of Object.values(TIME_CALLS)) await say('dad', line);
+  for (const [dadGlasses, dadPen] of [[false, false], [false, true], [true, false]]) {
+    S = Object.assign(freshState2(), { dadGlasses, dadPen });
+    await giveSlip('alma');
+  }
   return [...lines.values()];
 })()`;
 
-vm.runInContext(sweep, context).then(lines => {
+function linesInCode(found) {
+  const spoken = new Set(found.map(l => l.text));
+  const extra = [];
+  const add = (id, text) => {
+    if (spoken.has(text) && found.some(l => l.id === id && l.text === text)) return;
+    if (extra.some(l => l.id === id && l.text === text)) return;
+    extra.push({ id, text });
+  };
+  const names = KIDS_OF_STORY.map(k => vm.runInContext('NAMES', context)[k]);
+  for (const file of ['story', 'chapter2', 'engine']) {
+    const src = fs.readFileSync(path.join(root, 'js', `${file}.js`), 'utf8');
+    const literal = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
+    let m;
+    while ((m = literal.exec(src))) {
+      const raw = (m[1] ?? m[2] ?? m[3]).replace(/\\(['"])/g, '$1');
+      if (!/[a-z]/i.test(raw) || !/\s/.test(raw) || !/[.!?]["']?$/.test(raw.trim())) continue;
+      const before = src.slice(Math.max(0, m.index - 160), m.index);
+      if (/(text: |textContent = |return )$/.test(before) && !/say\([^)]*$/.test(before)) continue;
+      const fn = [...src.slice(0, m.index).matchAll(/\n(?:async )?function (\w+)\(/g)].pop();
+      const named = before.match(/say\(\s*'(\w+)',\s*$/);
+      const who = named ? [named[1]] : fn && fn[1] === 'hintText2' ? ['dad'] : KIDS_OF_STORY;
+      let texts = [raw];
+      if (m[3] != null && raw.includes('${')) {
+        if (raw.replace(/\$\{NAMES\[[^\]]+\]\}/g, '').includes('${')) continue;
+        texts = names.map(n => raw.replace(/\$\{NAMES\[[^\]]+\]\}/g, n));
+      }
+      for (const text of texts) for (const part of text.split('|')) for (const id of who) add(id, part);
+    }
+  }
+  return extra.filter(l => !spoken.has(l.text) || !found.some(f => f.text === l.text));
+}
+
+const KIDS_OF_STORY = ['alma', 'omer', 'yanai'];
+
+vm.runInContext(sweep, context).then(found => {
+  const lines = [...found, ...linesInCode(found)];
   fs.writeFileSync(process.argv[2], JSON.stringify(lines, null, 1));
   const count = {};
   for (const l of lines) count[l.id] = (count[l.id] || 0) + 1;
