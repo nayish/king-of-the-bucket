@@ -457,7 +457,7 @@ function drawSkirt(c, hip, foot, bob, s) {
   paint(c, null, INK, 2.5, p);
 }
 
-const IDLE_AFTER = 120;
+const IDLE_AFTER = [30, 40];
 const IDLE_LENGTH = 6.5;
 
 function idleBlend(t) {

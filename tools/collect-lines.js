@@ -203,7 +203,7 @@ function linesInCode(found) {
       const before = src.slice(Math.max(0, m.index - 160), m.index);
       if (/(text: |textContent = |return )$/.test(before) && !/say\([^)]*$/.test(before)) continue;
       const fn = [...src.slice(0, m.index).matchAll(/\n(?:async )?function (\w+)\(/g)].pop();
-      const named = before.match(/say\(\s*'(\w+)',\s*$/);
+      const named = before.match(/(?:say|textMessage)\(\s*'(\w+)',\s*$/);
       const who = named ? [named[1]] : fn && fn[1] === 'hintText2' ? ['dad'] : KIDS_OF_STORY;
       let texts = [raw];
       if (m[3] != null && raw.includes('${')) {

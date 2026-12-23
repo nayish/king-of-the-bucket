@@ -850,31 +850,36 @@ Object.assign(ITEM_INFO, {
 });
 
 ITEM_INFO.phone.on.use = k => (S.chapter === 2 ? usePhone2(k) : run(DEFAULTS.use, k));
+ITEM_INFO.spinner.on.use = k => (S.chapter === 2 && actors.negev.room === actors[k].room ? hypnotise(k) : spinSpinner(k));
 
 async function usePhone2(k) {
   if (S.songAsked && !S.knowsSong) return textMom(k);
   return phoneInTheMorning(k);
 }
 
+async function textMessage(id, text) {
+  G.phone = G.phone || [];
+  Sound.play(id === 'mom' ? 'chime' : 'click');
+  G.phone.push({ mom: id === 'mom', text });
+  await say(id, text);
+}
+
 async function textMom(k) {
   active().hold = 'phone';
-  G.phone = [{ mom: false, text: 'Negev wants the Cheerios song. What are the words? HELP.' }];
-  await say(k, 'Texting Mom: "Negev wants the Cheerios song. What are the words? HELP."');
+  await say(k, 'Emergency. I am texting Mom.');
+  await textMessage(k, 'Negev wants the Cheerios song. What are the words? HELP.');
+  G.phone = null;
   await say('dad', 'ALMA! NO PHONE IN THE MORNING!');
   await say(k, 'It is for MOM! It is an EMERGENCY!');
   await say('dad', '...Fine. Say hi from me.');
-  Sound.play('chime');
-  G.phone.push({ mom: true, text: 'Cheerio, cheerio, round and round they go. One for the tummy and one for the toe!' });
-  await wait(2600);
-  Sound.play('chime');
-  G.phone.push({ mom: true, text: 'Tell Dad the lunchboxes are empty. Love you all!' });
-  await wait(2600);
+  await textMessage(k, 'Dad says hi.');
+  await textMessage('mom', 'Cheerio, cheerio, round and round they go. One for the tummy and one for the toe!');
+  await textMessage('mom', 'Tell Dad the lunchboxes are empty. Love you all!');
   G.phone = null;
   await say(k, 'The lunchboxes. ...A bit late, Mom.');
   active().hold = null;
   S.knowsSong = true;
 }
-ITEM_INFO.spinner.on.useWith = { any: { all: 'The spinner only spins. It does not do anything else. That is its beauty.' } };
 
 async function phoneInTheMorning(k) {
   active().hold = 'phone';
@@ -1850,7 +1855,7 @@ SPOTS.push(
         return say(k, 'He threw it back. Rude, but fair.');
       },
     },
-    useWith: { spinner: hypnotise, negevShoes: putNegevShoes, cheerios: feedCheerios, milkBottle: giveBottle },
+    useWith: { phone: usePhone2, negevShoes: putNegevShoes, cheerios: feedCheerios, milkBottle: giveBottle },
   }),
   kitchenSpot('clock', 'kitchen clock', [974, 64, 72, 72], [1010, 364], 'look', {
     look: k => say(k, `${clockTime(S.minute)}. The bus comes at 7:30.`),
@@ -1944,7 +1949,7 @@ function hintText2() {
       if (S.holder && actors[S.holder].spinning) return ['He is hypnotised! Quick!', `Switch to another kid in the kitchen and GIVE Negev his shoes.`];
       const spinner = someone('spinner');
       if (spinner && spinner !== 'omer') return ['Only Omer can do the triple-spin.', `GIVE the spinner to Omer. He should USE it with Negev, then another kid GIVES Negev his shoes.`];
-      if (spinner) return ['Negev hates shoes. Distract him with something spinny.', 'Omer should USE the spinner with Negev, then another kid GIVES him his shoes.'];
+      if (spinner) return ['Negev hates shoes. Distract him with something spinny.', 'Omer should USE the spinner next to Negev, then another kid GIVES him his shoes.'];
       if (S.toybox) return ['A spinner would distract him!', 'PICK UP the fidget spinner from the toy box.'];
       return ['Negev hates shoes. He needs a distraction. Check the toy box.', 'OPEN the toy box in your room.'];
     }
@@ -3793,41 +3798,58 @@ $('map').onclick = openMap;
 boot();
 
 function drawPhone(c, messages) {
-  const w = 360;
+  const w = 270;
   const x = 480 - w / 2;
+  const top = 16;
+  const most = 360;
+  const shape = (left, y, width, height, radius, fill, width2 = 3) => {
+    c.beginPath();
+    c.roundRect(left, y, width, height, radius);
+    c.fillStyle = fill;
+    c.fill();
+    c.lineWidth = width2;
+    c.strokeStyle = INK;
+    c.stroke();
+  };
   c.save();
   c.font = `bold 17px ${FONT}`;
+  let bubbles = messages.map(m => ({ ...m, rows: wrap(c, m.text, w - 92) }));
+  const heightOf = list => list.reduce((sum, b) => sum + b.rows.length * 21 + 26, 0);
+  while (bubbles.length > 1 && heightOf(bubbles) > most) bubbles = bubbles.slice(1);
+  const screen = Math.max(300, 64 + heightOf(bubbles) + 8);
+  c.translate(480, top);
+  c.rotate(-0.025);
+  c.translate(-480, -top);
+  shape(x - 14, top, w + 28, screen + 46, 34, '#2a1430', 4.5);
+  shape(480 - 30, top + 9, 60, 9, 4.5, '#14080f', 2);
+  shape(x, top + 26, w, screen, 16, '#fff6dc', 3);
+  c.save();
+  c.beginPath();
+  c.roundRect(x, top + 26, w, 52, [16, 16, 0, 0]);
+  c.fillStyle = '#f3c6d8';
+  c.fill();
+  c.restore();
+  line(c, [x, top + 78, x + w, top + 78], INK, 2.4);
+  oval(c, x + 30, top + 52, 16, 16, '#7fc4b8', INK, 2.4);
+  path(c, `M${x + 30},${top + 60} C${x + 18},${top + 50} ${x + 24},${top + 40} ${x + 30},${top + 48} C${x + 36},${top + 40} ${x + 42},${top + 50} ${x + 30},${top + 60}Z`, '#e2503f', null);
+  c.font = `bold 22px ${FONT}`;
   c.textAlign = 'left';
-  const bubbles = messages.map(m => ({ ...m, rows: wrap(c, m.text, w - 120) }));
-  const h = 74 + bubbles.reduce((sum, b) => sum + b.rows.length * 21 + 22, 0);
-  c.fillStyle = '#2a1430';
-  c.beginPath();
-  c.roundRect(x - 10, 12, w + 20, h + 20, 28);
-  c.fill();
-  c.fillStyle = '#fff6dc';
-  c.beginPath();
-  c.roundRect(x, 22, w, h, 20);
-  c.fill();
-  c.fillStyle = '#7a3fc0';
-  c.beginPath();
-  c.roundRect(x, 22, w, 40, [20, 20, 0, 0]);
-  c.fill();
-  c.fillStyle = '#fff6dc';
-  c.textAlign = 'center';
-  c.fillText('Mom', 480, 49);
-  let y = 78;
+  c.fillStyle = INK;
+  c.fillText('Mom', x + 56, top + 60);
+  c.font = `bold 17px ${FONT}`;
+  let y = top + 92;
   for (const b of bubbles) {
-    const width = Math.max(...b.rows.map(r => c.measureText(r).width)) + 24;
-    const bx = b.mom ? x + 14 : x + w - 14 - width;
-    const bh = b.rows.length * 21 + 12;
-    c.fillStyle = b.mom ? '#e8dcf4' : '#5cb0ff';
-    c.beginPath();
-    c.roundRect(bx, y, width, bh, 12);
-    c.fill();
-    c.fillStyle = '#2a1430';
-    c.textAlign = 'left';
-    b.rows.forEach((r, i) => c.fillText(r, bx + 12, y + 22 + i * 21));
-    y += bh + 10;
+    const width = Math.max(...b.rows.map(r => c.measureText(r).width)) + 26;
+    const bh = b.rows.length * 21 + 14;
+    const bx = b.mom ? x + 16 : x + w - 16 - width;
+    const tail = b.mom ? bx + 14 : bx + width - 14;
+    const side = b.mom ? -1 : 1;
+    const fill = b.mom ? '#ffffff' : '#8fd0ff';
+    path(c, `M${tail - 8 * side},${y + bh - 4} L${tail + 10 * side},${y + bh + 9} L${tail + 6 * side},${y + bh - 8}Z`, fill, INK, 2.4);
+    shape(bx, y, width, bh, 14, fill, 2.4);
+    c.fillStyle = INK;
+    b.rows.forEach((r, i) => c.fillText(r, bx + 13, y + 24 + i * 21));
+    y += bh + 12;
   }
   c.restore();
 }

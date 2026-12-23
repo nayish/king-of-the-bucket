@@ -1,6 +1,7 @@
 const ITEM_INFO = {
   spinner: {
     name: 'fidget spinner',
+    useAtOnce: true,
     on: {
       look: {
         alma: 'A fidget spinner. Scientists say it helps you focus. I read that while spinning it.',

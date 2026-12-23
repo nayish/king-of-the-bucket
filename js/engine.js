@@ -53,6 +53,7 @@ function idleTime(a) {
 
 function noteInput() {
   G.idleSince = G.t;
+  G.idleAfter = lerp(IDLE_AFTER[0], IDLE_AFTER[1], Math.random());
   G.idle = null;
 }
 
@@ -62,7 +63,7 @@ function updateIdle() {
     if (G.t - G.idle > IDLE_LENGTH) noteInput();
     return;
   }
-  if (G.t - G.idleSince < IDLE_AFTER) return;
+  if (G.t - G.idleSince < G.idleAfter) return;
   G.idle = G.t;
   G.idlePick = Object.fromEntries(KIDS.map(k => {
     const moves = Object.keys(IDLE_MOVES[k]).filter(m => !G.idlePick || m !== G.idlePick[k]);
@@ -281,7 +282,7 @@ function renderText() {
       c.fillText(h.label(), clamp(cx, 60, 900), cy - 13);
     }
   }
-  if (G.phone) drawPhone(c, G.phone);
+  if (G.phone) return drawPhone(c, G.phone);
   const sp = G.speech;
   if (!sp) return;
   const a = actors[sp.id];
@@ -574,6 +575,7 @@ function clickItem(item) {
     }
     return act('use', itemSpot(item), G.item);
   }
+  if (G.verb !== 'give' && ITEM_INFO[item].useAtOnce) return act('use', itemSpot(item));
   if (!G.verb || G.verb === 'use' || G.verb === 'give') {
     G.verb = G.verb || 'use';
     G.item = item;

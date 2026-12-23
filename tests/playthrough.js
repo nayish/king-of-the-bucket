@@ -25,13 +25,13 @@ const CHAPTER_2 = [
   ['alma', 'map', 'kitchen'],
   ['alma', 'pickup', 'stoolBasket'], ['alma', 'use', 'fridge', 'stool'], ['alma', 'use', 'item:flashlight', 'batteries'],
   ['alma', 'use', 'pantry', 'flashlight'], ['alma', 'pickup', 'catFood'], ['alma', 'pickup', 'bread'], ['alma', 'pickup', 'slip'], ['alma', 'pickup', 'basket'],
-  ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'item:phone'], ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'sink', 'bottle'],
+  ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'negev', 'phone'], ['alma', 'give', 'negev', 'cheerios'], ['alma', 'use', 'sink', 'bottle'],
   ['alma', 'walk', 'toHall'], ['alma', 'use', 'bowl', 'catFood'], ['alma', 'pickup', 'keys'], ['alma', 'pickup', 'daycareBag'], ['alma', 'walk', 'toKitchenArch'],
   ['alma', 'open', 'fridge'], ['alma', 'pickup', 'milk'], ['alma', 'pickup', 'lunches'], ['alma', 'pickup', 'jam'],
   ['alma', 'use', 'item:milk', 'bottle'], ['alma', 'use', 'warmer', 'milkBottle'], ['alma', 'give', 'negev', 'milkBottle'],
   ['omer', 'map', 'kitchen'], ['alma', 'give', 'kid:omer', 'jam'], ['omer', 'open', 'item:jam'], ['omer', 'give', 'kid:alma', 'jam'],
   ['alma', 'use', 'item:bread', 'jam'], ['alma', 'use', 'item:lunches', 'sandwiches'],
-  ['omer', 'use', 'negev', 'spinner'], ['alma', 'give', 'negev', 'negevShoes'],
+  ['omer', 'use', 'item:spinner'], ['alma', 'give', 'negev', 'negevShoes'],
   ['alma', 'map', 'dadbath'], ['alma', 'give', 'dad', 'slip'], ['alma', 'map', 'hall'], ['alma', 'open', 'frontDoor'],
 ];
 
