@@ -1178,7 +1178,7 @@ function restoreGame(saved) {
   startGame(false, saved.S.chapter);
   S = Object.assign(CHAPTERS[saved.S.chapter].state(), saved.S);
   actors = saved.actors;
-  for (const a of Object.values(actors)) Object.assign(a, { walk: null, target: null, spinning: false });
+  for (const a of Object.values(actors)) Object.assign(a, { walk: null, target: null, spinning: false, hold: null });
   renderInventory();
   updateUi();
   snapCam();
