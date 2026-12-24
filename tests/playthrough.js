@@ -52,6 +52,7 @@ const CHAPTER_3 = [
   ['yanai', 'walk', 'toHall3'], ['yanai', 'walk', 'hallStairs3'], ['yanai', 'walk', 'toBedroom3'],
   ['yanai', 'use', 'keyhole3', 'wand'], ['yanai', 'use', 'bathDoor3', 'newspaper'], ['yanai', 'use', 'keyhole3', 'wand'],
   ['yanai', 'pull', 'paperUnder3'], ['yanai', 'use', 'bathDoor3', 'bathKey'],
+  ['alma', 'walk', 'toBedroom3b'], ['alma', 'walk', 'toBath3'],
 ];
 
 async function playInGame(chapters) {
@@ -119,7 +120,7 @@ frame.addEventListener('load', async () => {
   const chapters = [
     { chapter: 1, steps: CHAPTER_1, done: "() => G.mode === 'end' && S.chapter === 1" },
     { chapter: 2, steps: CHAPTER_2, done: "() => G.mode === 'end' && $('ending').className === 'done2'" },
-    { chapter: 3, steps: CHAPTER_3, done: "() => S.almaFound && S.team.includes('alma') && actors.yanai.room === 'bath3'" },
+    { chapter: 3, steps: CHAPTER_3, done: "() => S.almaFound && S.team.includes('alma') && actors.alma.room === 'bath3' && !actors.alma.hold" },
   ];
   const code = `(${playInGame})([${chapters.map(c => `{chapter: ${c.chapter}, steps: ${JSON.stringify(c.steps)}, done: ${c.done}}`).join(',')}])`;
   const { results, errors, log } = await w.eval(code);

@@ -10,7 +10,7 @@ const freshState3 = () => ({
 });
 
 const freshActors3 = () => ({
-  alma: Object.assign(newActor('alma', 'away', 820, 372), { hold: 'almaBook', behind: { room: 'bedroom3', x: 1014, y: 150 } }),
+  alma: Object.assign(newActor('alma', 'away', 820, 372), { behind: { room: 'bedroom3', x: 1014, y: 150 } }),
   omer: newActor('omer', 'away', 0, 372),
   yanai: newActor('yanai', 'kids3', 1150, 384),
   negev: newActor('negev', 'away', 0, 340),
@@ -884,10 +884,11 @@ async function useBathKey(k) {
   Sound.play('slide');
   S.almaFound = true;
   delete actors.alma.behind;
-  Object.assign(actors.alma, { room: 'bath3', x: 800, y: 372, face: -1 });
+  Object.assign(actors.alma, { room: 'bath3', x: 800, y: 372, face: -1, hold: 'almaBook' });
   await wait(300);
   await say(k, 'FOUND YOU!');
   await say('alma', 'Noooo! I was at the good part!');
+  actors.alma.hold = null;
   await say('alma', 'How did you even open the door?');
   await say(k, 'Magic.');
   await say('alma', 'Fine. I am on your team now. Let us find Omer.');
@@ -1118,6 +1119,7 @@ const goKids3 = () => enterRoom(active(), 'kids3', 92, 374, 1);
 const goLanding3FromKids = () => enterRoom(active(), 'landing3', 80, 364, 1);
 const goLanding3FromBedroom = () => enterRoom(active(), 'landing3', 236, 364, 1);
 const goLanding3FromStairs = () => enterRoom(active(), 'landing3', 860, 366, -1);
+const goBath3 = () => enterRoom(active(), 'bath3', 160, 374, 1);
 const goBedroom3FromBath = () => enterRoom(active(), 'bedroom3', 1000, 372, -1);
 const goHall3FromStairs = () => enterRoom(active(), 'hall3', 560, 368, -1);
 const goHall3FromKitchen = () => enterRoom(active(), 'hall3', 110, 376, 1);
@@ -1291,7 +1293,11 @@ SPOTS.push(
     look: k => say(k, S.knocked ? 'Alma is in there. Humming. Reading. Winning.' : 'The bathroom door. Closed. Somebody is humming in there.'),
     open: openBathDoor, talk: knockBath, push: openBathDoor, pull: openBathDoor,
     useWith: { newspaper: slidePaper, wand: pokeKeyhole, bathKey: useBathKey },
-  }),
+  }, { when: () => !S.almaFound }),
+  bedroomSpot('toBath3', 'bathroom', [944, 66, 142, 258], [1000, 372, 1], 'open', {
+    walk: goBath3, open: goBath3, use: goBath3,
+    look: { all: 'The bathroom. Unlocked now. Thanks to magic.' },
+  }, { when: () => S.almaFound }),
 
   bath3Spot('toBedroom3b', 'bedroom', [14, 66, 124, 258], [80, 362, -1], 'open', {
     walk: goBedroom3FromBath, open: goBedroom3FromBath, use: goBedroom3FromBath,
