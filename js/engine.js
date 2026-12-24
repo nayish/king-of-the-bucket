@@ -1184,6 +1184,33 @@ function restoreGame(saved) {
   snapCam();
 }
 
+async function packCode(text, stream) {
+  const piped = new Blob([text]).stream().pipeThrough(stream);
+  return new Uint8Array(await new Response(piped).arrayBuffer());
+}
+
+async function copySaveCode() {
+  const bytes = await packCode(JSON.stringify({ S, actors }), new CompressionStream('deflate-raw'));
+  const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  $('saveCodeText').value = code;
+  $('saveCodeText').select();
+  navigator.clipboard?.writeText(code).catch(() => {});
+  $('copyCode').textContent = 'Copied!';
+  setTimeout(() => ($('copyCode').textContent = 'Copy code'), 1200);
+}
+
+async function loadSaveCode() {
+  const code = $('saveCodeText').value.trim().replace(/-/g, '+').replace(/_/g, '/');
+  try {
+    const bytes = Uint8Array.from(atob(code), ch => ch.charCodeAt(0));
+    const json = new TextDecoder().decode(await packCode(bytes, new DecompressionStream('deflate-raw')));
+    restoreGame(JSON.parse(json));
+  } catch {
+    $('loadCode').textContent = 'Bad code';
+    setTimeout(() => ($('loadCode').textContent = 'Load code'), 1200);
+  }
+}
+
 function newGame() {
   const b = $('newGame');
   if (!b.dataset.armed) {
@@ -1209,6 +1236,9 @@ function boot() {
   $('titleSettings').onclick = openSettings;
   $('chapter2').hidden = !DEBUG;
   $('chapter3').hidden = !DEBUG;
+  $('saveCode').hidden = !DEBUG;
+  $('copyCode').onclick = copySaveCode;
+  $('loadCode').onclick = loadSaveCode;
   $('pocketPrev').onclick = () => scrollPocket(-1);
   $('pocketNext').onclick = () => scrollPocket(1);
   $('inventory').addEventListener('scroll', updatePocketArrows);

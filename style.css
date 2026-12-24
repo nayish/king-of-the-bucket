@@ -146,6 +146,11 @@ button:focus-visible { outline: 3px solid #ffe45c; outline-offset: 2px; }
 #mapKey { color: #ffeec2; font-size: 16px; font-weight: 700; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #settingsMenu #closeSettings { display: block; margin: 16px auto 0; padding: 10px 34px; font-size: 20px; background: #ffd23e; color: #2a1430; border: 3px solid #2a1430; border-bottom-width: 6px; border-radius: 16px; }
+#saveCode { margin-top: 14px; display: flex; gap: 10px; align-items: stretch; }
+#saveCodeText { flex: 1; font: 12px monospace; padding: 6px 8px; border: 3px solid #2a1430; border-radius: 12px; background: #fff6dc; color: #2a1430; resize: none; }
+#saveCode div { display: flex; flex-direction: column; gap: 6px; }
+#saveCode button { padding: 5px 14px; font-size: 15px; background: #9df0dc; color: #2a1430; border: 3px solid #2a1430; border-bottom-width: 5px; border-radius: 12px; }
+#saveCode button:hover { transform: translateY(-2px); }
 #settingsMenu #closeSettings:hover { transform: translateY(-2px); }
 
 #panel {
