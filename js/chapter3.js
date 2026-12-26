@@ -13,7 +13,7 @@ const freshState3 = () => ({
 
 const freshActors3 = () => ({
   alma: Object.assign(newActor('alma', 'away', 820, 372), { behind: { room: 'bedroom3', x: 1014, y: 150 } }),
-  omer: Object.assign(newActor('omer', 'away', 975, 372), { behind: { room: 'yard3', x: 840, y: 60 } }),
+  omer: Object.assign(newActor('omer', 'away', 975, 372), { behind: { room: 'yard3', x: 840, y: 60, lookUp: true } }),
   yanai: newActor('yanai', 'kids3', 1150, 384),
   negev: newActor('negev', 'away', 0, 340),
   dad: newActor('dad', 'away', 0, 372),
@@ -27,9 +27,12 @@ async function swing(id, to, sound = 'door') {
   const from = S.doors[id] || 0;
   if (from === to) return;
   Sound.play(sound);
-  await tween(380, q => {
-    S.doors[id] = lerp(from, to, q);
+  const wobble = (id === 'washer' || id === 'dryer') && to > from;
+  await tween(wobble ? 620 : 380, q => {
+    const settle = wobble ? Math.sin(q * Math.PI * 3) * 0.14 * (1 - q) : 0;
+    S.doors[id] = lerp(from, to, wobble ? 1 - (1 - q) ** 3 : q) + settle;
   });
+  S.doors[id] = to;
 }
 
 async function sparkle(room, x, y) {

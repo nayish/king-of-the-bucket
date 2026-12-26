@@ -394,6 +394,14 @@ function drawKid(c, id, s) {
     front = [-30, sh - 44, -6];
   }
   if (s.hold) back = [34, sh + 14 + talkLift, 6];
+  if (s.pose === 'talkie') back = [24, sh - 24, 3];
+  if (s.pose === 'eat') back = [22, sh - 30 + Math.sin(s.t * 14) * 4, 3];
+  if (s.pose === 'poke') back = [40 + Math.sin(s.t * 16) * 5, sh - 66 - Math.sin(s.t * 16) * 5, 2];
+  if (s.pose === 'climb') {
+    const reach = Math.sin(s.t * 9) * 12;
+    back = [24, sh - 46 + reach, 6];
+    front = [-26, sh - 46 - reach, -6];
+  }
   if (s.spin != null) back = [34, sh - 2, 4];
   if (move) {
     back = blendArm(back, move.back, move.blend);
@@ -412,6 +420,7 @@ function drawKid(c, id, s) {
   path(c, `M-21,${sh + 12} L-18,${hip + 3} C-13,${hip + 6} -8,${hip + 6} -5,${hip + 6} C-12,${hip - 10} -13,${sh + 20} -11,${sh + 6}Z`, '#4b3b86', null);
   c.restore();
   SHIRTS[id](c, sh, hip, s);
+  if (s.crumbs) for (const [x, y] of [[-9, sh + 18], [7, sh + 26], [-2, sh + 38], [12, sh + 12], [-14, sh + 32]]) oval(c, x, y, 2.4, 2, '#f2d27a', INK, 0.8);
 
   const face = move ? { ...s, mouth: move.mouth ?? s.mouth, lookX: move.lookX ?? s.lookX, lookY: move.lookY ?? s.lookY, tongue: move.tongue, pout: move.pout, fierce: move.fierce } : s;
   at(c, 2, b.head - sh + sh + (s.talk ? Math.sin(s.t * 10) * 1 : 0), () => HEADS[id](c, face), 1, 1, (s.tilt || 0) + (move ? move.tilt || 0 : 0) + (s.talk ? Math.sin(s.t * 5) * 0.03 : 0));
@@ -1022,8 +1031,11 @@ function drawMom(c, s) {
   }
   c.save();
   c.translate(0, bob);
+  const clap = s.pose === 'clap' ? Math.abs(Math.sin(s.t * 9)) : null;
+  if (clap != null) c.rotate(0.05);
   const wave = s.talk ? Math.sin(s.t * 6) * 6 : 0;
-  drawArm(c, 15, -154, s.talk ? 42 : 30, s.talk ? -178 + wave : -102, 6, SCRUBS);
+  if (clap != null) drawArm(c, 15, -154, 30 + clap * 10, -150 - clap * 4, 6, SCRUBS);
+  else drawArm(c, 15, -154, s.talk ? 42 : 30, s.talk ? -178 + wave : -102, 6, SCRUBS);
   limb(c, [2, -162, 2, -176], 8, SKIN_DARK);
   path(c, 'M-12,-166 C-20,-164 -22,-154 -22,-146 C-21,-128 -17,-116 -18,-102 L-20,-80 C-8,-75 10,-75 22,-80 L20,-102 C19,-116 23,-128 23,-146 C23,-155 21,-164 14,-166 L2,-148Z', lin(c, -22, 0, 22, 0, SCRUBS_DARK, SCRUBS, '#b4d4d8'));
   path(c, 'M-7,-166 L2,-148 L10,-166Z', SKIN, INK, 2);
@@ -1034,8 +1046,10 @@ function drawMom(c, s) {
   path(c, 'M5,-137 L17,-137 L17,-121 L5,-121Z', '#fffdf6', INK, 1.6);
   path(c, 'M5,-137 L17,-137 L17,-133 L5,-133Z', '#ff9b3d', null);
   oval(c, 9, -127, 2.2, 2.6, '#c9a07c', null);
-  at(c, 2, -208, () => drawMomHead(c, s), 0.85, 0.9);
-  drawArm(c, -15, -152, -27, -100, -6, SCRUBS);
+  const laugh = clap != null ? { ...s, talk: true, mouth: 0.55 + clap * 0.3 } : s;
+  at(c, 2, -208, () => drawMomHead(c, laugh), 0.85, 0.9, clap != null ? Math.sin(s.t * 4) * 0.05 : 0);
+  if (clap != null) drawArm(c, -15, -152, 24 - clap * 10, -146 + clap * 4, -6, SCRUBS);
+  else drawArm(c, -15, -152, -27, -100, -6, SCRUBS);
   c.restore();
 }
 

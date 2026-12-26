@@ -13,7 +13,14 @@ const YARD_FAN = [820, 352];
 const YARD_POPCORN = [880, 354];
 const YARD_SOCKET = [168, 246];
 
-function drawDeskFan(c, spin, tilt = 0) {
+const bounceOut = q => {
+  if (q < 1 / 2.75) return 7.5625 * q * q;
+  if (q < 2 / 2.75) return 7.5625 * (q -= 1.5 / 2.75) * q + 0.75;
+  if (q < 2.5 / 2.75) return 7.5625 * (q -= 2.25 / 2.75) * q + 0.9375;
+  return 7.5625 * (q -= 2.625 / 2.75) * q + 0.984375;
+};
+
+function drawDeskFan(c, spin, turn = 0) {
   poly(c, [-18, 0, 18, 0, 14, -7, -14, -7], '#5c6a80', INK, 2);
   limb(c, [0, -7, 0, -30], 5, '#7a889e');
   at(c, 0, -46, () => {
@@ -25,7 +32,7 @@ function drawDeskFan(c, spin, tilt = 0) {
     }
     oval(c, 0, 0, 12, 12, null, 'rgba(42,20,48,.3)', 1);
     oval(c, 0, 0, 4.5, 4.5, '#e2503f', INK, 1.4);
-  }, 1, 1, tilt);
+  }, 1 - Math.min(0.5, Math.abs(turn) * 0.5), 1, turn);
 }
 
 function drawCordCoil(c) {
@@ -145,9 +152,25 @@ ITEMS.magicHat = c => {
 async function loadChick(k) {
   if (S.hatLoaded) return say(k, 'Fluffy is in there. The hat is full.');
   lose(k, 'windupChick');
+  const a = active();
+  const x = a.x + 50 * a.face;
+  const y = a.y - 10;
+  Sound.play('crank');
+  await tween(600, q => {
+    G.flying = { id: 'windupChick', x: x + Math.sin(q * 6) * 4, y: y - Math.abs(Math.sin(q * Math.PI * 4)) * 10, r: 0, s: 0.9 };
+  });
+  await tween(260, q => {
+    G.flying = { id: 'windupChick', x, y, r: q * 1.6 * a.face, s: 0.9 };
+  });
+  Sound.play('thud');
+  await say(k, 'It fell over. It ALWAYS falls over.');
+  await tween(380, q => {
+    G.flying = { id: 'windupChick', x: lerp(x, a.x + 30 * a.face, q), y: lerp(y, a.y - 110, q) - Math.sin(q * Math.PI) * 40, r: 1.6 * a.face * (1 - q), s: 0.9 - q * 0.3 };
+  });
+  G.flying = null;
   S.hatChick = true;
   renderInventory();
-  return say(k, 'Chick goes in the hat. When I say the magic word, out it hops.');
+  return say(k, 'In the hat you go. When I say the magic word, out it hops.');
 }
 
 async function joinFanAndCord(k) {
@@ -161,10 +184,19 @@ async function overWalkie(k, lines) {
   const a = actors[k];
   Sound.play('buzz');
   actors.omer.behind = { room: a.room, x: a.x + 70 * a.face, y: a.y - 250 };
+  a.hold = 'walkie';
+  a.pose = 'talkie';
+  G.walkieFrom = k;
   try {
-    for (const [who, text] of lines) await say(who, text);
+    for (const [who, text] of lines) {
+      if (who === 'omer') Sound.play('buzz');
+      await say(who, text);
+    }
   } finally {
-    actors.omer.behind = { room: 'yard3', x: 840, y: 60 };
+    actors.omer.behind = { room: 'yard3', x: 840, y: 60, lookUp: true };
+    a.hold = null;
+    a.pose = null;
+    G.walkieFrom = null;
   }
 }
 
@@ -214,10 +246,39 @@ async function spotSneakers(k) {
   return say(k, 'Omer\'s sneakers are gone. He is outside. The back door is in the laundry room.');
 }
 
+async function jumpFor(a, times, height) {
+  a.pose = 'up';
+  for (let i = 0; i < times; i++) {
+    await tween(380, q => {
+      a.lift = Math.sin(q * Math.PI) * height;
+    });
+    a.lift = 0;
+    Sound.play('thud');
+    a.squash = 0.12;
+    await wait(90);
+    a.squash = 0;
+  }
+  a.pose = null;
+}
+
 async function takeBackKey(k) {
-  if (k !== 'alma') return say(k, 'I jump... I jump... Too high. I am small but my jumps are big. Not big enough.');
+  const a = active();
+  if (k !== 'alma') {
+    await jumpFor(a, 2, 34);
+    return say(k, 'I jump... I jump... Too high. I am small but my jumps are big. Not big enough.');
+  }
+  a.pose = 'up';
+  await tween(260, q => {
+    a.lift = q * 7;
+  });
+  await wait(250);
   S.backKey = 'taken';
   gain(k, 'backKey');
+  await tween(200, q => {
+    a.lift = 7 * (1 - q);
+  });
+  a.lift = 0;
+  a.pose = null;
   return say(k, 'Got it. Being tall is a superpower. A small one.');
 }
 
@@ -230,7 +291,7 @@ async function unlockBackDoor(k) {
 }
 
 async function goYard3(k) {
-  if (!S.omerFound) actors.omer.behind = { room: 'yard3', x: 840, y: 60 };
+  if (!S.omerFound) actors.omer.behind = { room: 'yard3', x: 840, y: 60, lookUp: true };
   await enterRoom(active(), 'yard3', 92, 374, 1);
   if (S.inYard) return undefined;
   S.inYard = true;
@@ -255,8 +316,17 @@ async function takeCord(k) {
 
 async function knockPopcorn(k) {
   if (k !== 'alma') return say(k, 'I poke and poke... Even with a wand I am too short. Alma plus a wand would reach.');
-  S.popcorn = 'bag';
   const a = active();
+  a.hold = 'wand';
+  a.pose = 'poke';
+  await tween(180, q => {
+    a.lift = q * 7;
+  });
+  await say(k, 'Poke... poke... POKE!');
+  a.hold = null;
+  a.pose = null;
+  a.lift = 0;
+  S.popcorn = 'bag';
   Sound.play('pop');
   await tween(500, q => {
     G.flying = { id: 'popcornBag', x: lerp(KITCHEN_SHIFT + 75, a.x, q), y: lerp(100, a.y - 150, q) - Math.sin(q * Math.PI) * 30, r: q * 5, s: 0.8 };
@@ -274,6 +344,7 @@ async function reachPopcorn(k) {
 function endShow() {
   if (!S.momWatching) return;
   S.momWatching = false;
+  actors.mom.pose = null;
   actors.yanai.inv.push('windupChick');
   renderInventory();
 }
@@ -300,6 +371,7 @@ async function magicShow(k) {
   await sparkle('kitchen3', mom.x + 80, 300);
   Sound.play('crank');
   S.momWatching = true;
+  mom.pose = 'clap';
   await say('mom', 'Ha! Bravo! How does it DO that?');
   await say(k, 'A magician never tells. Keep watching. And do NOT look behind you.');
   return say('mom', 'I would not dream of it.');
@@ -346,6 +418,10 @@ async function placeFan(k) {
   S.fan = 'tree';
   Sound.play('click');
   await say(k, 'Plug it in on the deck... unroll, unroll, unroll...');
+  await tween(700, q => {
+    G.fanTurn = -easeInOut(q);
+  });
+  G.fanTurn = null;
   return say(k, 'And point it up at the treehouse. Now it needs something to blow.');
 }
 
@@ -381,20 +457,38 @@ async function lurePopcorn(k) {
   await say(k, 'POPCORN!');
   await say('omer', '...CORRECT!');
   Sound.play('slide');
-  await tween(500, q => {
+  const birdFlies = tween(1100, q => {
+    G.birdFly = q;
+  });
+  await tween(800, q => {
     G.ladderDrop = q;
   });
   G.ladderDrop = null;
   S.ladder = true;
   Sound.play('thud');
+  const ladderSways = tween(1200, q => {
+    G.ladderSway = 1 - q;
+  });
   delete actors.omer.behind;
-  await tween(1300, q => {
+  await tween(1900, q => {
     G.omerClimb = q;
   });
   G.omerClimb = null;
+  await Promise.all([birdFlies, ladderSways]);
+  G.birdFly = null;
+  G.ladderSway = null;
   S.fanOn = false;
   const omer = actors.omer;
-  Object.assign(omer, { room: 'yard3', x: OMER_LADDER_X, y: 372, face: -1 });
+  Object.assign(omer, { room: 'yard3', x: OMER_LADDER_X, y: 372, face: -1, lift: 372 - CLIMB_BOTTOM });
+  await tween(420, q => {
+    omer.lift = lerp(372 - CLIMB_BOTTOM, 0, q) + Math.sin(q * Math.PI) * 36;
+    omer.x = lerp(OMER_LADDER_X, OMER_LADDER_X - 30, q);
+  });
+  omer.lift = 0;
+  Sound.play('thud');
+  omer.squash = 0.14;
+  await wait(110);
+  omer.squash = 0;
   await walkTo(omer, YARD_POPCORN[0] + 60, 372);
   const a = active();
   await walkTo(a, YARD_POPCORN[0] - 80, 374);
@@ -403,9 +497,21 @@ async function lurePopcorn(k) {
   await say(k, 'FOUND YOU!');
   await say('omer', 'I was not found. I was hungry. That is different.');
   await say(k, { alma: 'It is the same thing, with extra steps.', yanai: 'Found is found. Those are the rules.' }[k]);
-  S.popcorn = 'eaten';
+  await walkTo(omer, YARD_POPCORN[0] + 30, 372);
+  omer.face = -1;
+  S.popcorn = 'eating';
+  omer.hold = 'popcorn';
+  omer.pose = 'eat';
   Sound.play('crash');
+  const munching = tween(2200, q => {
+    G.munch = q;
+  });
   await say('omer', '*CRONCH CRONCH CRONCH*');
+  await munching;
+  G.munch = null;
+  omer.hold = null;
+  omer.pose = null;
+  S.popcorn = 'eaten';
   await say('mom', 'Who made POPCORN?!');
   await say('omer', '...Magic?');
   await say('omer', 'Fine. I am on your team. Who is left?');
@@ -436,6 +542,46 @@ async function talkTreehouse(k) {
   ][n % 3];
   for (const [who, text] of lines) await say(who, text);
   return undefined;
+}
+
+const TRAMPOLINE = { x: 1240, y: 304 };
+const BOUNCES = {
+  alma: { times: 1, height: 44, line: 'One bounce. For science. ...BOING. I saw a bird.' },
+  yanai: { times: 3, height: 64, line: 'BOING! BOING! I can see the treehouse window! Somebody is EATING up there!' },
+  omer: { times: 4, height: 96, line: 'BOING! BOING! BOING! I could do this all day. Mom says I already do.' },
+};
+
+async function bounceTrampoline(k) {
+  const a = active();
+  const { times, height, line: text } = BOUNCES[k];
+  const [x0, y0] = [a.x, a.y];
+  await tween(360, q => {
+    a.x = lerp(x0, TRAMPOLINE.x, q);
+    a.y = lerp(y0, TRAMPOLINE.y, q);
+    a.lift = Math.sin(q * Math.PI) * 40;
+  });
+  const bounce = async () => {
+    for (let i = 0; i < times; i++) {
+      Sound.play('squeak');
+      a.squash = 0.16;
+      await wait(90);
+      a.squash = 0;
+      a.pose = 'up';
+      await tween(560, q => {
+        a.lift = Math.sin(q * Math.PI) * height;
+      });
+      a.pose = null;
+    }
+  };
+  await Promise.all([bounce(), say(k, text)]);
+  a.lift = 0;
+  await tween(360, q => {
+    a.x = lerp(TRAMPOLINE.x, x0, q);
+    a.y = lerp(TRAMPOLINE.y, y0, q);
+    a.lift = Math.sin(q * Math.PI) * 30;
+  });
+  a.lift = 0;
+  Sound.play('thud');
 }
 
 function yardBack(c) {
@@ -471,11 +617,6 @@ function yardBack(c) {
 
   for (const x of [300, 620]) limb(c, [x, 330, x, 86], 6, '#cfd6e8');
   path(c, 'M300,92 Q460,120 620,92', null, INK, 2);
-  for (const [x0, w, col] of [[330, 80, '#ff9ccf'], [424, 90, '#ffffff'], [526, 74, '#8ed8ff']]) {
-    const top = 92 + Math.sin(((x0 + w / 2 - 300) / 320) * Math.PI) * 26;
-    path(c, `M${x0},${top} L${x0 + w},${top} L${x0 + w + 4},${top + 120} C${x0 + w * 0.6},${top + 128} ${x0 + w * 0.3},${top + 114} ${x0 - 3},${top + 122}Z`, col, INK, 2.2);
-    for (const px of [x0 + 8, x0 + w - 8]) poly(c, [px - 3, top - 6, px + 3, top - 6, px + 3, top + 8, px - 3, top + 8], '#c98a52', INK, 1.2);
-  }
 
   path(c, 'M786,334 C796,280 800,220 806,150 L868,150 C872,220 878,282 892,334 C870,326 810,326 786,334Z', lin(c, 786, 0, 892, 0, '#8a5a3a', '#b07a4a', '#7a4a2a'), INK, 3);
   for (const [x0, y0, x1, y1] of [[812, 280, 818, 210], [856, 300, 850, 230]]) line(c, [x0, y0, x1, y1], 'rgba(60,30,10,.45)', 2.5);
@@ -527,8 +668,34 @@ function yardBack(c) {
   });
 }
 
+function drawYardSheets(c, t) {
+  const blowing = S.fanOn;
+  [[330, 80, '#ff9ccf'], [424, 90, '#ffffff'], [526, 74, '#8ed8ff']].forEach(([x0, w, col], i) => {
+    const top = 92 + Math.sin(((x0 + w / 2 - 300) / 320) * Math.PI) * 26;
+    const flap = Math.sin(t * (blowing ? 9 : 1.8) + i * 1.7) * (blowing ? 12 : 3);
+    const lean = blowing ? -16 : 0;
+    const lift = blowing ? 16 : 0;
+    path(c, `M${x0},${top} L${x0 + w},${top} L${x0 + w + 4 + lean + flap},${top + 120 - lift} C${x0 + w * 0.6 + lean},${top + 128 - lift + flap} ${x0 + w * 0.3 + lean},${top + 114 - lift - flap} ${x0 - 3 + lean + flap * 0.6},${top + 122 - lift}Z`, col, INK, 2.2);
+    for (const px of [x0 + 8, x0 + w - 8]) poly(c, [px - 3, top - 6, px + 3, top - 6, px + 3, top + 8, px - 3, top + 8], '#c98a52', INK, 1.2);
+  });
+}
+
+function drawYardBird(c, t) {
+  if (S.ladder && G.birdFly == null) return;
+  const q = G.birdFly || 0;
+  const hop = q ? 0 : Math.abs(Math.sin(t * 3)) * 4;
+  const flap = q ? Math.sin(t * 40) * 0.9 : 0;
+  at(c, 1000 + q * 520, 142 - hop - q * 240 - Math.sin(q * Math.PI) * 30, () => {
+    oval(c, 0, 0, 10, 8, '#49b4e8', INK, 1.8);
+    oval(c, -7, -6, 6, 6, '#49b4e8', INK, 1.8);
+    oval(c, -9, -7, 1.4, 1.4, INK, null);
+    poly(c, [-13, -6, -19, -4, -13, -3], '#ffb13d', INK, 1);
+    at(c, 4, -2, () => poly(c, [0, 0, 14, -4, 12, 4], '#2b8ac0', INK, 1.4), 1, 1, -flap);
+  }, q ? -1 : 1, 1);
+}
+
 function drawTreehouseOmer(c, t) {
-  if (S.omerFound || G.omerClimb != null) return;
+  if (S.ladder || G.omerClimb != null) return;
   const [wx, wy, ww, wh] = OMER_WINDOW;
   c.save();
   c.beginPath();
@@ -541,32 +708,27 @@ function drawTreehouseOmer(c, t) {
     const q = (t * 0.7) % 1;
     oval(c, wx + 20 + q * 6, wy + wh + q * 160, 2.2, 2.2, '#d4ae74', null);
   }
-  const hop = Math.abs(Math.sin(t * 3)) * 4;
-  at(c, 1000, 142 - hop, () => {
-    oval(c, 0, 0, 10, 8, '#49b4e8', INK, 1.8);
-    oval(c, -7, -6, 6, 6, '#49b4e8', INK, 1.8);
-    oval(c, -9, -7, 1.4, 1.4, INK, null);
-    poly(c, [-13, -6, -19, -4, -13, -3], '#ffb13d', INK, 1);
-    poly(c, [8, -2, 18, -6, 16, 2], '#2b8ac0', INK, 1.4);
-  });
 }
 
 function drawYardLadder(c, t) {
   const drop = G.ladderDrop;
-  const length = S.ladder ? 180 : drop != null ? drop * 180 : 0;
+  const length = S.ladder ? 180 : drop != null ? bounceOut(drop) * 180 : 0;
   if (length > 0) {
-    for (const x of [OMER_LADDER_X - 14, OMER_LADDER_X + 14]) line(c, [x, 184, x, 184 + length], '#c49a5c', 3.4);
-    for (let y = 204; y < 184 + length; y += 22) line(c, [OMER_LADDER_X - 14, y, OMER_LADDER_X + 14, y], '#a86a3a', 4);
+    const sway = G.ladderSway || 0;
+    const off = y => Math.sin(t * 7) * sway * ((y - 184) / 180) * 18;
+    const end = 184 + length;
+    for (const x of [OMER_LADDER_X - 14, OMER_LADDER_X + 14]) path(c, `M${x},184 Q${x + off(end) * 0.4},${184 + length / 2} ${x + off(end)},${end}`, null, '#c49a5c', 3.4);
+    for (let y = 204; y < end; y += 22) line(c, [OMER_LADDER_X - 14 + off(y), y, OMER_LADDER_X + 14 + off(y), y], '#a86a3a', 4);
   }
   if (!S.ladder && drop == null) {
     oval(c, OMER_LADDER_X, 166, 24, 10, '#c49a5c', INK, 2.2);
     oval(c, OMER_LADDER_X, 164, 14, 5, '#a86a3a', null);
   }
   if (!S.omerFound) {
-    const sway = Math.sin(t * 1.6) * 0.15;
+    const sway = S.fanOn ? Math.sin(t * 4.2) * 0.5 : Math.sin(t * 1.6) * 0.3;
     at(c, 760, 186, () => {
       line(c, [0, 0, 0, 34], '#fff6dc', 2);
-      at(c, 0, 40, () => drawShoe(c, 0, 0, BUILD.omer.shoe, 0), 1, 1, 0.3);
+      at(c, 0, 40, () => drawShoe(c, 0, 0, BUILD.omer.shoe, 0), 1, 1, 0.3 + Math.sin(t * 2.3) * 0.25);
     }, 1, 1, sway);
   }
 }
@@ -575,7 +737,7 @@ function drawYardFan(c, t) {
   if (S.fan !== 'tree') return;
   path(c, `M${YARD_SOCKET[0]},${YARD_SOCKET[1] + 12} C${YARD_SOCKET[0] + 10},300 200,350 400,360 S700,340 ${YARD_FAN[0] - 12},${YARD_FAN[1] - 2}`, null, INK, 5);
   path(c, `M${YARD_SOCKET[0]},${YARD_SOCKET[1] + 12} C${YARD_SOCKET[0] + 10},300 200,350 400,360 S700,340 ${YARD_FAN[0] - 12},${YARD_FAN[1] - 2}`, null, '#ff9b3d', 3);
-  at(c, YARD_FAN[0], YARD_FAN[1], () => drawDeskFan(c, S.fanOn ? t * 30 : 0.4, -0.7), 1.1);
+  at(c, YARD_FAN[0], YARD_FAN[1], () => drawDeskFan(c, S.fanOn ? t * 30 : 0.4, G.fanTurn ?? -1), 1.1);
   if (S.popcorn === 'fan') at(c, YARD_POPCORN[0], YARD_POPCORN[1], () => drawPopcornBag(c, true), 0.9);
 }
 
@@ -592,12 +754,45 @@ function drawYardSmell(c, t) {
   }
 }
 
+const CLIMB_STEPS = 7;
+const CLIMB_BOTTOM = 344;
+
 function drawOmerClimb(c, t) {
   if (G.omerClimb == null) return;
-  const q = G.omerClimb;
+  const p = G.omerClimb * CLIMB_STEPS;
+  const step = Math.min(CLIMB_STEPS, Math.floor(p) + easeInOut(Math.min(1, (p % 1) * 1.5)));
   const k = depth(372);
-  at(c, OMER_LADDER_X, lerp(196, 372, q), () => drawKid(c, 'omer', { ...stateOf(actors.omer, t), pose: q < 0.95 ? 'up' : null }), -k, k);
+  const state = { ...stateOf(actors.omer, t), pose: 'climb', t: (p * Math.PI) / 9 };
+  at(c, OMER_LADDER_X + Math.sin(p * Math.PI) * 3, lerp(196, CLIMB_BOTTOM, step / CLIMB_STEPS), () => drawKid(c, 'omer', state), -k, k, Math.sin(p * Math.PI) * 0.04);
 }
+
+function drawMunch(c, t) {
+  if (G.munch == null) return;
+  const omer = actors.omer;
+  const k = depth(omer.y);
+  for (let i = 0; i < 12; i++) {
+    const phase = (G.munch * 4 + i / 12) % 1;
+    const side = i % 2 ? 1 : -1;
+    const x = omer.x + omer.face * 26 * k + side * phase * (16 + (i % 4) * 10);
+    const y = omer.y - 178 * k - phase * 50 + phase * phase * 110;
+    curls(c, [[x, y, 3.6]], '#fffbe6', '#ffe08a');
+  }
+}
+
+function drawWalkieStatic(c, t) {
+  if (!G.walkieFrom || !G.speech || G.speech.id !== 'omer') return;
+  const a = actors[G.walkieFrom];
+  if (a.room !== (G.viewRoom || active().room)) return;
+  const k = depth(a.y);
+  const x = a.x + a.face * 30 * k;
+  const y = a.y - 200 * k;
+  for (let i = 0; i < 3; i++) {
+    const wob = Math.sin(t * 30 + i * 2) * 3;
+    path(c, `M${x + a.face * (10 + i * 9)},${y - 10 + wob} l${a.face * 5},6 l${a.face * -4},5 l${a.face * 5},6`, null, i % 2 ? '#7fe0ff' : '#fff6b8', 2.4);
+  }
+}
+
+const staticProp = { y: 997, draw: drawWalkieStatic };
 
 function drawMicrowave(c) {
   poly(c, [150, 236, 242, 236, 242, 244, 150, 244], '#c98a52', INK, 2);
@@ -608,10 +803,19 @@ function drawMicrowave(c) {
   poly(c, [160, 194, 212, 194, 212, 230, 160, 230], q != null ? '#ffe08a' : '#2a2440', INK, 2);
   if (q != null) {
     glow(c, 186, 212, 40, 'rgba(255,230,140,.6)');
-    at(c, 186, 220, () => drawPopcornBag(c, q > 0.8), 0.5 + q * 0.25, 0.4 + q * 0.4, Math.sin(q * 20) * 0.1);
+    const stage = Math.floor(clamp((q - 0.25) / 0.6, 0, 1) * 4) / 4;
+    const jump = Math.abs(Math.sin(q * Math.PI * 18)) * (q > 0.25 ? 0.06 : 0);
+    at(c, 186, 222, () => drawPopcornBag(c, stage >= 0.75), 0.5 + stage * 0.2 + jump, 0.4 + stage * 0.4 + jump, Math.sin(q * 20) * 0.1);
   }
   for (const y of [198, 208, 218]) poly(c, [218, y, 232, y, 232, y + 6, 218, y + 6], '#cfd6e8', INK, 1);
   poly(c, [216, 224, 234, 224, 234, 230, 216, 230], q != null ? '#7cf07a' : '#2a6f4a', INK, 1);
+  if (q != null && q > 0.3) {
+    const n = Math.floor(q * 9);
+    const amount = (q * 9) % 1;
+    const spots = [[176, 168], [214, 160], [196, 150], [168, 156], [222, 172]];
+    const [px, py] = spots[n % spots.length];
+    drawShout(c, px, py - amount * 10, { text: 'POP!', amount: 1 - amount }, G.t);
+  }
 }
 
 function drawShowChick(c, t) {
@@ -718,10 +922,8 @@ SPOTS.push(
   }, { when: () => S.fan === 'tree' && !S.omerFound }),
   yardSpot('trampoline3', 'trampoline', [1110, 270, 260, 60], [1240, 376], 'use', {
     look: { all: 'The trampoline. Omer says he can bounce higher than the treehouse.' },
-    use: async k => {
-      Sound.play('squeak');
-      return say(k, { alma: 'One bounce. For science. ...BOING. I saw a bird.', yanai: 'BOING! BOING! I can see the treehouse window! Somebody is EATING up there!', omer: 'BOING! BOING! BOING! I could do this all day. Mom says I already do.' }[k]);
-    },
+    use: k => bounceTrampoline(k),
+    push: k => bounceTrampoline(k),
   }),
   yardSpot('hedge3', 'hedge', [1390, 190, 210, 140], [1440, 376], 'look', {
     look: { all: 'The hedge. Too thick to hide in. Unless you are very, very small.' },
@@ -740,11 +942,15 @@ Object.assign(ROOMS, {
     back: yardBack,
     props: [
       { y: 1, draw: drawTreehouseOmer },
+      { y: 1.5, draw: drawYardSheets },
       { y: 2, draw: drawYardLadder },
+      { y: 2.5, draw: drawYardBird },
       { y: 340, draw: drawYardFan },
       { y: 380, draw: drawOmerClimb },
+      { y: 996, draw: drawMunch },
       { y: 998, draw: drawYardSmell },
       sparkleProp,
+      staticProp,
     ],
     light() {},
   },
@@ -755,6 +961,7 @@ ROOMS.bedroom3.props.push({ y: 3, draw: drawWardrobeCord });
 ROOMS.laundry3.props.push({ y: 3, draw: drawLaundryKey }, { y: 4, draw: drawBackDoorOpen });
 ROOMS.kitchen3.props.push({ y: 5, draw: drawMicrowave }, { y: 373, draw: drawShowChick }, sparkleProp);
 ROOM_LABELS.yard3 = 'backyard';
+for (const room of ['kids3', 'landing3', 'bedroom3', 'bath3', 'hall3', 'kitchen3', 'laundry3']) ROOMS[room].props.push(staticProp);
 
 function hintText3Omer() {
   if (S.omerFound) return ['Omer is found! Negev is next.', 'Part two is done. Negev is still hiding.'];

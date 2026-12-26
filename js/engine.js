@@ -71,10 +71,18 @@ function updateIdle() {
   }));
 }
 
+function looksUpAtSpeaker(a) {
+  if (!G.speech || G.speech.id === a.id || !KIDS.includes(a.id)) return false;
+  const far = actors[G.speech.id].behind;
+  return Boolean(far && far.lookUp && far.room === a.room);
+}
+
 function stateOf(a, t) {
   const seed = a.id.length * 1.37 + a.id.charCodeAt(0);
+  const up = looksUpAtSpeaker(a);
   return {
-    t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: a.tilt, face: a.face,
+    t: t + seed, walk: a.walk, pose: a.pose, hold: a.hold, tilt: (a.tilt || 0) + (up ? -0.13 : 0), face: a.face, lookY: up ? -1.3 : 0,
+    crumbs: a.id === 'omer' && S.chapter === 3 && S.popcorn === 'eaten',
     spin: a.spinning ? t * 24 : a.spin, spinBlur: a.spinning ? 0.7 : a.spinBlur,
     talk: isTalking(a.id), mouth: mouthOf(a.id), blink: (t + seed) % 3.6 < 0.13,
     idle: idleTime(a), idleMove: G.idlePick && G.idlePick[a.id], lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam, socks: a.id === 'omer' && S.chapter === 2 && !S.omerShoes,
@@ -186,8 +194,10 @@ function drawActor(c, a) {
     return;
   }
   const k = depth(a.y);
-  oval(c, a.x, a.y + 2, 30 * k, 6 * k, 'rgba(30,5,30,.38)', null);
-  at(c, a.x, a.y, () => drawKid(c, a.id, stateOf(a, G.t)), k * a.face, k);
+  const lift = a.lift || 0;
+  const shadow = clamp(1 - lift / 160, 0.4, 1);
+  oval(c, a.x, a.y + 2, 30 * k * shadow, 6 * k * shadow, 'rgba(30,5,30,.38)', null);
+  at(c, a.x, a.y - lift, () => drawKid(c, a.id, stateOf(a, G.t)), k * a.face, k * (1 - (a.squash || 0)));
 }
 
 function render() {
