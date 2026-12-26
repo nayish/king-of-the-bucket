@@ -633,7 +633,12 @@ function drawDarkness(c, w) {
   c.fillStyle = 'rgba(8,6,26,.9)';
   c.fillRect(0, 0, w, VIEW_H);
   glow(c, 76, 322, 70, 'rgba(255,200,120,.35)');
-  for (const k of KIDS) if (actors[k].room === 'kids') drawKidEyes(c, actors[k]);
+  for (const k of KIDS) {
+    const a = actors[k];
+    if (a.room !== 'kids') continue;
+    if (a.bed) drawSnores(c, a, G.t);
+    else drawKidEyes(c, a);
+  }
   if (S.fairy) drawFairyDad(c, actors.dad);
 }
 
@@ -1020,19 +1025,64 @@ async function lightSwitch(k) {
   return cutscene(toothFairy);
 }
 
+const BED_SCALE = 0.82;
+const BEDS = {
+  alma: { x: 388, y: 99, colors: ['#ff9ccf', '#e85a9a'] },
+  omer: { x: 370, y: 253, colors: ['#5d9de8', '#3f74c4'] },
+  yanai: { x: 760, y: 245, colors: ['#8fdc7a', '#4fae5a'] },
+};
+
+function drawSleeper(c, a, t) {
+  const b = BUILD[a.id];
+  const { x, y, colors } = a.bed;
+  const s = BED_SCALE;
+  at(c, x, y, () => drawKid(c, a.id, { ...stateOf(a, t), walk: null, idle: null, pose: null, hold: null, blink: true }), s, s, -Math.PI / 2);
+  const breathe = Math.sin(t * 2 + x) * 2;
+  const x0 = x + b.shoulder * s + 4;
+  const x1 = x + 18;
+  path(c, `M${x0 - 4},${y + 16} C${x0 - 8},${y - 10} ${x0 + 6},${y - 24 - breathe} ${x0 + 24},${y - 24 - breathe} L${x1 - 14},${y - 20 - breathe} C${x1},${y - 18} ${x1 + 6},${y - 8} ${x1 + 4},${y + 16}Z`, lin(c, 0, y - 26, 0, y + 16, ...colors), INK, 2.5);
+  line(c, [x0 + 4, y - 18 - breathe, x0 + 14, y - 22 - breathe], 'rgba(255,255,255,.5)', 3);
+}
+
+function drawSnores(c, a, t) {
+  const { x, y } = a.bed;
+  const headX = x + BUILD[a.id].head * BED_SCALE;
+  c.font = `bold 16px ${FONT}`;
+  c.textAlign = 'center';
+  for (let i = 0; i < 3; i++) {
+    const q = (t * 0.45 + i / 3 + x * 0.01) % 1;
+    c.globalAlpha = Math.sin(q * Math.PI) * 0.9;
+    c.fillStyle = '#fff6b8';
+    c.fillText('z', headX + 10 + q * 26 + Math.sin(q * 9) * 4, y - 26 - q * 50);
+  }
+  c.globalAlpha = 1;
+}
+
+function tuckIn(id) {
+  const a = actors[id];
+  dropHold(id);
+  const bed = BEDS[id];
+  Object.assign(a, { room: 'kids', x: bed.x + BUILD[id].head * BED_SCALE, y: 372, face: 1, pose: null, spinning: false, walk: null, target: null, bed });
+}
+
+function getOutOfBed(id, x, y) {
+  Object.assign(actors[id], { bed: null, x, y, face: 1 });
+}
+
 async function toothFairy() {
   const dad = actors.dad;
   Sound.play('click');
   S.dark = true;
   G.camTarget = 480;
   await wait(500);
-  [['alma', 300, 378, 1], ['omer', 410, 366, 1]].forEach(([q, x, y, face]) => {
-    if (actors[q].room === 'kids') return;
-    dropHold(q);
-    Object.assign(actors[q], { room: 'kids', x, y, face, pose: null, spinning: false });
-  });
-  await say('yanai', 'Everybody pretend to sleep! Fairies are shy!');
+  await say('yanai', 'Everybody into bed! Fairies are shy!');
+  for (const id of ['yanai', 'omer', 'alma']) {
+    Sound.play('squeak');
+    tuckIn(id);
+    await wait(260);
+  }
   await say('omer', 'ZZZ. ZZZ. Very asleep over here.');
+  await wait(400);
   Sound.play('door');
   Object.assign(dad, { room: 'kids', x: 40, y: 386, face: 1, pose: null });
   S.fairy = true;
@@ -1047,8 +1097,6 @@ async function toothFairy() {
   S.coin = 'pillow';
   dad.pose = null;
   await say('dad', 'One tooth. One shiny coin. A very good deal.');
-  await say('yanai', 'Dad...? Why is the tooth fairy buzzing?');
-  await say('dad', 'Fairy wings buzz. Everybody knows that. Go back to sleep.');
   dad.face = -1;
   await walkTo(dad, 30, 386);
   Sound.play('door');
@@ -1056,10 +1104,20 @@ async function toothFairy() {
   S.wings = true;
   Object.assign(dad, { room: 'dadbath', x: 520, y: 372, face: 1 });
   await wait(500);
+  await say('alma', 'Was that Dad in a tutu?');
+  await say('yanai', 'That was NOT Dad! The tooth fairy was buzzing. Dad does not buzz.');
+  await say('omer', 'Dad buzzes every morning. When he shaves.');
   Sound.play('click');
   S.dark = false;
-  await say('alma', 'Was that Dad in a tutu?');
-  await say('omer', 'He forgot to take the wings off.');
+  await wait(300);
+  Sound.play('thud');
+  getOutOfBed('yanai', 700, 372);
+  await wait(200);
+  Sound.play('thud');
+  getOutOfBed('omer', 410, 366);
+  await wait(200);
+  Sound.play('thud');
+  getOutOfBed('alma', 300, 378);
   await say('yanai', 'THE TOOTH FAIRY CAME! Look under my pillow!');
   S.glasses = 'bed';
   await say('alma', 'And the tooth fairy dropped... Dad\'s glasses. On your bed.');

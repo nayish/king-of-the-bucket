@@ -193,6 +193,7 @@ function drawActor(c, a) {
     at(c, a.x, a.y, () => drawNegev(c, stateOf(a, G.t)), k, k, a.tilt);
     return;
   }
+  if (a.bed) return drawSleeper(c, a, G.t);
   const k = depth(a.y);
   const lift = a.lift || 0;
   const shadow = clamp(1 - lift / 160, 0.4, 1);
@@ -270,6 +271,7 @@ function headY(a) {
   if (a.id === 'negev') return S.bare ? 92 : 68;
   if (a.id === 'mom') return a.y - 316 * depth(a.y);
   if (a.id === 'dad') return S.dadAway ? a.y - 320 * depth(a.y) : S.dadAlarm ? 92 : 178;
+  if (a.bed) return a.bed.y - 70;
   return a.y - (BUILD[a.id].height + 12) * depth(a.y);
 }
 

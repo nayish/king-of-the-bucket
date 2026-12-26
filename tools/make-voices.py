@@ -55,6 +55,62 @@ def spoken(text):
     return re.sub(r'(\.\.\.\s*)+', '... ', words).strip()
 
 
+MOVIE_WHEE = re.compile(r'WHE{3,}!')
+WHEE_STRETCH = 7.5
+
+
+def local_period(sound, center, low=70, high=200):
+    seg = sound[max(0, center - 400):center + 400]
+    best, lag_best = -1e18, low
+    for lag in range(low, high):
+        n = len(seg) - lag
+        if n <= 0:
+            break
+        c = sum(seg[i] * seg[i + lag] for i in range(0, n, 2)) / n
+        if c > best:
+            best, lag_best = c, lag
+    return lag_best
+
+
+def stretch_end(sound, factor):
+    frame = 240
+    energy = [math.sqrt(sum(v * v for v in sound[i:i + frame]) / frame) for i in range(0, len(sound) - frame, frame)]
+    top = max(energy)
+    peak = energy.index(top)
+    voiced_end = max(i for i, e in enumerate(energy) if e > top * 0.12) * frame
+    a = (peak + 3) * frame
+    marks = []
+    m = max(range(a, a + 200), key=lambda i: sound[i])
+    while m < voiced_end:
+        period = local_period(sound, m)
+        marks.append((m, period))
+        nxt = m + period
+        m = max(range(nxt - period // 6, nxt + period // 6), key=lambda i: sound[i])
+    start = marks[0][0]
+    total = int((marks[-1][0] - start) * factor)
+    out = [0.0] * (total + 800)
+    t, k = 0.0, 0
+    while t < total:
+        pointer = start + t / factor
+        while k + 1 < len(marks) and marks[k + 1][0] <= pointer:
+            k += 1
+        pos, period = marks[k]
+        for i in range(2 * period):
+            out[int(t) + i] += sound[pos - period + i] * (0.5 - 0.5 * math.cos(math.pi * i / period))
+        t += period
+    head = sound[:start]
+    fade = marks[0][1]
+    body = out[:total + marks[-1][1]]
+    for i in range(fade):
+        q = i / fade
+        body[i] = body[i] * q + head[len(head) - fade + i] * (1 - q)
+    result = head[:len(head) - fade] + body
+    for i in range(len(result) - 2400, len(result)):
+        result[i] *= (len(result) - i) / 2400
+    peak_level = max(abs(v) for v in result)
+    return [v * 27000 / peak_level for v in result]
+
+
 def snore():
     noise = random.Random(7)
     out, low = [], 0.0
@@ -75,7 +131,10 @@ def plan(line):
     size = cast['size'] * (1.05 if shout and who != 'dad' else 1)
     stretched = re.search(r'([A-Za-z])\1\1', text) and not re.search(r'mmm|zzz', text, re.I)
     tempo = cast['tempo'] * (0.75 if stretched else 1.3 if shout and who == 'dad' else 1)
-    return {'key': f'{who}-{key_of(text)}', 'who': who, 'text': text, 'words': spoken(text), 'voice': cast['voice'], 'size': size, 'speed': max(0.5, tempo / size)}
+    job = {'key': f'{who}-{key_of(text)}', 'who': who, 'text': text, 'words': spoken(text), 'voice': cast['voice'], 'size': size, 'speed': max(0.5, tempo / size)}
+    if MOVIE_WHEE.fullmatch(text):
+        job.update(words='Wee!', speed=1.15, size=cast['size'], whee=True)
+    return job
 
 
 def finish(job, folder):
@@ -90,6 +149,8 @@ def finish(job, folder):
     sound = [v * 27000 / peak for v in sound]
     if 'zzz' in text:
         sound += snore()
+    if job.get('whee'):
+        sound = stretch_end(sound, WHEE_STRETCH)
     frame_rate = round(RATE * size)
     step = frame_rate / FRAMES_PER_SECOND
     levels = []
