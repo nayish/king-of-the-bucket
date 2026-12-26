@@ -53,6 +53,17 @@ const CHAPTER_3 = [
   ['yanai', 'use', 'keyhole3', 'wand'], ['yanai', 'use', 'bathDoor3', 'newspaper'], ['yanai', 'use', 'keyhole3', 'wand'],
   ['yanai', 'pull', 'paperUnder3'], ['yanai', 'use', 'bathDoor3', 'bathKey'],
   ['alma', 'walk', 'toBedroom3b'], ['alma', 'walk', 'toBath3'],
+  ['yanai', 'walk', 'toBedroom3b'], ['yanai', 'walk', 'toLanding3b'], ['yanai', 'walk', 'toKids3'],
+  ['yanai', 'open', 'toybox3'], ['yanai', 'pickup', 'walkie3'], ['yanai', 'use', 'item:walkie'],
+  ['yanai', 'walk', 'toLanding3'], ['yanai', 'walk', 'stairsDown3'], ['yanai', 'look', 'shoeRack3'], ['yanai', 'pickup', 'deskFan3'],
+  ['yanai', 'walk', 'toKitchen3'], ['yanai', 'open', 'pantry3'],
+  ['alma', 'walk', 'toBedroom3b'], ['alma', 'pickup', 'cord3'], ['alma', 'walk', 'toLanding3b'], ['alma', 'walk', 'stairsDown3'], ['alma', 'walk', 'toKitchen3'],
+  ['yanai', 'give', 'kid:alma', 'wand'], ['alma', 'use', 'popcornBox3', 'wand'], ['alma', 'use', 'microwave3', 'popcornBag'],
+  ['alma', 'give', 'kid:yanai', 'wand'], ['alma', 'give', 'kid:yanai', 'extensionCord'], ['yanai', 'use', 'item:deskFan', 'extensionCord'],
+  ['yanai', 'use', 'item:magicHat', 'windupChick'], ['yanai', 'use', 'mom3', 'magicHat'], ['alma', 'use', 'microwave3', 'popcornBag'],
+  ['alma', 'walk', 'toLaundry3'], ['alma', 'pickup', 'keyHook3'], ['alma', 'use', 'backDoor3', 'backKey'], ['alma', 'walk', 'toYard3'], ['alma', 'talk', 'treehouse3'],
+  ['yanai', 'walk', 'toLaundry3'], ['yanai', 'walk', 'toYard3'], ['yanai', 'use', 'tree3', 'fanCord'],
+  ['alma', 'use', 'yardFan3', 'popcorn'],
 ];
 
 async function playInGame(chapters) {
@@ -120,7 +131,7 @@ frame.addEventListener('load', async () => {
   const chapters = [
     { chapter: 1, steps: CHAPTER_1, done: "() => G.mode === 'end' && S.chapter === 1" },
     { chapter: 2, steps: CHAPTER_2, done: "() => G.mode === 'end' && $('ending').className === 'done2'" },
-    { chapter: 3, steps: CHAPTER_3, done: "() => S.almaFound && S.team.includes('alma') && actors.alma.room === 'bath3' && !actors.alma.hold" },
+    { chapter: 3, steps: CHAPTER_3, done: "() => S.almaFound && S.omerFound && S.team.includes('omer') && actors.omer.room === 'yard3' && S.popcorn === 'eaten'" },
   ];
   const code = `(${playInGame})([${chapters.map(c => `{chapter: ${c.chapter}, steps: ${JSON.stringify(c.steps)}, done: ${c.done}}`).join(',')}])`;
   const { results, errors, log } = await w.eval(code);

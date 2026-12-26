@@ -187,7 +187,7 @@ function kidSpotOn(id) {
       yanai: { alma: 'Alma. She knows everything. She told me so.', omer: 'Omer. He is the fastest person in the corridor.' }[id] || '',
     },
     talk: async k => {
-      const list = CHATS[`${k}>${id}`];
+      const list = (S.chapter === 3 && CHATS3[`${k}>${id}`]) || CHATS[`${k}>${id}`];
       const n = S.seen[`${k}${id}`] || 0;
       S.seen[`${k}${id}`] = n + 1;
       actors[id].face = -active().face;
@@ -197,6 +197,7 @@ function kidSpotOn(id) {
     },
     push: async k => {
       await say(id, 'MOOOOM! They are pushing me!');
+      if (S.chapter === 3) return say('mom', 'No pushing in hide and seek!');
       await say(k, 'Mom is not home. That is the whole problem.');
     },
     pull: { all: 'We are saving the pulling for later.' },

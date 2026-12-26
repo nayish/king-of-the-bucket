@@ -1,17 +1,19 @@
 const freshState3 = () => ({
   chapter: 3, active: 'yanai', team: ['yanai'], seen: {}, ended: false, holder: null, bare: true, foam: false,
   fanAngle: 0, fanSpeed: 0, string: 'whole', bookcaseOpen: 0, dark: false, toybox: false,
-  doors: { kit: 0, wardrobe: 0, momDrawer: 0, dadDrawer: 0, fridge: 0, pantry: 0, washer: 0, dryer: 0 },
+  doors: { kit: 0, wardrobe: 0, momDrawer: 0, dadDrawer: 0, fridge: 0, pantry: 0, washer: 0, dryer: 0, backDoor: 0 },
   lamps: { mom: true, dad: true },
   hat: 'kit', hatLoaded: false, wandMissing: false, knowsCat: false,
   newspaper: 'table', askedPaper: false, tablecloth: 'washer', dryer: 'empty', filter: 'full',
   cat: 'dryer', wand: 'cat', curtainOpen: false, duvetPulled: false, spottedCurtain: false, spottedBed: false,
   chick: 'bed', flashlight: 'drawer', earplugs: 'drawer', knocked: false, paper: false, key: 'lock', almaFound: false,
+  walkie: 'toybox', heardOmer: 0, knowsOutside: false, backKey: 'hook', backDoor: false, inYard: false, askedPassword: false,
+  fan: 'hall', cord: 'wardrobe', fanOn: false, popcorn: 'shelf', momNoPopcorn: false, hatChick: false, momWatching: false, ladder: false, omerFound: false,
 });
 
 const freshActors3 = () => ({
   alma: Object.assign(newActor('alma', 'away', 820, 372), { behind: { room: 'bedroom3', x: 1014, y: 150 } }),
-  omer: newActor('omer', 'away', 0, 372),
+  omer: Object.assign(newActor('omer', 'away', 975, 372), { behind: { room: 'yard3', x: 840, y: 60 } }),
   yanai: newActor('yanai', 'kids3', 1150, 384),
   negev: newActor('negev', 'away', 0, 340),
   dad: newActor('dad', 'away', 0, 372),
@@ -22,7 +24,7 @@ const KITCHEN_SHIFT = 240;
 const ALMA_SLIPPERS = '#b48cff';
 
 async function swing(id, to, sound = 'door') {
-  const from = S.doors[id];
+  const from = S.doors[id] || 0;
   if (from === to) return;
   Sound.play(sound);
   await tween(380, q => {
@@ -317,7 +319,6 @@ function laundryBack(c) {
   oval(c, 900, 220, 5, 5, '#ffd15c', INK, 2);
   poly(c, [728, 70, 768, 70, 768, 100, 728, 100], '#c98a52', INK, 2);
   limb(c, [748, 100, 748, 108], 3, '#cfd6e8');
-  at(c, 748, 124, () => drawItem(c, 'keys'), 0.7, 0.7, 0.1);
 
   for (const x0 of [190, 350]) {
     poly(c, [x0, 330, x0, 172, x0 + 140, 170, x0 + 140, 330], lin(c, x0, 0, x0 + 140, 0, '#e8eef6', '#ffffff', '#dce4ee'), INK, 3);
@@ -455,11 +456,13 @@ function drawKitchenPantry(c) {
   poly(c, [28, 324, 31, 86, 119, 81, 125, 324], '#3a2a40', INK, 3);
   for (const y of [140, 200, 262]) poly(c, [32, y, 122, y - 1, 122, y + 6, 32, y + 7], '#c98a52', INK, 1.6);
   for (const [x, y, col] of [[46, 138, '#fff6dc'], [70, 138, '#e2503f'], [100, 138, '#ffd23e'], [52, 198, '#7fcf6a'], [92, 198, '#ff9ccf'], [52, 260, '#7fcf6a'], [102, 260, '#b48cff']]) poly(c, [x - 9, y, x + 9, y, x + 8, y - 26, x - 8, y - 26], col, INK, 1.4);
-  poly(c, [58, 90, 92, 90, 90, 110, 60, 110], '#fff6dc', INK, 1.6);
-  c.font = `bold 8px ${FONT}`;
-  c.textAlign = 'center';
-  c.fillStyle = '#e2503f';
-  c.fillText('POP', 75, 103);
+  if (S.popcorn === 'shelf') {
+    poly(c, [58, 90, 92, 90, 90, 110, 60, 110], '#fff6dc', INK, 1.6);
+    c.font = `bold 8px ${FONT}`;
+    c.textAlign = 'center';
+    c.fillStyle = '#e2503f';
+    c.fillText('POP', 75, 103);
+  }
   at(c, 122, 0, () => poly(c, [-94, 324, -91, 86, 0, 81, 3, 324], lin(c, -94, 0, 0, 0, '#c98a52', '#7a4a2a'), INK, 3), 1 - q, 1);
   at(c, 122, 0, () => poly(c, [3, 324, -3, 81, 34, 92, 38, 316], lin(c, 0, 0, 38, 0, '#c98a52', '#7a4a2a'), INK, 3), q, 1);
 }
@@ -711,6 +714,7 @@ async function toggleToybox(k, open) {
   if (S.toybox === open) return say(k, open ? 'It is already open.' : 'It is already closed.');
   Sound.play('click');
   S.toybox = open;
+  if (open && S.walkie === 'toybox') return say(k, 'Toys. A duck. A dinosaur with no tail. And our walkie-talkie!');
   if (open) return say(k, 'Toys. A duck. A dinosaur with no tail. No Alma.');
   return undefined;
 }
@@ -892,6 +896,7 @@ async function useBathKey(k) {
   await say('alma', 'How did you even open the door?');
   await say(k, 'Magic.');
   await say('alma', 'Fine. I am on your team now. Let us find Omer.');
+  await say('alma', 'Omer always hides somewhere he can eat.');
   await say(k, 'He still owes me five shekels.');
   S.team = ['yanai', 'alma'];
   renderInventory();
@@ -929,6 +934,7 @@ async function swapTablecloth(k) {
 }
 
 async function momTalk3(k) {
+  if (S.momWatching) return say('mom', 'Shh! I am watching the show!');
   if (S.wandMissing && !S.knowsCat) {
     S.knowsCat = true;
     await say(k, 'Mom, have you seen my magic wand?');
@@ -940,7 +946,12 @@ async function momTalk3(k) {
     await say(k, 'Mom, where is Alma?');
     return say('mom', 'No spoilers! But when Alma reads, she likes a door that locks.');
   }
-  return say('mom', 'Two more to find. I am not saying a word.');
+  if (!S.omerFound) {
+    if (S.momNoPopcorn && S.popcorn === 'bag') return say('mom', 'No popcorn before dinner. That is final. Unless... no. Final.');
+    await say(k, 'Mom, where is Omer?');
+    return say('mom', 'No spoilers! But he was VERY hungry after school.');
+  }
+  return say('mom', 'One more to find. I am not saying a word.');
 }
 
 async function openFridge(k) {
@@ -1324,7 +1335,7 @@ SPOTS.push(
     open: { all: 'Scarf. Scarf. Scarf. Omer\'s lost glove. No Alma.' },
   }),
   hall3Spot('shoeRack3', 'shoe rack', [636, 272, 166, 52], [712, 372], 'look', {
-    look: { all: 'Everybody\'s shoes. Alma\'s are here. So she is still in the house.' },
+    look: k => spotSneakers(k),
   }),
   hall3Spot('hallPhotos3', 'photos', [826, 48, 200, 128], [920, 364], 'look', {
     look: { all: 'Us at the zoo. Negev is hiding behind a goat. He has always been good at this.' },
@@ -1359,7 +1370,7 @@ SPOTS.push(
     open: openFridge,
   }),
   kitchen3Spot('kitchenWindow3', 'window', [542, 54, 148, 142], [616, 366], 'look', {
-    look: { all: 'The backyard. The trampoline. The treehouse. Nobody hides outside, Mom said.' },
+    look: k => say(k, S.almaFound && !S.omerFound ? 'The backyard. There is a sneaker hanging from the treehouse. Interesting.' : 'The backyard. The trampoline. The treehouse. Nobody hides outside, Mom said.'),
   }),
   kitchen3Spot('sink3', 'sink', [560, 224, 100, 30], [560, 366, 1], 'use', {
     look: { all: 'The sink. Full of carrot peels.' },
@@ -1376,8 +1387,12 @@ SPOTS.push(
     give: {
       tablecloth: swapTablecloth,
       wetTablecloth: async () => say('mom', 'It is soaking! Dry it first, please. The dryer is next to the washing machine.'),
+      magicHat: k => magicShow(k),
+      popcornBag: async () => say('mom', 'Popcorn? After dinner, sweetie.'),
+      popcorn: async () => say('mom', 'Popcorn?! Before dinner?! ...Give it to whoever it is for. Quickly.'),
       any: async () => say('mom', 'No thank you, sweetie. My hands are full of onion.'),
     },
+    useWith: { magicHat: k => magicShow(k), any: async () => say('mom', 'No thank you, sweetie. My hands are full of onion.') },
   }, { rect: () => [actors.mom.x - 34, actors.mom.y - 290, 68, 290], walk: () => [actors.mom.x - 120, 368, 1] }),
   kitchen3Spot('clock3', 'clock', [974, 64, 72, 72], [1010, 364], 'look', {
     look: { all: 'Ten minutes to dinner. I have to find them fast.' },
@@ -1456,16 +1471,17 @@ SPOTS.push(
     pickup: takeWand,
   }, { when: () => S.wand === 'floor' }),
   laundrySpot('laundryWindow3', 'window', [560, 60, 144, 134], [632, 372], 'look', {
-    look: { all: 'The backyard. The trampoline is bouncing a little. By itself. Hmm.' },
+    look: k => say(k, S.almaFound && !S.omerFound ? 'The treehouse ladder is pulled up. And a sneaker is hanging from it. Omer\'s sneaker!' : 'The backyard. The trampoline is bouncing a little. By itself. Hmm.'),
   }),
   laundrySpot('backDoor3', 'back door', [784, 60, 146, 266], [840, 370, 1], 'look', {
     look: { all: 'The back door to the yard. Locked. The key hangs up there. Way up there.' },
     open: { all: 'Locked. Mom said nobody hides outside anyway.' },
-  }),
+    useWith: { backKey: k => unlockBackDoor(k) },
+  }, { when: () => !S.backDoor }),
   laundrySpot('keyHook3', 'keys', [726, 70, 44, 78], [760, 370, 1], 'look', {
-    look: { all: 'The back door key. Way too high for me. I need somebody tall.' },
-    pickup: { all: 'I jump... I jump... Too high. I am small but my jumps are big. Not big enough.' },
-  }),
+    look: { all: 'The back door key. Way up high. It needs somebody tall.' },
+    pickup: k => takeBackKey(k),
+  }, { when: () => S.backKey === 'hook' }),
 );
 
 const sparkleProp = { y: 999, draw: drawSparkle };
@@ -1553,7 +1569,7 @@ Object.assign(ROOM_LABELS, {
 });
 
 function hintText3() {
-  if (S.almaFound) return ['Alma is found! Omer is next.', 'Part one is done. Omer is still hiding.'];
+  if (S.almaFound) return hintText3Omer();
   if (!S.knocked) return ['Somebody is humming upstairs.', "Yanai should TALK TO the bathroom door in Mom and Dad's room."];
   if (has('yanai', 'bathKey')) return ['You have the key!', 'USE the key with the bathroom door.'];
   if (S.key === 'paper') return ['The key is on the paper. Pull gently.', 'PULL the newspaper under the bathroom door.'];
