@@ -46,9 +46,32 @@ const mouthOf = id => {
 const active = () => actors[S.active];
 const depth = y => 0.86 + (y - 350) * 0.0026;
 
+const IDLE_KEYS = { y: 'yanai', a: 'alma', o: 'omer' };
+
+function playIdleMove(id) {
+  G.shownIdles = G.shownIdles || {};
+  const last = G.shownIdles[id];
+  const moves = Object.keys(IDLE_MOVES[id]).filter(m => !last || m !== last.move);
+  G.shownIdles[id] = { move: moves[Math.floor(Math.random() * moves.length)], start: G.t };
+}
+
+function shownIdle(a) {
+  const shown = G.shownIdles && G.shownIdles[a.id];
+  return shown && G.t - shown.start < IDLE_LENGTH ? shown : null;
+}
+
 function idleTime(a) {
-  if (G.idle == null || !KIDS.includes(a.id) || a.pose || a.walk != null || a.spinning || a.hold || S.holder === a.id) return null;
+  if (!KIDS.includes(a.id) || a.pose || a.walk != null || a.spinning || a.hold || S.holder === a.id) return null;
+  const shown = shownIdle(a);
+  if (shown) return G.t - shown.start;
+  if (G.idle == null) return null;
   return G.t - G.idle;
+}
+
+function idleMoveOf(a) {
+  const shown = shownIdle(a);
+  if (shown) return shown.move;
+  return G.idlePick && G.idlePick[a.id];
 }
 
 function noteInput() {
@@ -85,7 +108,7 @@ function stateOf(a, t) {
     crumbs: a.id === 'omer' && S.chapter === 3 && S.popcorn === 'eaten',
     spin: a.spinning ? t * 24 : a.spin, spinBlur: a.spinning ? 0.7 : a.spinBlur,
     talk: isTalking(a.id), mouth: mouthOf(a.id), blink: (t + seed) % 3.6 < 0.13,
-    idle: idleTime(a), idleMove: G.idlePick && G.idlePick[a.id], lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam, socks: a.id === 'omer' && S.chapter === 2 && !S.omerShoes,
+    idle: idleTime(a), idleMove: idleMoveOf(a), lookX: a.id === S.active ? 0.3 : 0, bare: S.bare, foam: S.foam, socks: a.id === 'omer' && S.chapter === 2 && !S.omerShoes,
   };
 }
 
@@ -911,6 +934,7 @@ function setUpUi() {
       if (key === '.' || (key === ' ' && $('choices').hidden)) skipLine();
       return;
     }
+    if (DEBUG && IDLE_KEYS[key]) return playIdleMove(IDLE_KEYS[key]);
     const v = VERBS.find(q => q[2] === key);
     if (v) setVerb(v[0]);
     if (['1', '2', '3'].includes(key)) switchKid(KIDS[key - 1]);

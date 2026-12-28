@@ -47,7 +47,14 @@ def key_of(text):
     return f'{h:08x}'
 
 
+LETTERS = [(r'\bRIP\b', 'R. I. P.')]
+HISS = re.compile(r'\s*HS{2,}!\s*')
+
+
 def spoken(text):
+    for old, new in LETTERS:
+        text = re.sub(old, new, text)
+    text = text.replace('*', '')
     words = re.sub(r"\b[A-Z][A-Z']+\b", lambda m: m[0].lower(), text)
     for old, new in SPOKEN:
         words = re.sub(old, new, words, flags=re.I)
@@ -111,6 +118,27 @@ def stretch_end(sound, factor):
     return [v * 27000 / peak_level for v in result]
 
 
+def hiss():
+    noise = random.Random(11)
+    out, last = [], 0.0
+    length = int(0.75 * RATE)
+    for i in range(length):
+        q = i / length
+        white = noise.uniform(-1, 1)
+        bright = white - last
+        last = white
+        envelope = min(1, q / 0.06) * (1 - q) ** 0.8
+        out.append(bright * envelope * 9000)
+    return [0.0] * int(0.08 * RATE) + out + [0.0] * int(0.12 * RATE)
+
+
+def trimmed(sound):
+    loud = [i for i, v in enumerate(sound) if abs(v) > 500]
+    if not loud:
+        return []
+    return sound[max(0, loud[0] - 500):loud[-1] + 1800]
+
+
 def snore():
     noise = random.Random(7)
     out, low = [], 0.0
@@ -132,6 +160,15 @@ def plan(line):
     stretched = re.search(r'([A-Za-z])\1\1', text) and not re.search(r'mmm|zzz', text, re.I)
     tempo = cast['tempo'] * (0.75 if stretched else 1.3 if shout and who == 'dad' else 1)
     job = {'key': f'{who}-{key_of(text)}', 'who': who, 'text': text, 'words': spoken(text), 'voice': cast['voice'], 'size': size, 'speed': max(0.5, tempo / size)}
+    if HISS.search(text):
+        parts = HISS.split(text)
+        base = dict(job)
+        job['pieces'] = []
+        for n, part in enumerate(parts):
+            if n:
+                job['pieces'].append(None)
+            if part.strip():
+                job['pieces'].append({**base, 'key': f"{base['key']}.{n}", 'words': spoken(part)})
     if MOVIE_WHEE.fullmatch(text):
         job.update(words='Wee!', speed=1.15, size=cast['size'], whee=True)
     return job
@@ -140,11 +177,14 @@ def plan(line):
 def finish(job, folder):
     key, text, size = job['key'], job['text'], job['size']
     raw = folder / f'{key}.wav'
-    sound = array.array('h', (folder / f'{key}.pcm').read_bytes()).tolist()
-    loud = [i for i, v in enumerate(sound) if abs(v) > 500]
-    if not loud:
+    if job.get('pieces'):
+        sound = []
+        for piece in job['pieces']:
+            sound += hiss() if piece is None else trimmed(array.array('h', (folder / f"{piece['key']}.pcm").read_bytes()).tolist())
+    else:
+        sound = trimmed(array.array('h', (folder / f'{key}.pcm').read_bytes()).tolist())
+    if not sound:
         raise RuntimeError(f'silent clip: {job}')
-    sound = sound[max(0, loud[0] - 500):loud[-1] + 1800]
     peak = max(abs(v) for v in sound)
     sound = [v * 27000 / peak for v in sound]
     if 'zzz' in text:
@@ -180,7 +220,8 @@ def main():
         missing = lambda l: l['id'] in CAST and f"{l['id']}-{key_of(l['text'])}" not in clips
         jobs = [plan(l) for l in lines if (l['id'] in chosen if chosen else missing(l))]
         print(f'{len(jobs)} clips to make')
-        (folder / 'jobs.json').write_text(json.dumps(jobs))
+        spoken_jobs = [p for job in jobs for p in (job.get('pieces') or [job]) if p]
+        (folder / 'jobs.json').write_text(json.dumps(spoken_jobs))
         subprocess.run(['node', str(ROOT / 'tools' / 'kokoro' / 'speak.mjs'), str(folder / 'jobs.json'), tmp], check=True)
         with ThreadPoolExecutor(6) as pool:
             clips.update(pool.map(lambda job: finish(job, folder), jobs))

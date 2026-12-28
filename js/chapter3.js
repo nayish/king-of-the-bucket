@@ -357,13 +357,78 @@ function drawLaundryMachines(c) {
   c.fillText('ON', 462, 187 + pressed);
 }
 
+const CAT_ORANGE = '#f2a03c';
+
+function drawCatHead(c, x, y, scared) {
+  at(c, x, y, () => {
+    poly(c, [-12, -6, -12, -22, -2, -10], CAT_ORANGE, INK, 2);
+    poly(c, [2, -10, 12, -22, 12, -6], CAT_ORANGE, INK, 2);
+    oval(c, 0, 0, 14, 12, CAT_ORANGE, INK, 2.2);
+    for (const ex of [-5, 5]) {
+      oval(c, ex, -2, scared ? 4.2 : 3, scared ? 4.6 : 3, '#fff', INK, 1.4);
+      oval(c, ex - 1, -2, 1.6, 2, INK, null);
+    }
+    oval(c, -1, 6, scared ? 3 : 2, scared ? 3.4 : 1.5, scared ? '#7a1f2a' : '#ff7a9c', INK, 1.2);
+    for (const side of [-1, 1]) for (const wy of [3, 6]) line(c, [side * 8, wy, side * 20, wy - 2 + (wy - 4) * 1.5], INK, 1);
+  });
+}
+
+function drawFurSpikes(c, points) {
+  for (const [x, y, r] of points) at(c, x, y, () => poly(c, [-4, 2, 0, -7, 4, 2], CAT_ORANGE, INK, 1.6), 1, 1, r);
+}
+
+function drawCatStartled(c, t, x, y, puff) {
+  const shiver = Math.sin(t * 70) * 1.5 * puff;
+  at(c, x + shiver, y, () => {
+    for (const [hx, fx] of [[-18, -22], [-8, -9], [10, 11], [20, 24]]) limb(c, [hx, -16, fx, 0], 6, CAT_ORANGE);
+    path(c, `M28,-22 C40,-30 ${44 + puff * 4},-52 ${36 + puff * 6},-${64 + puff * 6}`, null, INK, 11 + puff * 4);
+    path(c, `M28,-22 C40,-30 ${44 + puff * 4},-52 ${36 + puff * 6},-${64 + puff * 6}`, null, CAT_ORANGE, 7 + puff * 4);
+    path(c, `M-28,-14 C-26,${-44 - puff * 8} 26,${-44 - puff * 8} 28,-14 C14,-20 -14,-20 -28,-14Z`, CAT_ORANGE, INK, 2.4);
+    drawFurSpikes(c, [[-18, -34 - puff * 5, -0.7], [-6, -40 - puff * 7, -0.25], [8, -40 - puff * 7, 0.25], [20, -33 - puff * 5, 0.7]]);
+    for (const sx of [-6, 4]) line(c, [sx, -34 - puff * 4, sx + 3, -24], '#c86a1c', 3);
+    drawCatHead(c, -32, -28, true);
+    at(c, -14, -18, () => drawItem(c, 'wand'), 0.8, 0.8, 0.5);
+  }, -1, 1);
+}
+
+function drawCatLeap(c, t, x, y, rot) {
+  at(c, x, y, () => {
+    limb(c, [24, -2, 42, 2, 56, -8], 6, CAT_ORANGE);
+    for (const [hx, fx, fy] of [[16, 34, 10], [22, 40, 6]]) limb(c, [hx, 0, fx, fy], 6, CAT_ORANGE);
+    oval(c, 0, -4, 30, 11, CAT_ORANGE, INK, 2.4);
+    for (const sx of [-6, 4, 14]) line(c, [sx, -14, sx + 3, -7], '#c86a1c', 3);
+    for (const [hx, fx, fy] of [[-16, -38, 2], [-22, -42, -4]]) {
+      limb(c, [hx, 0, fx, fy], 6, CAT_ORANGE);
+      oval(c, fx, fy, 4, 3.6, '#ffe6c4', INK, 1.4);
+    }
+    at(c, -44, -2, () => drawItem(c, 'wand'), 0.8, 0.8, -0.3);
+    drawCatHead(c, -34, -14, true);
+  }, -1, 1, rot);
+}
+
 function drawLaundryCat(c, t) {
   if (G.catJump != null) {
     const q = G.catJump;
-    const x = lerp(420, 540, q);
-    const y = lerp(168, 334, q) - Math.sin(q * Math.PI) * 70;
-    at(c, x - 906, y - 334, () => drawCatAsleep(c, 0), 1, 1, q * 0.6);
-    at(c, x + 26, y - 20, () => drawItem(c, 'wand'), 1, 1, 0.9 + q);
+    if (q < 0.32) {
+      const p = q / 0.32;
+      const hop = Math.sin(Math.min(1, p * 1.6) * Math.PI) * 34;
+      drawCatStartled(c, t, 422, 168 - hop, Math.min(1, p * 3));
+      if (p > 0.15) drawShout(c, 400, 118 - hop, { text: '!!', amount: 1 - p * 0.5 }, t);
+      return;
+    }
+    if (q < 0.82) {
+      const p = (q - 0.32) / 0.5;
+      const x = lerp(430, 540, p);
+      const y = lerp(150, 338, p * p) - Math.sin(p * Math.PI) * 46;
+      drawCatLeap(c, t, x, y, -0.35 + p * 0.9);
+      return;
+    }
+    const p = (q - 0.82) / 0.18;
+    const squash = Math.sin(p * Math.PI) * 0.25;
+    at(c, 540, 344, () => {
+      at(c, -540, -344, () => drawCatEating(c, t, 540, -1, false));
+      at(c, -6, -18, () => drawItem(c, 'wand'), 1, 1, -0.6);
+    }, 1 + squash * 0.6, 1 - squash);
     return;
   }
   const hiss = G.hiss || 0;
@@ -1043,12 +1108,17 @@ async function pressDryerButton(k) {
   G.shake = 0;
   G.dryerRun = null;
   if (S.cat === 'dryer') {
-    await tween(560, q => {
+    Sound.play('squeak');
+    let landed = false;
+    await tween(1500, q => {
       G.catJump = q;
+      if (q >= 0.82 && !landed) {
+        landed = true;
+        Sound.play('thud');
+      }
     });
     G.catJump = null;
     S.cat = 'floor';
-    Sound.play('thud');
     await say(k, 'The rumble woke the cat! She jumped down. Still hugging my wand.');
   }
   if (S.dryer === 'wet') {

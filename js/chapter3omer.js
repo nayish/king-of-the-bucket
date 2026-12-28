@@ -202,8 +202,18 @@ async function overWalkie(k, lines) {
 
 async function callOmer(k) {
   if (!S.almaFound) {
-    Sound.play('buzz');
-    return say(k, 'Kshhhh... Nobody there. I am looking for Alma anyway.');
+    const n = S.omerChats || 0;
+    S.omerChats = n + 1;
+    if (n === 0) {
+      return overWalkie(k, [
+        [k, 'Base to Omer. Base to Omer. Come in, Omer.'],
+        ['omer', 'Omer to base. You found the other walkie! But you will never find ME. Over.'],
+        [k, 'Do you know where Alma is?'],
+        ['omer', 'Somebody is humming upstairs. And it is not me. I do not hum. Over.'],
+      ]);
+    }
+    if (n % 2) return overWalkie(k, [['omer', 'Omer here. Find Alma first. I am saving myself for last. Like dessert. Over.']]);
+    return overWalkie(k, [['omer', 'Shhh! Seekers are not supposed to call hiders. That is the rule. ...Over.']]);
   }
   if (S.omerFound) return say(k, 'Omer is right here. No need to shout into a box.');
   const n = S.heardOmer;
@@ -387,7 +397,7 @@ async function popPopcorn(k) {
     mom.face = -1;
     S.momNoPopcorn = true;
     await say('mom', 'No popcorn before dinner!');
-    await say(k, { alma: 'It is not for eating. It is for science.', yanai: 'It is not for eating. It is BAIT.' }[k]);
+    await say(k, { alma: 'It is not for eating. It is for science.', yanai: 'It is not for eating. It is BAIT.', omer: 'It is not for me. ...Okay. It is a little bit for me.' }[k]);
     await say('mom', 'Science and bait can wait until after dinner.');
     mom.face = face;
     return undefined;

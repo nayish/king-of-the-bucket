@@ -24,7 +24,7 @@ A small point-and-click adventure. Open `index.html` in a browser. There is noth
 
 Every line has a clip in `voice/`, made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), a free voice model that runs on this Mac. The Voices button turns them off; the beeps come back instead.
 
-After you add or change lines in `js/story.js` or `js/chapter2.js`, make the missing clips. It plays both chapters through to find every line, and only makes the clips that are missing:
+After you add or change lines in `js/story.js`, `js/chapter2.js`, `js/chapter3.js` or `js/chapter3omer.js`, make the missing clips. It plays every chapter through to find every line, and only makes the clips that are missing:
 
 ```bash
 python3 tools/make-voices.py
